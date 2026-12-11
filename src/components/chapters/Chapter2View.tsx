@@ -17,11 +17,26 @@ export interface Ch2Metrics {
 
 type SectionTab = 'basic' | 'lab' | 'upgrade'
 
+function AnalysisNote({ title = '实验结果分析', children }: { title?: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-[#F6F4EE] border-l-4 border-l-[#1D4ED8] border-y border-r border-[#161615]/40 px-4 py-3 text-xs text-[#161615] leading-relaxed">
+      <span className="font-mono-tech text-[11px] font-bold text-[#1D4ED8] mr-2">[{title}]</span>
+      <span className="text-[#52514E]">{children}</span>
+    </div>
+  )
+}
+
+function PrincipleNote({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-[#ECE8DD]/65 border border-[#161615]/30 px-4 py-2.5 text-xs text-[#52514E] leading-relaxed">
+      <strong className="text-[#161615]">{title}：</strong>
+      {children}
+    </div>
+  )
+}
+
 export function Chapter2View({ data }: { data: Ch2Metrics }) {
-  const [tab, setTab] = useState<SectionTab>('basic')
-  // Interactive states
-  const [focalF, setFocalF] = useState(50) // mm
-  const [distZ, setDistZ] = useState(500)  // mm
+  const [tab, setTab] = useState<SectionTab>('lab')
   const [gammaIdx, setGammaIdx] = useState(2)
   const [fusionIdx, setFusionIdx] = useState(2)
   const [noiseType, setNoiseType] = useState<'gaussian_noise' | 'salt_pepper_noise'>('salt_pepper_noise')
@@ -30,7 +45,6 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
   const [blendScene, setBlendScene] = useState<'course' | 'exposure'>('exposure')
   const [pairIdx, setPairIdx] = useState(2)
 
-  const imgZ = ((focalF * distZ) / Math.max(distZ - focalF, 1)).toFixed(1)
   const gammaItem = data.exp_2c.gamma_results[gammaIdx] ?? data.exp_2c.gamma_results[2]
   const fusionItem = data.exp_2c.fusion_results[fusionIdx] ?? data.exp_2c.fusion_results[2]
   const noiseRows: any[] = data.exp_2d.ablation[noiseType]
@@ -38,48 +52,41 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
   const blendData = blendScene === 'course' ? data.exp_2ef.course_stitch : data.exp_2ef.exposure_blending_ablation
   const activePair = data.exp_2g.pairs[pairIdx] ?? data.exp_2g.pairs[0]
 
-  const FLOW_STEPS = [
-    { no: '01', title: '图像表示与预处理', sub: 'PPT 2.1–2.2 · 上机 1', tab: 'basic' as SectionTab },
-    { no: '02', title: '空域滤波与梯度', sub: 'PPT 2.4 · 上机 2-1', tab: 'lab' as SectionTab },
-    { no: '03', title: '经典局部特征', sub: 'PPT 2.3 · LBP/HOG/SIFT', tab: 'basic' as SectionTab },
-    { no: '04', title: '特征匹配与拼接', sub: '拼接实例 · 上机 2-2', tab: 'lab' as SectionTab },
-    { no: '05', title: '融合改进与 XFeat', sub: '金字塔融合 · CVPR 2024', tab: 'upgrade' as SectionTab },
-  ]
+  const GRAD_META: Record<string, { label: string; kernel: string; note: string }> = {
+    roberts: {
+      label: 'Roberts 算子',
+      kernel: '2×2 交叉差分 [[-1, 0], [0, 1]]',
+      note: '对陡峭低噪声图像及 ±45° 边缘响应较快，但模板较小、抗噪性弱，提取的边缘线条偏粗且定位精度相对较差。',
+    },
+    prewitt: {
+      label: 'Prewitt 算子',
+      kernel: '3×3 均匀差分（水平/垂直等权 ±1）',
+      note: '3×3 模板使水平与垂直方向边缘比 Roberts 更连续，适合灰度渐变图像，但未区分近邻与角点像素的距离权重。',
+    },
+    sobel: {
+      label: 'Sobel 算子',
+      kernel: '3×3 中心加权差分（权重 1-2-1）',
+      note: '结合了高斯平滑权重与一阶微分求导，距离中心越近权重越大，在噪声较多时抗噪性与边缘定位综合表现稳健。',
+    },
+    scharr: {
+      label: 'Scharr 算子',
+      kernel: '3×3 优化加权（权重 3-10-3）',
+      note: 'OpenCV 对 3×3 Sobel 的近似旋转不变优化版本，在斜向边缘和弱对比度纹理处能提供更细腻的梯度响应。',
+    },
+    laplacian: {
+      label: 'Laplacian 算子 (k=3)',
+      kernel: '二阶微分模板（四邻域 / 八邻域）',
+      note: '对噪声较敏感且易在边缘两侧产生双像素响应，较少单独用于边缘提取，工程上常用于图像高频细节锐化增强。',
+    },
+  }
 
   return (
     <div className="space-y-6">
-      {/* 本章技术演进主线导览条 */}
-      <div className="bp-card p-4 bg-[#FFFFFF]">
-        <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[#52514E] mb-3">
-          CHAPTER 02 TECHNICAL FLOW // 从数字图像表示到特征匹配与图像拼接的完整处理流程
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-          {FLOW_STEPS.map((st) => (
-            <button
-              key={st.no}
-              type="button"
-              onClick={() => setTab(st.tab)}
-              className={`text-left p-2.5 border transition-colors cursor-pointer ${
-                tab === st.tab
-                  ? 'bg-[#161615] text-[#F6F4EE] border-[#161615]'
-                  : 'bg-[#F6F4EE] text-[#161615] border-[#161615]/30 hover:border-[#161615]'
-              }`}
-            >
-              <div className="font-mono-tech text-[10px] font-bold text-[#FF4D00]">{st.no}</div>
-              <div className="text-xs font-bold mt-0.5">{st.title}</div>
-              <div className={`font-mono-tech text-[9.5px] mt-0.5 ${tab === st.tab ? 'text-[#CFC9B8]' : 'text-[#52514E]'}`}>
-                {st.sub}
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
-
       {/* 三段式核心标签页：基础 + 上机 + 提升 */}
       <div className="flex flex-wrap gap-2 border-b-[1.5px] border-[#161615] pb-3">
         {[
-          { id: 'basic' as SectionTab, label: '一、基础原理（PPT 2.1–2.4）', desc: '数字图像表示、成像模型与手工特征' },
-          { id: 'lab' as SectionTab, label: '二、上机实验（上机 1 + 上机 2 全套）', desc: '读写/变换/融合、滤波消融、SIFT 拼接' },
+          { id: 'basic' as SectionTab, label: '一、基础原理（PPT 2.1 & 2.3）', desc: '数字图像表示与三类经典手工特征' },
+          { id: 'lab' as SectionTab, label: '二、上机实验（上机 1 + 上机 2 全套）', desc: '读写/变换/融合、滤波梯度、SIFT 拼接' },
           { id: 'upgrade' as SectionTab, label: '三、拓展与提升（融合改进 + XFeat）', desc: '多频段金字塔无缝拼接 & CVPR 2024 新特征对比' },
         ].map((item) => (
           <button
@@ -103,94 +110,85 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
       {/* ==================== TAB 1: 基础原理 ==================== */}
       {tab === 'basic' && (
         <div className="space-y-6">
-          <BlueprintCard figNo="EXP. 2-A" tag="PPT 2.1 – 2.2" title="数字图像表示（RGB / 灰度 / HSV）与薄透镜成像模型">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-7 space-y-4">
-                <p className="text-xs sm:text-sm text-[#52514E] leading-relaxed">
-                  数字图像可分为灰度图像、彩色图像（RGB / HSV）、深度图像（RGB-D）与三维点云。根据课程 PPT 2.1 节，RGB 彩色图像转换为灰度图像可按人眼对绿光最敏感的加权公式计算；OpenCV 默认按 BGR 通道顺序读取，直接交给 Matplotlib（RGB）显示会出现红蓝通道互换。
-                </p>
-                <ColorMath
-                  latex="\text{Gray} = 0.30\,R + 0.59\,G + 0.11\,B"
-                  caption={`实测手写加权公式与 cv2.cvtColor 平均绝对误差 MAE = ${data.exp_2a.gray_manual_vs_cv_mae} (0–255)`}
-                  tokens={[
-                    { symbol: 'R/G/B', label: '三原色通道', meaning: '绿色权重 0.59 最高', color: 'cobalt' },
-                    { symbol: 'Gray', label: '单通道灰度', meaning: '0(黑) – 255(白)', color: 'signal' },
-                  ]}
-                />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <div className="font-mono-tech text-[11px] font-semibold mb-1.5">RGB 三通道分解</div>
-                    <img
-                      src={expImgUrl('ch2', data.exp_2a.images.rgb_channels)}
-                      alt="RGB三通道"
-                      className="w-full border border-[#161615]"
-                    />
-                  </div>
-                  <div>
-                    <div className="font-mono-tech text-[11px] font-semibold mb-1.5">HSV 颜色空间分解</div>
-                    <img
-                      src={expImgUrl('ch2', data.exp_2a.images.hsv_channels)}
-                      alt="HSV三通道"
-                      className="w-full border border-[#161615]"
-                    />
-                  </div>
+          <BlueprintCard figNo="EXP. 2-A" tag="PPT 2.1" title="数字图像表示：灰度、RGB 与 HSV 颜色空间">
+            <div className="space-y-6">
+              {/* 上行：左理论与公式 + 右 BGR/RGB 分屏对比（高度严格对齐） */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+                  <p className="text-xs sm:text-sm text-[#52514E] leading-relaxed">
+                    数字图像在计算机中以像素矩阵形式存储：灰度图为单通道强度矩阵（0–255），彩色图常用 RGB 三原色通道或更贴近人眼感知的 HSV（色调 H、饱和度 S、明度 V）表示。按课件公式对 RGB 加权平均可转换为灰度图，降低后续特征计算量。
+                  </p>
+                  <ColorMath
+                    latex="\text{Gray} = 0.30\,R + 0.59\,G + 0.11\,B"
+                    caption={`手写加权公式与 OpenCV cv2.cvtColor 平均绝对误差 MAE = ${data.exp_2a.gray_manual_vs_cv_mae}（0–255 级）`}
+                    tokens={[
+                      { symbol: '0.59 G', label: '绿色权重最高', meaning: '符合人眼视锥细胞对绿光最敏感的特性', color: 'cobalt' },
+                      { symbol: 'Gray', label: '单通道灰度', meaning: '消除色度冗余，保留亮度与结构信息', color: 'signal' },
+                    ]}
+                  />
+                  <AnalysisNote>
+                    RGB 三通道同时混杂了颜色与光照亮度（肤色在 R 通道最亮、B 通道偏暗），易受光照变化干扰；而 HSV 将色相（H）与明度（V）解耦，更适合颜色分割。此外，OpenCV 读取图像默认为 BGR 顺序，用 Matplotlib 显示前须执行 BGR→RGB 转换，否则红蓝通道互换导致肤色偏蓝（对应上机 1 思考题 2）。
+                  </AnalysisNote>
+                </div>
+
+                <div className="lg:col-span-5 flex flex-col justify-center">
+                  <SplitComparator
+                    beforeLabel="BGR 错位（直接 plt.imshow）"
+                    afterLabel="RGB 校准（cvtColor 转换后）"
+                    heightClass="h-72"
+                    beforeContent={
+                      <img
+                        src={expImgUrl('ch2', data.exp_2a.images.bgr_mismatch)}
+                        alt="BGR错位"
+                        className="w-full h-full object-cover"
+                      />
+                    }
+                    afterContent={
+                      <img
+                        src={expImgUrl('ch2', data.exp_2a.images.orig)}
+                        alt="RGB正确"
+                        className="w-full h-full object-cover"
+                      />
+                    }
+                  />
                 </div>
               </div>
 
-              <div className="lg:col-span-5 space-y-4">
-                <SplitComparator
-                  beforeLabel="BGR 错位显示（直接 plt.imshow）"
-                  afterLabel="正确 RGB 通道校准"
-                  heightClass="h-56"
-                  beforeContent={
+              {/* 下行：RGB 与 HSV 通道分解均采用舒展宽幅容器，且统一子图视觉高度 */}
+              <div className="pt-4 border-t border-[#161615]/15 space-y-5">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-tech text-xs font-bold text-[#161615]">
+                      1. RGB 三通道分解（原图 + R / G / B 分量）
+                    </span>
+                    <span className="font-mono-tech text-[10px] text-[#52514E]">
+                      输入尺寸 {data.exp_2a.image_shape.join(' × ')}
+                    </span>
+                  </div>
+                  <div className="bg-[#FFFFFF] border border-[#161615] p-3 flex justify-center">
                     <img
-                      src={expImgUrl('ch2', data.exp_2a.images.bgr_mismatch)}
-                      alt="BGR错位"
-                      className="w-full h-full object-cover"
+                      src={expImgUrl('ch2', data.exp_2a.images.rgb_channels)}
+                      alt="RGB三通道"
+                      className="w-full max-h-60 object-contain"
                     />
-                  }
-                  afterContent={
-                    <img
-                      src={expImgUrl('ch2', data.exp_2a.images.orig)}
-                      alt="RGB正确"
-                      className="w-full h-full object-cover"
-                    />
-                  }
-                />
+                  </div>
+                </div>
 
-                {/* 薄透镜成像公式交互计算器 (PPT 2.2) */}
-                <div className="bg-[#F6F4EE] border border-[#161615] p-3.5 space-y-2.5">
-                  <div className="font-mono-tech text-[11px] font-bold text-[#1D4ED8]">
-                    PPT 2.2 薄透镜成像几何：1/z + 1/Z = 1/f
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-tech text-xs font-bold text-[#161615]">
+                      2. HSV 颜色空间分解（色调 Hue / 饱和度 Saturation / 明度 Value）
+                    </span>
+                    <span className="font-mono-tech text-[10px] text-[#52514E]">
+                      与 RGB 分解保持同等单图展示高度
+                    </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <label>
-                      <span className="block font-mono-tech text-[10px] text-[#52514E]">焦距 f = {focalF} mm</span>
-                      <input
-                        type="range"
-                        min={20}
-                        max={120}
-                        value={focalF}
-                        onChange={(e) => setFocalF(Number(e.target.value))}
-                        className="bp-slider bp-slider-cobalt mt-1"
-                      />
-                    </label>
-                    <label>
-                      <span className="block font-mono-tech text-[10px] text-[#52514E]">物距 Z = {distZ} mm</span>
-                      <input
-                        type="range"
-                        min={150}
-                        max={2000}
-                        step={10}
-                        value={distZ}
-                        onChange={(e) => setDistZ(Number(e.target.value))}
-                        className="bp-slider mt-1"
-                      />
-                    </label>
-                  </div>
-                  <div className="flex items-center justify-between bg-[#FFFFFF] border border-[#161615]/30 px-3 py-1.5 font-mono-tech text-xs">
-                    <span>计算像距 z = fZ / (Z − f)</span>
-                    <span className="font-bold text-[#FF4D00]">{imgZ} mm</span>
+                  <div className="bg-[#FFFFFF] border border-[#161615] p-3 flex justify-center">
+                    <img
+                      src={expImgUrl('ch2', data.exp_2a.images.hsv_channels)}
+                      alt="HSV三通道"
+                      className="h-56 sm:h-60 w-auto max-w-full object-contain"
+                    />
                   </div>
                 </div>
               </div>
@@ -199,92 +197,143 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
 
           {/* 2-B 手工特征对比：LBP / HOG / SIFT */}
           <BlueprintCard figNo="EXP. 2-B" tag="PPT 2.3" title="传统计算机视觉三类经典手工特征对比（LBP / HOG / SIFT）">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="border border-[#161615] bg-[#FFFFFF] p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-tech text-xs font-bold text-[#1D4ED8]">1. LBP 局部二值模式</span>
-                  <span className="font-mono-tech text-[10px] px-1.5 py-0.5 bg-[#ECE8DD]">纹理明暗关系</span>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div className="border border-[#161615] bg-[#FFFFFF] p-3.5 space-y-2.5 flex flex-col">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-tech text-xs font-bold text-[#1D4ED8]">1. LBP 局部二值模式</span>
+                    <span className="font-mono-tech text-[10px] px-1.5 py-0.5 bg-[#ECE8DD]">纹理明暗关系</span>
+                  </div>
+                  <img src={expImgUrl('ch2', data.exp_2b.lbp.image)} alt="LBP特征" className="w-full aspect-square object-cover border border-[#161615]" />
+                  <p className="text-xs text-[#52514E] leading-relaxed">
+                    比较中心像素与 8 邻域的明暗关系，将 256 种模式按 0/1 跳变次数归约为 58 种均衡模式 + 1 类非均衡模式，不统计梯度强度与方向。
+                  </p>
                 </div>
-                <img src={expImgUrl('ch2', data.exp_2b.lbp.image)} alt="LBP特征" className="w-full h-52 object-cover border border-[#161615]" />
-                <p className="text-xs text-[#52514E] leading-relaxed">
-                  只比较中心像素与邻域的明暗大小关系，将 256 种模式按 0/1 跳变次数归约为 58 种均衡模式 + 1 类非均衡模式，对单调光照变化具有良好鲁棒性。
-                </p>
+
+                <div className="border border-[#161615] bg-[#FFFFFF] p-3.5 space-y-2.5 flex flex-col">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-tech text-xs font-bold text-[#1D4ED8]">2. HOG 方向梯度直方图</span>
+                    <span className="font-mono-tech text-[10px] px-1.5 py-0.5 bg-[#ECE8DD]">
+                      {data.exp_2b.hog.standard_64x128_dim} 维
+                    </span>
+                  </div>
+                  <img src={expImgUrl('ch2', data.exp_2b.hog.image)} alt="HOG特征" className="w-full aspect-square object-cover border border-[#161615]" />
+                  <p className="text-xs text-[#52514E] leading-relaxed">
+                    将 180° 梯度方向划分为 9 个区间，64×128 窗口划为 8×16 子块，每 2×2 子块滑动归一化，拼出 7×15×36 = <strong>3780 维</strong>轮廓特征。
+                  </p>
+                </div>
+
+                <div className="border border-[#161615] bg-[#FFFFFF] p-3.5 space-y-2.5 flex flex-col">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono-tech text-xs font-bold text-[#FF4D00]">3. SIFT 尺度不变特征</span>
+                    <span className="font-mono-tech text-[10px] px-1.5 py-0.5 bg-[#ECE8DD]">
+                      {data.exp_2b.sift.num_keypoints} 点 · 128D
+                    </span>
+                  </div>
+                  <img src={expImgUrl('ch2', data.exp_2b.sift.image)} alt="SIFT特征" className="w-full aspect-square object-cover border border-[#161615]" />
+                  <p className="text-xs text-[#52514E] leading-relaxed">
+                    通过 DoG 多尺度极值检测、36 区间主方向分配与 4×4×8 = <strong>128 维</strong>描述子构建，使局部关键点兼具尺度与旋转不变性。
+                  </p>
+                </div>
               </div>
 
-              <div className="border border-[#161615] bg-[#FFFFFF] p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-tech text-xs font-bold text-[#1D4ED8]">2. HOG 方向梯度直方图</span>
-                  <span className="font-mono-tech text-[10px] px-1.5 py-0.5 bg-[#ECE8DD]">
-                    {data.exp_2b.hog.standard_64x128_dim} 维
-                  </span>
-                </div>
-                <img src={expImgUrl('ch2', data.exp_2b.hog.image)} alt="HOG特征" className="w-full h-52 object-cover border border-[#161615]" />
-                <p className="text-xs text-[#52514E] leading-relaxed">
-                  将 180° 梯度方向划分为 9 个区间，64×128 窗口划分 8×16 子块、每 2×2 子块（36 维）滑动归一化得到 7×15×36 = <strong>3780 维</strong>轮廓描述子。
-                </p>
-              </div>
-
-              <div className="border border-[#161615] bg-[#FFFFFF] p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-tech text-xs font-bold text-[#FF4D00]">3. SIFT 尺度不变特征</span>
-                  <span className="font-mono-tech text-[10px] px-1.5 py-0.5 bg-[#ECE8DD]">
-                    {data.exp_2b.sift.num_keypoints} 点 · 128D
-                  </span>
-                </div>
-                <img src={expImgUrl('ch2', data.exp_2b.sift.image)} alt="SIFT特征" className="w-full h-52 object-cover border border-[#161615]" />
-                <p className="text-xs text-[#52514E] leading-relaxed">
-                  经 DoG 多尺度极值检测、36-bin 主方向分配与 4×4×8 = <strong>128 维</strong>旋转归一化描述子构建，具备尺度与旋转不变性，是图像配准与拼接的核心特征。
-                </p>
-              </div>
+              <AnalysisNote>
+                三类手工特征针对的视觉线索各不相同：<strong>LBP</strong> 保留了帽檐羽毛与皮肤的局部纹理，对单调光照变化不敏感；<strong>HOG</strong> 突出人物外轮廓与边缘走向，适合行人等目标检测；<strong>SIFT</strong> 自动定位在眼角、帽饰等 {data.exp_2b.sift.num_keypoints} 处稳定角点上（圆半径表尺度、射线表主方向），最适合跨视角图像匹配与拼接。
+              </AnalysisNote>
             </div>
           </BlueprintCard>
         </div>
       )}
 
-      {/* ==================== TAB 2: 上机实验 (上机1 + 上机2) ==================== */}
+      {/* ==================== TAB 2: 上机实验 (拆分为舒展的四张独立实验卡) ==================== */}
       {tab === 'lab' && (
         <div className="space-y-6">
-          {/* 上机 1：压缩、插值、Gamma/LUT、几何、融合 */}
-          <BlueprintCard figNo="LAB 01" tag="上机 1 全套" title="图像压缩、插值缩放、灰度/伽马变换、仿射变换与跨分辨率融合">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* 左侧：JPEG 压缩曲线 & q=5 vs q=95 对比 */}
-              <div className="lg:col-span-6 space-y-4">
-                <LineChartSVG
-                  title="JPEG 压缩质量参数与图像保真度 (PSNR dB)"
-                  yLabel="PSNR (dB)"
-                  xLabel="JPEG Quality (5–95)"
-                  series={[
-                    {
-                      name: 'PSNR (dB)',
-                      color: '#1D4ED8',
-                      values: data.exp_2c.jpeg_stats.map((s: any) => ({ x: s.quality, y: s.psnr })),
-                    },
-                  ]}
-                />
-                <SplitComparator
-                  beforeLabel={`JPEG Q=5 (${data.exp_2c.jpeg_stats[0].size_kb} KB, 24.18 dB)`}
-                  afterLabel={`JPEG Q=95 (${data.exp_2c.jpeg_stats[4].size_kb} KB, 39.55 dB)`}
-                  heightClass="h-52"
-                  beforeContent={<img src={expImgUrl('ch2', data.exp_2c.images.jpeg_q5)} alt="JPEG Q5" className="w-full h-full object-cover" />}
-                  afterContent={<img src={expImgUrl('ch2', data.exp_2c.images.jpeg_q95)} alt="JPEG Q95" className="w-full h-full object-cover" />}
-                />
-                <div>
-                  <div className="font-mono-tech text-[11px] font-semibold mb-1.5">
-                    4 种缩放插值方式局部细节对比（rice.png）
+          {/* 上机 1 · 练习 1：图像读写、压缩编码与缩放插值 */}
+          <BlueprintCard figNo="LAB 01.1" tag="上机 1 · 练习 1" title="图像读写、压缩编码质量与缩放插值对比">
+            <div className="space-y-5">
+              <PrincipleNote title="上机 1-1 原理要点">
+                使用 <code>cv2.imread(path, flag)</code> 按彩色（1）/ 灰度（0）/ 含透明通道（-1）读取图像；保存时 <code>cv2.imwrite</code> 通过 <code>IMWRITE_JPEG_QUALITY</code>（0–100，有损）与 <code>IMWRITE_PNG_COMPRESSION</code>（0–9，无损）调节压缩体积；缩放时 <code>cv2.resize</code> 依赖 <code>interpolation</code> 算法对目标网格重新计算像素值。
+              </PrincipleNote>
+
+              {/* 对称 6/6：JPEG 压缩曲线 vs Q=5/Q=95 对比 */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <div className="lg:col-span-6 flex flex-col justify-between gap-3">
+                  <LineChartSVG
+                    title="JPEG 压缩质量参数与图像保真度 (PSNR dB)"
+                    yLabel="PSNR (dB)"
+                    xLabel="JPEG Quality (5–95)"
+                    height={220}
+                    series={[
+                      {
+                        name: 'PSNR (dB)',
+                        color: '#1D4ED8',
+                        values: data.exp_2c.jpeg_stats.map((s: any) => ({ x: s.quality, y: s.psnr })),
+                      },
+                    ]}
+                  />
+                  <div className="flex flex-wrap items-center gap-2 font-mono-tech text-[11px] text-[#52514E] bg-[#F6F4EE] border border-[#161615]/30 px-3 py-2">
+                    <span className="font-bold text-[#161615]">PNG 无损压缩体积：</span>
+                    {data.exp_2c.png_stats.map((p: any) => (
+                      <span key={p.level} className="px-2 py-0.5 bg-[#FFFFFF] border border-[#161615]/25 text-[#161615]">
+                        Lv.{p.level}: {p.size_kb} KB
+                      </span>
+                    ))}
                   </div>
-                  <img src={expImgUrl('ch2', data.exp_2c.images.interp_compare)} alt="插值对比" className="w-full border border-[#161615]" />
+                </div>
+
+                <div className="lg:col-span-6 flex flex-col justify-center">
+                  <SplitComparator
+                    beforeLabel={`JPEG Q=5 (${data.exp_2c.jpeg_stats[0].size_kb} KB, 24.18 dB)`}
+                    afterLabel={`JPEG Q=95 (${data.exp_2c.jpeg_stats[4].size_kb} KB, 39.55 dB)`}
+                    heightClass="h-64"
+                    beforeContent={<img src={expImgUrl('ch2', data.exp_2c.images.jpeg_q5)} alt="JPEG Q5" className="w-full h-full object-cover" />}
+                    afterContent={<img src={expImgUrl('ch2', data.exp_2c.images.jpeg_q95)} alt="JPEG Q95" className="w-full h-full object-cover" />}
+                  />
                 </div>
               </div>
 
-              {/* 右侧：Gamma 交互 + 跨分辨率融合滑块 + 几何仿射 */}
-              <div className="lg:col-span-6 space-y-4">
-                <div className="bg-[#F6F4EE] border border-[#161615] p-3.5 space-y-3">
-                  <div className="flex items-center justify-between">
+              {/* 全宽展示：4 种缩放插值对比（1×5 宽图独享整行，彻底告别挤压） */}
+              <div className="pt-4 border-t border-[#161615]/15 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono-tech text-xs font-bold text-[#161615]">
+                    四种图像缩放插值算法局部细节对比（rice.png 64×64 局部先缩小再放大）
+                  </span>
+                  <div className="flex flex-wrap gap-1.5 font-mono-tech text-[10px]">
+                    {data.exp_2c.interp_stats.map((s: any) => (
+                      <span key={s.method} className="px-2 py-0.5 bg-[#F6F4EE] border border-[#161615]/25">
+                        {s.method.replace('INTER_', '')}: <strong>{s.psnr} dB</strong>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="bg-[#FFFFFF] border border-[#161615] p-3">
+                  <img src={expImgUrl('ch2', data.exp_2c.images.interp_compare)} alt="插值对比" className="w-full max-h-56 object-contain mx-auto" />
+                </div>
+              </div>
+
+              <AnalysisNote>
+                ① <strong>有损与无损编码</strong>：JPEG Q=5 时文件仅 {data.exp_2c.jpeg_stats[0].size_kb} KB，但出现明显 8×8 块状伪影与色彩断层（PSNR 24.18 dB）；Q=65 时体积增至 {data.exp_2c.jpeg_stats[3].size_kb} KB 而 PSNR 已达 33.81 dB，是压缩率与画质的较佳折中；PNG 属无损压缩，级别 0→9 仅降低存储体积（{data.exp_2c.png_stats[0].size_kb} → {data.exp_2c.png_stats[3].size_kb} KB）且不损失任何像素精度。
+                ② <strong>插值算法</strong>：最近邻插值（Nearest，24.76 dB）边缘锯齿明显；双线性（Linear，26.90 dB）平滑但偏模糊；双立方（Cubic，27.91 dB）与 Lanczos4（28.00 dB）借助 4×4 / 8×8 邻域重构，米粒边缘最清晰。
+              </AnalysisNote>
+            </div>
+          </BlueprintCard>
+
+          {/* 上机 1 · 练习 2：灰度/伽马变换、跨分辨率融合、几何与仿射变换（合理舒展分块） */}
+          <BlueprintCard figNo="LAB 01.2" tag="上机 1 · 练习 2" title="灰度/伽马变换、跨分辨率图像融合与几何仿射变换">
+            <div className="space-y-6">
+              <PrincipleNote title="上机 1-2 原理要点">
+                灰度变换是空间域逐像素点运算：线性反转/拉伸/压缩与非线性<strong>伽马变换</strong>（<code>s = r<sup>γ</sup></code>）均可通过 256 级查找表 <code>cv2.LUT</code> 快速实现；图像融合按 <code>G(x) = (1 − α)f₀(x) + αf₁(x)</code> 加权叠加，若两图尺寸不同须先对齐分辨率再调用 <code>cv2.addWeighted</code>；平移、旋转、镜像及 3 点<strong>仿射变换</strong>则通过 2×3 变换矩阵交由 <code>cv2.warpAffine</code> 完成坐标重映射。
+              </PrincipleNote>
+
+              {/* 第 1 块：灰度变换专场（左 7 列：伽马交互+直方图；右 5 列：LUT 线性变换 2×2 清晰大图） */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <div className="lg:col-span-7 bg-[#F6F4EE] border border-[#161615] p-4 flex flex-col justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono-tech text-xs font-bold text-[#161615]">
-                      灰度伽马变换对比（pout.tif，s = r^γ）
+                      1. 灰度伽马变换与直方图分布（pout.tif）
                     </span>
                     <span className="font-mono-tech text-xs font-bold text-[#FF4D00]">
-                      γ = {gammaItem.gamma}（均值 {gammaItem.mean}）
+                      γ = {gammaItem.gamma} · 均值 {gammaItem.mean} · 标准差 {gammaItem.std}
                     </span>
                   </div>
                   <div className="flex gap-1.5">
@@ -293,69 +342,136 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
                         key={g.gamma}
                         type="button"
                         onClick={() => setGammaIdx(idx)}
-                        className={`flex-1 py-1 font-mono-tech text-xs border cursor-pointer ${
-                          idx === gammaIdx ? 'bg-[#161615] text-[#F6F4EE] border-[#161615]' : 'bg-[#FFFFFF] text-[#161615] border-[#161615]/30'
+                        className={`flex-1 py-1.5 font-mono-tech text-xs font-semibold border cursor-pointer ${
+                          idx === gammaIdx ? 'bg-[#161615] text-[#F6F4EE] border-[#161615]' : 'bg-[#FFFFFF] text-[#161615] border-[#161615]/30 hover:bg-[#ECE8DD]'
                         }`}
                       >
-                        γ={g.gamma}
+                        γ = {g.gamma}
                       </button>
                     ))}
                   </div>
-                  <div className="grid grid-cols-2 gap-3 items-center">
-                    <img src={expImgUrl('ch2', gammaItem.image)} alt="Gamma" className="w-full h-40 object-contain bg-[#FFFFFF] border border-[#161615]" />
-                    <div className="bg-[#FFFFFF] border border-[#161615] p-2 h-40 flex flex-col justify-between">
-                      <span className="font-mono-tech text-[10px] text-[#52514E]">16-bin 灰度直方图分布</span>
-                      <div className="flex items-end gap-0.5 h-28">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+                    <div className="bg-[#FFFFFF] border border-[#161615] p-2 flex items-center justify-center">
+                      <img src={expImgUrl('ch2', gammaItem.image)} alt="Gamma" className="h-52 w-full object-contain" />
+                    </div>
+                    <div className="bg-[#FFFFFF] border border-[#161615] p-3 flex flex-col justify-between">
+                      <span className="font-mono-tech text-[10px] font-bold text-[#52514E]">16-bin 灰度直方图（0 → 255）</span>
+                      <div className="flex items-end gap-1 h-40 pt-2">
                         {gammaItem.hist16.map((v: number, i: number) => {
                           const maxH = Math.max(...gammaItem.hist16, 1)
                           return (
                             <div
                               key={i}
-                              className="flex-1 bg-[#1D4ED8]"
-                              style={{ height: `${Math.max(3, (v / maxH) * 100)}%` }}
+                              className="flex-1 bg-[#1D4ED8] transition-all duration-200"
+                              style={{ height: `${Math.max(4, (v / maxH) * 100)}%` }}
                             />
                           )
                         })}
+                      </div>
+                      <div className="flex justify-between font-mono-tech text-[9px] text-[#7C7A74] pt-1 border-t border-[#161615]/15">
+                        <span>0 (暗)</span>
+                        <span>128</span>
+                        <span>255 (亮)</span>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* 不同分辨率图像自适应融合 */}
-                <div className="bg-[#F6F4EE] border border-[#161615] p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-mono-tech font-bold">
-                      不同分辨率图像融合（{data.exp_2c.fusion_orig_shapes.fusion1.slice(0, 2).join('×')} 与 {data.exp_2c.fusion_orig_shapes.fusion2.slice(0, 2).join('×')} → 对齐 {data.exp_2c.fusion_orig_shapes.aligned.slice(0, 2).join('×')}）
-                    </span>
-                    <span className="font-mono-tech font-bold text-[#FF4D00]">α = {fusionItem.alpha}</span>
+                <div className="lg:col-span-5 bg-[#FFFFFF] border border-[#161615] p-4 flex flex-col justify-between gap-3">
+                  <div className="font-mono-tech text-xs font-bold text-[#161615]">
+                    2. LUT 线性灰度变换对照（pout.tif）
                   </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={data.exp_2c.fusion_results.length - 1}
-                    value={fusionIdx}
-                    onChange={(e) => setFusionIdx(Number(e.target.value))}
-                    className="bp-slider"
-                  />
-                  <img src={expImgUrl('ch2', fusionItem.image)} alt="图像融合" className="w-full h-40 object-contain bg-[#FFFFFF] border border-[#161615]" />
-                </div>
-
-                <div>
-                  <div className="font-mono-tech text-[11px] font-semibold mb-1.5">
-                    几何变换与 3 点仿射变换结果
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      ['pout_orig', '原图 (k=1, b=0)'],
+                      ['pout_invert', '反转 (k=-1, b=255)'],
+                      ['pout_stretch', '灰度拉伸 (k=1.4)'],
+                      ['pout_compress', '灰度压缩 (k=0.7)'],
+                    ].map(([k, lbl]) => (
+                      <div key={k} className="border border-[#161615]/40 bg-[#F6F4EE] p-1.5">
+                        <img src={expImgUrl('ch2', data.exp_2c.images[k])} alt={lbl} className="w-full h-28 object-contain bg-[#FFFFFF]" />
+                        <div className="font-mono-tech text-[10px] text-center font-semibold mt-1 text-[#161615]">{lbl}</div>
+                      </div>
+                    ))}
                   </div>
-                  <img src={expImgUrl('ch2', data.exp_2c.images.geometric_grid)} alt="几何变换" className="w-full border border-[#161615]" />
                 </div>
               </div>
+
+              {/* 第 2 块：跨分辨率融合（舒展双栏：左控制与原图说明，右大图实时融合结果） */}
+              <div className="pt-4 border-t border-[#161615]/15 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div className="lg:col-span-5 space-y-3 bg-[#F6F4EE] border border-[#161615] p-4">
+                  <div className="font-mono-tech text-xs font-bold text-[#161615]">
+                    3. 不同分辨率两幅图像的自适应加权融合
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 font-mono-tech text-[10px]">
+                    <div className="bg-[#FFFFFF] border border-[#161615]/25 p-2 text-center">
+                      <div className="text-[#52514E]">fusion1 原尺寸</div>
+                      <div className="font-bold text-[#161615] mt-0.5">{data.exp_2c.fusion_orig_shapes.fusion1.slice(0, 2).join('×')}</div>
+                    </div>
+                    <div className="bg-[#FFFFFF] border border-[#161615]/25 p-2 text-center">
+                      <div className="text-[#52514E]">fusion2 原尺寸</div>
+                      <div className="font-bold text-[#161615] mt-0.5">{data.exp_2c.fusion_orig_shapes.fusion2.slice(0, 2).join('×')}</div>
+                    </div>
+                    <div className="bg-[#1D4ED8]/10 border border-[#1D4ED8] p-2 text-center">
+                      <div className="text-[#1D4ED8]">对齐后尺寸</div>
+                      <div className="font-bold text-[#1D4ED8] mt-0.5">{data.exp_2c.fusion_orig_shapes.aligned.slice(0, 2).join('×')}</div>
+                    </div>
+                  </div>
+                  <div className="pt-1 space-y-1.5">
+                    <div className="flex items-center justify-between font-mono-tech text-xs">
+                      <span>权重过渡：G = (1 − α)I₁ + αI₂</span>
+                      <span className="font-bold text-[#FF4D00]">α = {fusionItem.alpha}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={data.exp_2c.fusion_results.length - 1}
+                      value={fusionIdx}
+                      onChange={(e) => setFusionIdx(Number(e.target.value))}
+                      className="bp-slider"
+                    />
+                    <div className="flex justify-between font-mono-tech text-[10px] text-[#52514E]">
+                      <span>α=0.0 (仅图1)</span>
+                      <span>α=0.5 (等权叠加)</span>
+                      <span>α=1.0 (仅图2)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-7 bg-[#FFFFFF] border border-[#161615] p-3 flex items-center justify-center">
+                  <img src={expImgUrl('ch2', fusionItem.image)} alt="图像融合" className="h-56 w-full object-contain" />
+                </div>
+              </div>
+
+              {/* 第 3 块：几何与 3 点仿射变换（1×4 宽图独享整行全宽，舒展清晰！） */}
+              <div className="pt-4 border-t border-[#161615]/15 space-y-2.5">
+                <div className="font-mono-tech text-xs font-bold text-[#161615]">
+                  4. 图像几何变换结果：平移 (+50,+80)、逆时针旋转 35°、水平镜像与 3 点仿射变换
+                </div>
+                <div className="bg-[#FFFFFF] border border-[#161615] p-3">
+                  <img src={expImgUrl('ch2', data.exp_2c.images.geometric_grid)} alt="几何变换" className="w-full max-h-60 object-contain mx-auto" />
+                </div>
+              </div>
+
+              <AnalysisNote>
+                ① <strong>灰度与伽马变换</strong>：低对比度 <code>pout.tif</code> 原始灰度集中在中间带（均值 110.8）；线性拉伸（k=1.4）拉开了明暗层次；伽马变换在 <strong>γ&lt;1（如 0.4）</strong> 时重点拉伸低灰度区，均值升至 181.8、直方图明显右移、暗部衣纹清晰浮现；<strong>γ&gt;1（如 2.2）</strong> 则压缩暗部、均值降至 43.2，适用于抑制过曝画面。
+                ② <strong>融合与几何变换</strong>：不同分辨率图像直接相加会触发维度不匹配错误，统一缩放到最小公共尺寸（251×254）后随 α 线性平滑过渡；3 点仿射变换保持直线平行性，移出原画布视野的区域默认补零呈黑色。
+              </AnalysisNote>
             </div>
           </BlueprintCard>
 
-          {/* 上机 2-1：空域滤波去噪消融 + 微分梯度算子 */}
-          <BlueprintCard figNo="LAB 02.1" tag="上机 2 · 练习 1" title="空域去噪滤波消融（PSNR / SSIM）与五类微分梯度算子对比">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-7 space-y-4">
+          {/* 上机 2-1：解耦为“上半块空域去噪 + 下半块微分梯度”，左右严格等高、零留白！ */}
+          <BlueprintCard figNo="LAB 02.1" tag="上机 2 · 练习 1" title="空域滤波去噪消融（PSNR / SSIM）与五类微分梯度算子对比">
+            <div className="space-y-6">
+              <PrincipleNote title="上机 2-1 原理要点">
+                空域滤波通过低通卷积核抑制高频噪声（均值/方框等权平均、高斯按正态分布加权、中值取邻域排序中位数）；图像梯度通过一阶或二阶差分模板检测灰度突变。求导会产生负值与超 255 响应，须使用 16 位有符号 <code>cv2.CV_16S</code> 保存后再由 <code>cv2.convertScaleAbs</code> 转回 <code>uint8</code> 显示。
+              </PrincipleNote>
+
+              {/* 上半块：空域去噪消融（左右 6/6 严格等高） */}
+              <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono-tech text-xs font-bold text-[#161615]">1. 空域去噪滤波消融：</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -382,105 +498,147 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
                     </button>
                   </div>
                   <span className="font-mono-tech text-[10px] text-[#52514E]">
-                    手动 getGaussianKernel 误差 MAE = {data.exp_2d.gauss_kernel_manual_vs_cv_mae}
+                    手动 getGaussianKernel 与库函数误差 MAE = {data.exp_2d.gauss_kernel_manual_vs_cv_mae}
                   </span>
                 </div>
 
-                <SplitComparator
-                  beforeLabel={`含噪输入 (${noiseRows[0].psnr} dB)`}
-                  afterLabel={`${activeFilterRow.name} (${activeFilterRow.psnr} dB / SSIM ${activeFilterRow.ssim})`}
-                  heightClass="h-60"
-                  beforeContent={<img src={expImgUrl('ch2', noiseRows[0].image)} alt="含噪图" className="w-full h-full object-cover" />}
-                  afterContent={<img src={expImgUrl('ch2', activeFilterRow.image)} alt="去噪图" className="w-full h-full object-cover" />}
-                />
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                  <div className="lg:col-span-6 flex flex-col justify-between gap-3">
+                    <SplitComparator
+                      beforeLabel={`含噪输入 (${noiseRows[0].psnr} dB)`}
+                      afterLabel={`${activeFilterRow.name} (${activeFilterRow.psnr} dB)`}
+                      heightClass="h-64"
+                      beforeContent={<img src={expImgUrl('ch2', noiseRows[0].image)} alt="含噪图" className="w-full h-full object-cover" />}
+                      afterContent={<img src={expImgUrl('ch2', activeFilterRow.image)} alt="去噪图" className="w-full h-full object-cover" />}
+                    />
+                    <div className="flex flex-wrap gap-1.5">
+                      {noiseRows.slice(1).map((r) => (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() => setSelectedFilterId(r.id)}
+                          className={`px-2.5 py-1 text-xs border cursor-pointer ${
+                            r.id === activeFilterRow.id
+                              ? 'bg-[#161615] text-[#F6F4EE] border-[#161615]'
+                              : 'bg-[#FFFFFF] text-[#161615] border-[#161615]/30 hover:bg-[#F6F4EE]'
+                          }`}
+                        >
+                          {r.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-                <div className="flex flex-wrap gap-1.5">
-                  {noiseRows.slice(1).map((r) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => setSelectedFilterId(r.id)}
-                      className={`px-2.5 py-1 text-xs border cursor-pointer ${
-                        r.id === activeFilterRow.id
-                          ? 'bg-[#161615] text-[#F6F4EE] border-[#161615]'
-                          : 'bg-[#FFFFFF] text-[#161615] border-[#161615]/30 hover:bg-[#F6F4EE]'
-                      }`}
-                    >
-                      {r.name} ({r.psnr} dB)
-                    </button>
-                  ))}
+                  <div className="lg:col-span-6 bg-[#FFFFFF] border border-[#161615] p-4 flex flex-col justify-between gap-3">
+                    <div className="font-mono-tech text-xs font-bold">
+                      定量去噪性能对比（PSNR dB &amp; SSIM，越高越好）
+                    </div>
+                    <HorizontalBarList
+                      unit=" dB"
+                      maxVal={36}
+                      items={noiseRows.map((r) => ({
+                        label: r.name,
+                        value: r.psnr,
+                        sub: `SSIM ${r.ssim}`,
+                        highlight: r.psnr === Math.max(...noiseRows.map((x) => x.psnr)),
+                      }))}
+                    />
+                  </div>
                 </div>
+
+                <AnalysisNote title="去噪实验分析">
+                  滤波算法须与噪声分布特性匹配：对于连续随机扰动的<strong>高斯噪声</strong>（22.12 dB），高斯滤波 5×5 按中心加权平滑，取得最高 <strong>29.06 dB / SSIM 0.7718</strong>；而对于孤立 0/255 脉冲型的<strong>椒盐噪声</strong>（18.44 dB），线性均值/高斯滤波会把噪点向四周扩散（仅 26–27 dB），非线性<strong>中值滤波 3×3</strong> 直接滤除极端脉冲，PSNR 跃升至 <strong>33.44 dB / SSIM 0.9261</strong>（窗口扩大到 5×5 反而过度模糊纹理，回落至 30.50 dB）。
+                </AnalysisNote>
               </div>
 
-              <div className="lg:col-span-5 space-y-4">
-                <div className="bg-[#FFFFFF] border border-[#161615] p-3.5">
-                  <div className="font-mono-tech text-xs font-bold mb-3">
-                    定量去噪性能对比（PSNR dB，越高越好）
-                  </div>
-                  <HorizontalBarList
-                    unit=" dB"
-                    maxVal={36}
-                    items={noiseRows.map((r) => ({
-                      label: r.name,
-                      value: r.psnr,
-                      sub: `SSIM ${r.ssim}`,
-                      highlight: r.psnr === Math.max(...noiseRows.map((x) => x.psnr)),
-                    }))}
-                  />
-                </div>
-
-                <div className="bg-[#F6F4EE] border border-[#161615] p-3.5 space-y-2.5">
-                  <div className="font-mono-tech text-xs font-bold">一阶与二阶微分梯度算子对比</div>
-                  <div className="flex flex-wrap gap-1">
-                    {[
-                      ['roberts', 'Roberts'],
-                      ['prewitt', 'Prewitt'],
-                      ['sobel', 'Sobel'],
-                      ['scharr', 'Scharr'],
-                      ['laplacian', 'Laplacian (k=3)'],
-                    ].map(([k, label]) => (
+              {/* 下半块：五类微分梯度算子对比（左右 6/6 严格等高，零留白！） */}
+              <div className="pt-5 border-t border-[#161615]/15 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono-tech text-xs font-bold text-[#161615]">
+                    2. 一阶与二阶微分梯度算子对比（高斯平滑后求导）
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {Object.entries(GRAD_META).map(([k, m]) => (
                       <button
                         key={k}
                         type="button"
                         onClick={() => setGradKey(k)}
-                        className={`px-2 py-1 font-mono-tech text-[11px] border cursor-pointer ${
-                          gradKey === k ? 'bg-[#1D4ED8] text-white border-[#161615]' : 'bg-[#FFFFFF] text-[#161615] border-[#161615]/30'
+                        className={`px-2.5 py-1 font-mono-tech text-xs border cursor-pointer ${
+                          gradKey === k ? 'bg-[#1D4ED8] text-white border-[#161615]' : 'bg-[#F6F4EE] text-[#161615] border-[#161615]/30 hover:border-[#161615]'
                         }`}
                       >
-                        {label}
+                        {m.label.replace(' 算子', '')}
                       </button>
                     ))}
                   </div>
-                  <img
-                    src={expImgUrl('ch2', data.exp_2d.grad_images[gradKey])}
-                    alt={gradKey}
-                    className="w-full h-44 object-contain bg-[#161615] border border-[#161615]"
-                  />
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                  <div className="lg:col-span-6">
+                    <SplitComparator
+                      beforeLabel="平滑灰度原图"
+                      afterLabel={GRAD_META[gradKey].label}
+                      heightClass="h-64"
+                      beforeContent={<img src={expImgUrl('ch2', '2d_clean.png')} alt="灰度原图" className="w-full h-full object-cover" />}
+                      afterContent={<img src={expImgUrl('ch2', data.exp_2d.grad_images[gradKey])} alt={gradKey} className="w-full h-full object-cover bg-[#161615]" />}
+                    />
+                  </div>
+
+                  <div className="lg:col-span-6 flex flex-col justify-between gap-3 bg-[#F6F4EE] border border-[#161615] p-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono-tech text-sm font-bold text-[#1D4ED8]">
+                          {GRAD_META[gradKey].label}
+                        </span>
+                        <span className="font-mono-tech text-[10px] px-2 py-0.5 bg-[#FFFFFF] border border-[#161615]/30">
+                          {GRAD_META[gradKey].kernel}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#161615] leading-relaxed bg-[#FFFFFF] border border-[#161615]/25 p-3">
+                        {GRAD_META[gradKey].note}
+                      </p>
+                    </div>
+
+                    <div className="bg-[#FFFFFF] border border-[#161615]/30 p-3 text-xs text-[#52514E] leading-relaxed">
+                      <strong className="text-[#161615]">五算子综合对比结论（对应上机 2 总结）：</strong>
+                      实际含噪图像中，一阶加权算子 <strong>Sobel / Scharr</strong> 在抗噪性与边缘连续性上综合表现最佳；Roberts 仅适合低噪声 ±45° 陡峭边缘；Prewitt 适合灰度渐变但未加权；二阶 <strong>Laplacian</strong> 易受噪声干扰并出现双边缘，更适用于图像锐化而非单独做边缘检测。
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </BlueprintCard>
 
-          {/* 上机 2-2：SIFT DoG 金字塔、Eiffel 匹配与课程图像拼接 */}
+          {/* 上机 2-2：SIFT DoG 金字塔、RANSAC 匹配与图像拼接（三步层次分明、左右对齐） */}
           <BlueprintCard figNo="LAB 02.2" tag="上机 2 · 练习 2" title="SIFT 尺度空间、RANSAC 特征点匹配与课程图像拼接流程">
-            <div className="space-y-5">
-              <div>
-                <div className="font-mono-tech text-xs font-bold mb-2">
+            <div className="space-y-6">
+              <PrincipleNote title="上机 2-2 原理要点（对应《特征点匹配实例-图像拼接》）">
+                ① 构建多尺度高斯金字塔并作相邻层差分（DoG）检测极值关键点，生成 128 维旋转不变描述子；② 最近邻匹配 + Lowe 比值检验（ratio &lt; 0.75）初筛；③ 利用 <strong>RANSAC</strong> 随机抽样 4 对匹配点估计 8 自由度单应性矩阵 H，迭代保留最大内点一致集；④ 透视变换对齐后对重叠区像素求平均生成拼接全景图。
+              </PrincipleNote>
+
+              {/* Step 1: 全宽 DoG 金字塔 */}
+              <div className="space-y-2">
+                <div className="font-mono-tech text-xs font-bold text-[#161615]">
                   1. DoG（高斯差分）多尺度空间极值响应（Eiffel_1.jpg）
                 </div>
-                <img src={expImgUrl('ch2', data.exp_2ef.course_stitch.dog_image)} alt="DoG金字塔" className="w-full border border-[#161615]" />
+                <div className="bg-[#FFFFFF] border border-[#161615] p-3">
+                  <img src={expImgUrl('ch2', data.exp_2ef.course_stitch.dog_image)} alt="DoG金字塔" className="w-full max-h-56 object-contain mx-auto" />
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                <div className="lg:col-span-7 space-y-2">
-                  <div className="font-mono-tech text-xs font-bold">
+              {/* Step 2: 左右对齐（左匹配连线图，右指标 + 单应性矩阵 H） */}
+              <div className="pt-4 border-t border-[#161615]/15 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <div className="lg:col-span-7 flex flex-col gap-2">
+                  <div className="font-mono-tech text-xs font-bold text-[#161615]">
                     2. 课程拼接图像对（in1.png + in2.png）RANSAC 内点（绿）与外点（红）筛选
                   </div>
-                  <img src={expImgUrl('ch2', data.exp_2ef.course_stitch.match_image)} alt="拼接特征匹配" className="w-full border border-[#161615]" />
+                  <div className="flex-1 bg-[#FFFFFF] border border-[#161615] p-2 flex items-center justify-center">
+                    <img src={expImgUrl('ch2', data.exp_2ef.course_stitch.match_image)} alt="拼接特征匹配" className="w-full max-h-64 object-contain" />
+                  </div>
                 </div>
 
-                <div className="lg:col-span-5 space-y-3">
-                  <div className="grid grid-cols-2 gap-2.5">
+                <div className="lg:col-span-5 flex flex-col justify-between gap-3">
+                  <div className="grid grid-cols-2 gap-3">
                     <MetricTile label="Ratio 过滤匹配对" value={data.exp_2ef.course_stitch.ratio_matches} />
                     <MetricTile
                       label="RANSAC 内点数"
@@ -489,29 +647,42 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
                     />
                   </div>
 
-                  <div className="bg-[#F6F4EE] border border-[#161615] p-3">
-                    <div className="font-mono-tech text-[10px] font-bold text-[#1D4ED8] mb-1.5">
-                      RANSAC 估计的单应性矩阵 H (3×3)
+                  <div className="bg-[#F6F4EE] border border-[#161615] p-3.5 space-y-2 flex-1 flex flex-col justify-center">
+                    <div className="font-mono-tech text-[11px] font-bold text-[#1D4ED8]">
+                      RANSAC 估计的 3×3 单应性矩阵 H
                     </div>
-                    <div className="grid grid-cols-3 gap-1 font-mono-tech text-[11px]">
+                    <div className="grid grid-cols-3 gap-1.5 font-mono-tech text-xs">
                       {data.exp_2ef.course_stitch.homography.flat().map((v: number, i: number) => (
-                        <div key={i} className="bg-[#FFFFFF] border border-[#161615]/25 px-1.5 py-1 text-right">
+                        <div key={i} className="bg-[#FFFFFF] border border-[#161615]/25 px-2 py-1.5 text-right">
                           {v}
                         </div>
                       ))}
                     </div>
-                  </div>
-
-                  <div>
-                    <div className="font-mono-tech text-[11px] font-semibold mb-1">
-                      3. 透视变换 + 重叠区均值融合结果（教材基线）
+                    <div className="font-mono-tech text-[10px] text-[#52514E]">
+                      水平平移分量 tx ≈ {data.exp_2ef.course_stitch.homography[0][2].toFixed(1)} px，垂直偏移 ty ≈ {data.exp_2ef.course_stitch.homography[1][2].toFixed(1)} px
                     </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Step 3: 左右对齐（左拼接成品大图，右完整实验结果分析） */}
+              <div className="pt-4 border-t border-[#161615]/15 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <div className="lg:col-span-7 flex flex-col gap-2">
+                  <div className="font-mono-tech text-xs font-bold text-[#161615]">
+                    3. 透视变换对齐 + 重叠区均值融合结果（教材基线）
+                  </div>
+                  <div className="bg-[#FFFFFF] border border-[#161615] p-2 flex items-center justify-center">
                     <img
                       src={expImgUrl('ch2', data.exp_2ef.course_stitch.average_img)}
                       alt="课程拼接均值结果"
-                      className="w-full border border-[#161615]"
+                      className="w-full max-h-64 object-contain"
                     />
                   </div>
+                </div>
+                <div className="lg:col-span-5 flex flex-col justify-center">
+                  <AnalysisNote>
+                    随着 DoG 尺度 σ 增大，细碎纹理被平滑、建筑主干结构突出，从而实现跨尺度关键点检测。在 <code>in1/in2</code> 拼接中，经 Lowe Ratio Test 初筛后的 85 对匹配仍夹杂 <strong>36.5%（31 对）</strong> 红色几何误匹配；RANSAC 通过迭代寻找最大内点一致集，准确筛选出 <strong>54 对</strong>绿色内点并求得单应性矩阵，避免了误匹配造成的透视扭曲。但在重叠区直接求平均会在接缝边界留下轻微亮度阶跃，这将在“拓展与提升”中通过多频段金字塔融合进一步改进。
+                  </AnalysisNote>
                 </div>
               </div>
             </div>
@@ -524,10 +695,10 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
         <div className="space-y-6">
           {/* 2-F: 融合算法改进 */}
           <BlueprintCard figNo="UPG. 2-F" tag="算法改进" title="图像拼接融合改进：重叠区均值融合 → 距离羽化 → 多频段拉普拉斯金字塔融合">
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs sm:text-sm text-[#52514E] max-w-3xl">
-                  课件基线在重叠区域采用像素均值融合，当两幅图像存在曝光差异或轻微配准误差时，边界处会出现明显亮度阶跃线。通过引入<strong>距离变换羽化（Feathering）</strong>与<strong>5 层拉普拉斯金字塔多频段融合（Multi-Band Blending）</strong>，低频平滑过渡亮度、高频保留细节纹理，接缝梯度突变显著降低。
+                  课件基线在重叠区域采用像素均值融合，当两幅图像存在曝光差异或轻微配准误差时，边界处会出现明显亮度阶跃线。引入<strong>距离变换羽化（Feathering）</strong>与<strong>5 层拉普拉斯金字塔多频段融合（Multi-Band Blending）</strong>，低频平滑过渡亮度、高频保留细节纹理。
                 </p>
                 <div className="flex gap-1.5 shrink-0">
                   <button
@@ -537,7 +708,7 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
                       blendScene === 'exposure' ? 'bg-[#FF4D00] text-white border-[#161615]' : 'bg-[#F6F4EE] text-[#161615] border-[#161615]/40'
                     }`}
                   >
-                    曝光差异场景（痛点对比）
+                    曝光差异场景（对比明显）
                   </button>
                   <button
                     type="button"
@@ -551,8 +722,8 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-                <div className="lg:col-span-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <div className="lg:col-span-7">
                   <SplitComparator
                     beforeLabel={`均值融合基线（接缝梯度 ${blendData.seam_gradient.average}）`}
                     afterLabel={`多频段金字塔融合（接缝梯度 ${blendData.seam_gradient.multiband}）`}
@@ -561,8 +732,8 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
                     afterContent={<img src={expImgUrl('ch2', blendData.multiband_img)} alt="多频段融合" className="w-full h-full object-contain bg-[#161615]" />}
                   />
                 </div>
-                <div className="lg:col-span-4 space-y-3">
-                  <div className="bg-[#F6F4EE] border border-[#161615] p-4">
+                <div className="lg:col-span-5 flex flex-col justify-between gap-4">
+                  <div className="bg-[#FFFFFF] border border-[#161615] p-4">
                     <div className="font-mono-tech text-xs font-bold mb-3">
                       接缝区域水平梯度突变（越低越平滑）
                     </div>
@@ -575,13 +746,13 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
                       ]}
                     />
                   </div>
-                  <div className="text-xs text-[#52514E] bg-[#FFFFFF] border border-[#161615]/30 p-3 leading-relaxed">
-                    结论：多频段金字塔融合使接缝突变强度降低{' '}
-                    <strong className="text-[#059669]">
+                  <AnalysisNote>
+                    多频段拉普拉斯金字塔融合使当前场景的接缝梯度突变降低{' '}
+                    <strong>
                       {(((blendData.seam_gradient.average - blendData.seam_gradient.multiband) / blendData.seam_gradient.average) * 100).toFixed(1)}%
                     </strong>
-                    ，有效消除曝光跳变痕迹。
-                  </div>
+                    。相较于距离羽化（容易在微小错位处产生重影），多频段融合对低频亮度采用宽过渡带、对高频边缘采用窄过渡带，兼顾亮度无缝与细节锐利。
+                  </AnalysisNote>
                 </div>
               </div>
             </div>
@@ -649,11 +820,9 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
                 </div>
               </div>
 
-              <div className="bg-[#F6F4EE] border-l-4 border-l-[#FF4D00] border-y border-r border-[#161615] p-3.5 text-xs text-[#161615] leading-relaxed">
-                <strong>实验分析：</strong>
-                在大视角透视畸变和暗光非线性光照剧变场景下，XFeat 依靠卷积网络学习到的高层局部特征，内点数量达到 SIFT 的{' '}
-                <strong>1.6× 至 4.8×</strong>，且推理延迟更低（5.5–11.7 ms）；而 SIFT 在光照充足区域的亚像素极值定位精度仍具优势（重投影误差 0.24–0.54 px），二者体现了传统几何精度与深度鲁棒性的互补。
-              </div>
+              <AnalysisNote>
+                在大视角透视畸变和暗光非线性光照剧变场景下，SIFT 依赖手工梯度幅值导致有效匹配点大幅衰减（暗光仅 171 内点），而轻量深度学习特征 <strong>XFeat</strong> 通过端到端学习上下文与抗光照表征，内点数达到 SIFT 的 <strong>1.6× 至 4.8×</strong>（暗光 823 内点），同时单对耗时更低（5.5–11.7 ms）。另一方面，在光照良好的已知单应性对上，SIFT 凭借 DoG 尺度空间亚像素插值获得了更低的重投影误差（0.24–0.54 px vs XFeat 1.50–1.56 px），说明传统几何方法在亚像素定位精度上仍有价值，而深度特征在复杂视角与极端光照下鲁棒性优势显著。
+              </AnalysisNote>
             </div>
           </BlueprintCard>
         </div>
