@@ -1,0 +1,766 @@
+{
+  "exp_4a": {
+    "kmeans": {
+      "k": 5,
+      "fragments_rgb_only": 1335,
+      "fragments_rgb_xy": 754,
+      "orig": "4a_kmeans_orig.png",
+      "rgb_only": "4a_kmeans_rgb.png",
+      "rgb_xy": "4a_kmeans_rgbxy.png"
+    },
+    "threshold": {
+      "otsu_threshold": 131,
+      "orig": "4a_rice_orig.png",
+      "fixed_127": "4a_th_fixed.png",
+      "otsu": "4a_th_otsu.png",
+      "adaptive": "4a_th_adaptive.png"
+    },
+    "watershed": {
+      "naive_regions": 4991,
+      "marker_regions": 99,
+      "naive_img": "4a_ws_naive.png",
+      "marker_img": "4a_ws_marker.png"
+    }
+  },
+  "exp_4b": {
+    "ms_2d": [
+      {
+        "radius": 2,
+        "num_clusters": 5,
+        "centroids": [
+          [
+            1.17,
+            1.47
+          ],
+          [
+            5.0,
+            8.0
+          ],
+          [
+            8.0,
+            8.0
+          ],
+          [
+            9.0,
+            2.33
+          ],
+          [
+            9.0,
+            11.0
+          ]
+        ]
+      },
+      {
+        "radius": 4,
+        "num_clusters": 3,
+        "centroids": [
+          [
+            1.17,
+            1.47
+          ],
+          [
+            7.33,
+            9.0
+          ],
+          [
+            9.0,
+            2.33
+          ]
+        ]
+      },
+      {
+        "radius": 6,
+        "num_clusters": 4,
+        "centroids": [
+          [
+            1.17,
+            1.47
+          ],
+          [
+            7.33,
+            9.0
+          ],
+          [
+            8.0,
+            4.6
+          ],
+          [
+            8.17,
+            5.67
+          ]
+        ]
+      }
+    ],
+    "ms_2d_image": "4b_ms_2d.png",
+    "ms_3d": [
+      {
+        "cluster_std": 0.3,
+        "num_clusters": 3,
+        "centers": [
+          [
+            5.01,
+            13.0,
+            13.04
+          ],
+          [
+            1.99,
+            1.97,
+            1.97
+          ],
+          [
+            7.07,
+            6.9,
+            7.06
+          ]
+        ]
+      },
+      {
+        "cluster_std": 0.6,
+        "num_clusters": 3,
+        "centers": [
+          [
+            5.02,
+            13.0,
+            13.08
+          ],
+          [
+            1.97,
+            1.93,
+            1.95
+          ],
+          [
+            7.14,
+            6.81,
+            7.12
+          ]
+        ]
+      },
+      {
+        "cluster_std": 1.0,
+        "num_clusters": 3,
+        "centers": [
+          [
+            5.03,
+            13.0,
+            13.13
+          ],
+          [
+            1.95,
+            1.89,
+            1.91
+          ],
+          [
+            7.23,
+            6.68,
+            7.21
+          ]
+        ]
+      }
+    ],
+    "ms_3d_image": "4b_ms_3d.png",
+    "ms_image_seg": [
+      {
+        "sp": 10,
+        "sr": 20,
+        "image": "4b_ms_img_sp10_sr20.png"
+      },
+      {
+        "sp": 20,
+        "sr": 40,
+        "image": "4b_ms_img_sp20_sr40.png"
+      },
+      {
+        "sp": 30,
+        "sr": 60,
+        "image": "4b_ms_img_sp30_sr60.png"
+      }
+    ]
+  },
+  "exp_4c": {
+    "orig": "4c_slic_orig.png",
+    "param_grid": [
+      {
+        "K": 200,
+        "M": 40,
+        "actual_segments": 194,
+        "image": "4c_slic_K200_M40.png"
+      },
+      {
+        "K": 300,
+        "M": 40,
+        "actual_segments": 324,
+        "image": "4c_slic_K300_M40.png"
+      },
+      {
+        "K": 500,
+        "M": 5,
+        "actual_segments": 356,
+        "image": "4c_slic_K500_M5.png"
+      },
+      {
+        "K": 500,
+        "M": 40,
+        "actual_segments": 526,
+        "image": "4c_slic_K500_M40.png"
+      },
+      {
+        "K": 1000,
+        "M": 40,
+        "actual_segments": 1020,
+        "image": "4c_slic_K1000_M40.png"
+      }
+    ],
+    "iterations": [
+      {
+        "iter": 1,
+        "image": "4c_slic_iter1.png"
+      },
+      {
+        "iter": 2,
+        "image": "4c_slic_iter2.png"
+      },
+      {
+        "iter": 4,
+        "image": "4c_slic_iter4.png"
+      },
+      {
+        "iter": 7,
+        "image": "4c_slic_iter7.png"
+      },
+      {
+        "iter": 10,
+        "image": "4c_slic_iter10.png"
+      }
+    ]
+  },
+  "exp_4d": {
+    "steps": {
+      "gray": "4d_canny_gray.png",
+      "smooth": "4d_step_smooth.png",
+      "mag": "4d_step_mag.png",
+      "nms": "4d_step_nms.png",
+      "double_thresh": "4d_step_dt.png",
+      "hysteresis": "4d_step_hys.png"
+    },
+    "param_sweep": [
+      {
+        "label": "σ=0.3 (30,60)",
+        "sigma": 0.3,
+        "low": 30,
+        "high": 60,
+        "edge_ratio_pct": 0.44,
+        "image": "4d_sweep_s03_t30_60.png"
+      },
+      {
+        "label": "σ=0.5 (30,60)",
+        "sigma": 0.5,
+        "low": 30,
+        "high": 60,
+        "edge_ratio_pct": 0.43,
+        "image": "4d_sweep_s05_t30_60.png"
+      },
+      {
+        "label": "σ=1.0 (30,60)",
+        "sigma": 1.0,
+        "low": 30,
+        "high": 60,
+        "edge_ratio_pct": 0.42,
+        "image": "4d_sweep_s10_t30_60.png"
+      },
+      {
+        "label": "σ=0.5 (20,50)",
+        "sigma": 0.5,
+        "low": 20,
+        "high": 50,
+        "edge_ratio_pct": 0.43,
+        "image": "4d_sweep_s05_t20_50.png"
+      },
+      {
+        "label": "σ=0.5 (50,100)",
+        "sigma": 0.5,
+        "low": 50,
+        "high": 100,
+        "edge_ratio_pct": 0.43,
+        "image": "4d_sweep_s05_t50_100.png"
+      }
+    ]
+  },
+  "exp_4e": {
+    "input_matrix": [
+      [
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "cases": [
+      {
+        "id": "k1_s3_w1",
+        "desc": "上机基准: kernel=1×1, stride=3, w=1 (Keras 补齐输出 6×6)",
+        "kernel": 1,
+        "stride": 3,
+        "weight": 1.0,
+        "in_shape": [
+          2,
+          2
+        ],
+        "out_shape": [
+          6,
+          6
+        ],
+        "matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            2.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "id": "k1_s2_w1",
+        "desc": "缩小步长: kernel=1×1, stride=2, w=1",
+        "kernel": 1,
+        "stride": 2,
+        "weight": 1.0,
+        "in_shape": [
+          2,
+          2
+        ],
+        "out_shape": [
+          4,
+          4
+        ],
+        "matrix": [
+          [
+            1.0,
+            0.0,
+            2.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            3.0,
+            0.0,
+            4.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "id": "k2_s2_w1",
+        "desc": "无重叠满铺: kernel=2×2, stride=2, w=1",
+        "kernel": 2,
+        "stride": 2,
+        "weight": 1.0,
+        "in_shape": [
+          2,
+          2
+        ],
+        "out_shape": [
+          4,
+          4
+        ],
+        "matrix": [
+          [
+            1.0,
+            1.0,
+            2.0,
+            2.0
+          ],
+          [
+            1.0,
+            1.0,
+            2.0,
+            2.0
+          ],
+          [
+            3.0,
+            3.0,
+            4.0,
+            4.0
+          ],
+          [
+            3.0,
+            3.0,
+            4.0,
+            4.0
+          ]
+        ]
+      },
+      {
+        "id": "k3_s2_w1",
+        "desc": "核大于步长产生重叠(棋盘效应): kernel=3×3, stride=2, w=1",
+        "kernel": 3,
+        "stride": 2,
+        "weight": 1.0,
+        "in_shape": [
+          2,
+          2
+        ],
+        "out_shape": [
+          5,
+          5
+        ],
+        "matrix": [
+          [
+            1.0,
+            1.0,
+            3.0,
+            2.0,
+            2.0
+          ],
+          [
+            1.0,
+            1.0,
+            3.0,
+            2.0,
+            2.0
+          ],
+          [
+            4.0,
+            4.0,
+            10.0,
+            6.0,
+            6.0
+          ],
+          [
+            3.0,
+            3.0,
+            7.0,
+            4.0,
+            4.0
+          ],
+          [
+            3.0,
+            3.0,
+            7.0,
+            4.0,
+            4.0
+          ]
+        ]
+      },
+      {
+        "id": "k2_s2_w2",
+        "desc": "权重缩放: kernel=2×2, stride=2, w=2",
+        "kernel": 2,
+        "stride": 2,
+        "weight": 2.0,
+        "in_shape": [
+          2,
+          2
+        ],
+        "out_shape": [
+          4,
+          4
+        ],
+        "matrix": [
+          [
+            2.0,
+            2.0,
+            4.0,
+            4.0
+          ],
+          [
+            2.0,
+            2.0,
+            4.0,
+            4.0
+          ],
+          [
+            6.0,
+            6.0,
+            8.0,
+            8.0
+          ],
+          [
+            6.0,
+            6.0,
+            8.0,
+            8.0
+          ]
+        ]
+      }
+    ]
+  },
+  "exp_4fgh": {
+    "dataset": "PASCAL VOC 2012 (21 classes)",
+    "fcn": {
+      "fcn32": {
+        "params_m": 17.1,
+        "pixel_acc_pct": 88.09,
+        "miou_pct": 51.01,
+        "train_time_s": 83.4,
+        "latency_ms": 1.54,
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.8872,
+            "val_loss": 0.5384,
+            "pixel_acc_pct": 83.85,
+            "miou_pct": 32.74
+          },
+          {
+            "epoch": 3,
+            "train_loss": 0.3513,
+            "val_loss": 0.431,
+            "pixel_acc_pct": 86.6,
+            "miou_pct": 46.97
+          },
+          {
+            "epoch": 6,
+            "train_loss": 0.1927,
+            "val_loss": 0.4197,
+            "pixel_acc_pct": 87.4,
+            "miou_pct": 48.19
+          },
+          {
+            "epoch": 9,
+            "train_loss": 0.1356,
+            "val_loss": 0.4098,
+            "pixel_acc_pct": 88.01,
+            "miou_pct": 51.05
+          },
+          {
+            "epoch": 12,
+            "train_loss": 0.1206,
+            "val_loss": 0.4152,
+            "pixel_acc_pct": 88.09,
+            "miou_pct": 51.01
+          }
+        ]
+      },
+      "fcn16": {
+        "params_m": 17.1,
+        "pixel_acc_pct": 88.46,
+        "miou_pct": 51.19,
+        "train_time_s": 70.5,
+        "latency_ms": 1.49,
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 1.1558,
+            "val_loss": 0.8404,
+            "pixel_acc_pct": 78.35,
+            "miou_pct": 10.15
+          },
+          {
+            "epoch": 3,
+            "train_loss": 0.447,
+            "val_loss": 0.4919,
+            "pixel_acc_pct": 85.15,
+            "miou_pct": 37.41
+          },
+          {
+            "epoch": 6,
+            "train_loss": 0.2032,
+            "val_loss": 0.4444,
+            "pixel_acc_pct": 86.67,
+            "miou_pct": 47.1
+          },
+          {
+            "epoch": 9,
+            "train_loss": 0.1283,
+            "val_loss": 0.4136,
+            "pixel_acc_pct": 88.4,
+            "miou_pct": 50.96
+          },
+          {
+            "epoch": 12,
+            "train_loss": 0.1096,
+            "val_loss": 0.4164,
+            "pixel_acc_pct": 88.46,
+            "miou_pct": 51.19
+          }
+        ]
+      },
+      "fcn8": {
+        "params_m": 17.1,
+        "pixel_acc_pct": 88.39,
+        "miou_pct": 51.58,
+        "train_time_s": 64.4,
+        "latency_ms": 1.52,
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 1.2883,
+            "val_loss": 0.7314,
+            "pixel_acc_pct": 79.93,
+            "miou_pct": 15.94
+          },
+          {
+            "epoch": 3,
+            "train_loss": 0.4523,
+            "val_loss": 0.4735,
+            "pixel_acc_pct": 85.38,
+            "miou_pct": 38.38
+          },
+          {
+            "epoch": 6,
+            "train_loss": 0.2229,
+            "val_loss": 0.4201,
+            "pixel_acc_pct": 87.23,
+            "miou_pct": 46.98
+          },
+          {
+            "epoch": 9,
+            "train_loss": 0.1408,
+            "val_loss": 0.4108,
+            "pixel_acc_pct": 87.96,
+            "miou_pct": 50.77
+          },
+          {
+            "epoch": 12,
+            "train_loss": 0.1185,
+            "val_loss": 0.4163,
+            "pixel_acc_pct": 88.39,
+            "miou_pct": 51.58
+          }
+        ]
+      }
+    },
+    "deeplab": {
+      "name": "DeepLabv3 (ResNet50 + ASPP)",
+      "params_m": 42.0,
+      "pixel_acc_pct": 92.92,
+      "miou_pct": 70.58,
+      "latency_ms": 6.89
+    },
+    "gallery": [
+      {
+        "id": "voc_0",
+        "classes": [
+          "bicycle",
+          "person"
+        ],
+        "orig": "4fg_s0_orig.png",
+        "gt": "4fg_s0_gt.png",
+        "fcn32": "4fg_s0_fcn32.png",
+        "fcn16": "4fg_s0_fcn16.png",
+        "fcn8": "4fg_s0_fcn8.png",
+        "deeplab": "4fg_s0_deeplab.png",
+        "err_fcn8": "4fg_s0_err_fcn8.png",
+        "err_deeplab": "4fg_s0_err_deeplab.png"
+      },
+      {
+        "id": "voc_1",
+        "classes": [
+          "bottle",
+          "person"
+        ],
+        "orig": "4fg_s1_orig.png",
+        "gt": "4fg_s1_gt.png",
+        "fcn32": "4fg_s1_fcn32.png",
+        "fcn16": "4fg_s1_fcn16.png",
+        "fcn8": "4fg_s1_fcn8.png",
+        "deeplab": "4fg_s1_deeplab.png",
+        "err_fcn8": "4fg_s1_err_fcn8.png",
+        "err_deeplab": "4fg_s1_err_deeplab.png"
+      },
+      {
+        "id": "voc_2",
+        "classes": [
+          "person",
+          "train"
+        ],
+        "orig": "4fg_s2_orig.png",
+        "gt": "4fg_s2_gt.png",
+        "fcn32": "4fg_s2_fcn32.png",
+        "fcn16": "4fg_s2_fcn16.png",
+        "fcn8": "4fg_s2_fcn8.png",
+        "deeplab": "4fg_s2_deeplab.png",
+        "err_fcn8": "4fg_s2_err_fcn8.png",
+        "err_deeplab": "4fg_s2_err_deeplab.png"
+      }
+    ],
+    "sam": {
+      "model": "MobileSAM (ViT-Tiny, 9.66M)",
+      "cases": [
+        {
+          "id": "sam_0",
+          "target_class": "person",
+          "point_coord": [
+            256,
+            131
+          ],
+          "point_iou_score": 0.92,
+          "box_iou_score": 0.95,
+          "latency_ms": 644.4,
+          "orig": "4h_sam_0_orig.png",
+          "point_vis": "4h_sam_0_point.png",
+          "box_vis": "4h_sam_0_box.png"
+        },
+        {
+          "id": "sam_1",
+          "target_class": "person",
+          "point_coord": [
+            297,
+            294
+          ],
+          "point_iou_score": 0.92,
+          "box_iou_score": 0.95,
+          "latency_ms": 61.6,
+          "orig": "4h_sam_1_orig.png",
+          "point_vis": "4h_sam_1_point.png",
+          "box_vis": "4h_sam_1_box.png"
+        }
+      ]
+    }
+  }
+}

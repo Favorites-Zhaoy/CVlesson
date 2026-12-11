@@ -1,0 +1,185 @@
+{
+  "source": "PASCAL VOC 2012 Validation Scene",
+  "patch_8x8_gray": [
+    [
+      74,
+      77,
+      80,
+      82,
+      78,
+      74,
+      78,
+      84
+    ],
+    [
+      85,
+      87,
+      84,
+      78,
+      79,
+      81,
+      84,
+      85
+    ],
+    [
+      84,
+      85,
+      84,
+      83,
+      81,
+      76,
+      79,
+      82
+    ],
+    [
+      80,
+      80,
+      85,
+      91,
+      87,
+      78,
+      82,
+      88
+    ],
+    [
+      82,
+      84,
+      85,
+      86,
+      85,
+      83,
+      82,
+      83
+    ],
+    [
+      87,
+      86,
+      87,
+      88,
+      88,
+      88,
+      84,
+      79
+    ],
+    [
+      95,
+      90,
+      91,
+      93,
+      95,
+      96,
+      92,
+      84
+    ],
+    [
+      100,
+      97,
+      95,
+      94,
+      91,
+      88,
+      87,
+      87
+    ]
+  ],
+  "sift_count": 300,
+  "cls_scores": [
+    {
+      "label": "sports stadium event",
+      "prob": 99.8
+    },
+    {
+      "label": "indoor office room",
+      "prob": 0.1
+    },
+    {
+      "label": "outdoor street scene with people and vehicles",
+      "prob": 0.1
+    },
+    {
+      "label": "natural forest mountain",
+      "prob": 0.0
+    },
+    {
+      "label": "maritime harbor with boats",
+      "prob": 0.0
+    }
+  ],
+  "seg_classes": [
+    "bicycle",
+    "person"
+  ],
+  "detections": [
+    {
+      "label": "bicycle",
+      "score": 0.94,
+      "box": [
+        564,
+        310,
+        640,
+        480
+      ]
+    },
+    {
+      "label": "bicycle",
+      "score": 0.94,
+      "box": [
+        595,
+        235,
+        640,
+        256
+      ]
+    },
+    {
+      "label": "bicycle",
+      "score": 0.94,
+      "box": [
+        0,
+        216,
+        87,
+        421
+      ]
+    },
+    {
+      "label": "bicycle",
+      "score": 0.94,
+      "box": [
+        236,
+        176,
+        481,
+        480
+      ]
+    },
+    {
+      "label": "person",
+      "score": 0.94,
+      "box": [
+        592,
+        249,
+        640,
+        335
+      ]
+    },
+    {
+      "label": "person",
+      "score": 0.94,
+      "box": [
+        266,
+        218,
+        307,
+        262
+      ]
+    }
+  ],
+  "pose_persons": 3,
+  "images": {
+    "orig": "anchor_orig.png",
+    "ch2": "anchor_ch2_features.png",
+    "ch4": "anchor_ch4_seg.png",
+    "ch5": "anchor_ch5_det.png",
+    "ch6": "anchor_ch6_id.png",
+    "ch7": "anchor_ch7_track.png",
+    "ch8": "anchor_ch8_pose.png",
+    "ch9": "anchor_ch9_vlm.png"
+  }
+}

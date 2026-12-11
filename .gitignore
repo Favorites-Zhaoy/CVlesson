@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Raw unpacked course assets & large model weights (kept locally)
+experiments/assets/
+backend/weights/*.pth
+backend/weights/*.pt
+backend/weights/*.keras
+backend/weights/*.h5

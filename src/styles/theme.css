@@ -1,0 +1,133 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+:root {
+  /* 精密工程工艺图鉴色彩系统 */
+  --bg-paper: #F6F4EE;
+  --bg-dot: #CFC9B8;
+  --bg-card: #FFFFFF;
+  --bg-stage: #ECE8DD;
+
+  --ink-primary: #161615;
+  --ink-secondary: #52514E;
+  --ink-muted: #7C7A74;
+
+  --accent-signal: #FF4D00;   /* 国际信号橙：深度学习 / 激活态 / 主滑块 */
+  --accent-cobalt: #1D4ED8;   /* 蓝图钴蓝：传统几何 / 公式边框 / 变换矩阵 */
+
+  --sem-positive: #10B981;    /* 翡翠绿：内点 / 正样本 */
+  --sem-negative: #F43F5E;    /* 珊瑚红：外点 / 抑制 */
+  --sem-focus: #D97706;       /* 琥珀金：滑窗 / ROI / 注意力 */
+
+  --font-serif: "Noto Serif SC", Georgia, "Songti SC", "SimSun", serif;
+  --font-sans: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-paper);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-paper);
+    background-image: radial-gradient(var(--bg-dot) 1.25px, transparent 1.25px);
+    background-size: 20px 20px;
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-serif-title {
+    font-family: var(--font-serif);
+    letter-spacing: -0.015em;
+  }
+
+  code, pre, .font-mono-tech {
+    font-family: var(--font-mono);
+  }
+}
+
+/* 工程图纸卡片与硬偏移阴影 */
+.bp-card {
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--ink-primary);
+  box-shadow: 4px 4px 0 0 var(--ink-primary);
+}
+
+.bp-card-sm {
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--ink-primary);
+  box-shadow: 2.5px 2.5px 0 0 var(--ink-primary);
+}
+
+.bp-card-interactive {
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--ink-primary);
+  box-shadow: 4px 4px 0 0 var(--ink-primary);
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.bp-card-interactive:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 0 var(--ink-primary);
+}
+
+/* 2.5D 交互画布浅卡其底纹 + 细网格 */
+.bp-stage {
+  background-color: var(--bg-stage);
+  background-image:
+    linear-gradient(to right, rgba(22, 22, 21, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 22, 21, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+  border: 1.5px solid var(--ink-primary);
+}
+
+/* 精密滑块样式 */
+input[type="range"].bp-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  background: var(--ink-primary);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].bp-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: var(--accent-signal);
+  border: 1.5px solid var(--ink-primary);
+  box-shadow: 1.5px 1.5px 0 0 var(--ink-primary);
+  cursor: pointer;
+}
+
+input[type="range"].bp-slider-cobalt::-webkit-slider-thumb {
+  background: var(--accent-cobalt);
+}
+
+/* 30° 等距投影 2.5D 容器辅助类 */
+.iso-scene {
+  perspective: 1100px;
+}
+
+.iso-plane {
+  transform-style: preserve-3d;
+  transform: rotateX(56deg) rotateZ(-42deg);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* KaTeX 微调 */
+.katex-display {
+  margin: 0.5rem 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
