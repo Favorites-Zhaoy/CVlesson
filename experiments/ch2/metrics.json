@@ -1,0 +1,571 @@
+{
+  "exp_2a": {
+    "image_shape": [
+      512,
+      510,
+      3
+    ],
+    "gray_manual_vs_cv_mae": 0.401,
+    "sample_6x6_gray": [
+      [
+        109,
+        107,
+        101,
+        97,
+        98,
+        85
+      ],
+      [
+        99,
+        101,
+        98,
+        96,
+        95,
+        89
+      ],
+      [
+        74,
+        72,
+        73,
+        89,
+        97,
+        73
+      ],
+      [
+        54,
+        56,
+        75,
+        71,
+        77,
+        76
+      ],
+      [
+        50,
+        56,
+        52,
+        70,
+        69,
+        72
+      ],
+      [
+        51,
+        52,
+        54,
+        55,
+        54,
+        51
+      ]
+    ],
+    "images": {
+      "orig": "2a_lena_orig.png",
+      "bgr_mismatch": "2a_bgr_mismatch.png",
+      "gray_manual": "2a_gray_manual.png",
+      "rgb_channels": "2a_rgb_channels.png",
+      "hsv_channels": "2a_hsv_channels.png"
+    }
+  },
+  "exp_2b": {
+    "lbp": {
+      "method": "Uniform LBP (P=8, R=1)",
+      "uniform_hist": [
+        0.0568,
+        0.0827,
+        0.0512,
+        0.1036,
+        0.1708,
+        0.1262,
+        0.0806,
+        0.0853,
+        0.1002,
+        0.1426
+      ],
+      "image": "2b_lbp.png"
+    },
+    "hog": {
+      "standard_64x128_dim": 3780,
+      "cell_size": "8x8",
+      "orientations": 9,
+      "image": "2b_hog.png"
+    },
+    "sift": {
+      "num_keypoints": 1113,
+      "descriptor_dim": 128,
+      "image": "2b_sift.png"
+    }
+  },
+  "exp_2c": {
+    "jpeg_stats": [
+      {
+        "quality": 5,
+        "size_kb": 7.17,
+        "psnr": 24.18,
+        "ssim": 0.6694
+      },
+      {
+        "quality": 15,
+        "size_kb": 12.04,
+        "psnr": 29.13,
+        "ssim": 0.7992
+      },
+      {
+        "quality": 35,
+        "size_kb": 19.81,
+        "psnr": 31.82,
+        "ssim": 0.8633
+      },
+      {
+        "quality": 65,
+        "size_kb": 31.33,
+        "psnr": 33.81,
+        "ssim": 0.9007
+      },
+      {
+        "quality": 95,
+        "size_kb": 103.71,
+        "psnr": 39.55,
+        "ssim": 0.9672
+      }
+    ],
+    "png_stats": [
+      {
+        "level": 0,
+        "size_kb": 766.79
+      },
+      {
+        "level": 3,
+        "size_kb": 441.53
+      },
+      {
+        "level": 6,
+        "size_kb": 431.33
+      },
+      {
+        "level": 9,
+        "size_kb": 430.04
+      }
+    ],
+    "interp_stats": [
+      {
+        "method": "INTER_NEAREST",
+        "psnr": 24.76,
+        "ssim": 0.7036
+      },
+      {
+        "method": "INTER_LINEAR",
+        "psnr": 26.9,
+        "ssim": 0.7661
+      },
+      {
+        "method": "INTER_CUBIC",
+        "psnr": 27.91,
+        "ssim": 0.7919
+      },
+      {
+        "method": "INTER_LANCZOS4",
+        "psnr": 28.0,
+        "ssim": 0.794
+      }
+    ],
+    "gamma_results": [
+      {
+        "gamma": 0.4,
+        "mean": 181.8,
+        "std": 15.3,
+        "image": "2c_gamma_0_4.png",
+        "hist16": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1532,
+          27904,
+          15732,
+          21990,
+          1614,
+          464,
+          22
+        ]
+      },
+      {
+        "gamma": 0.7,
+        "mean": 141.6,
+        "std": 21.1,
+        "image": "2c_gamma_0_7.png",
+        "hist16": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1532,
+          20533,
+          17902,
+          11615,
+          15014,
+          2023,
+          217,
+          373,
+          49,
+          0
+        ]
+      },
+      {
+        "gamma": 1.0,
+        "mean": 110.8,
+        "std": 23.7,
+        "image": "2c_gamma_1_0.png",
+        "hist16": [
+          0,
+          0,
+          0,
+          0,
+          1532,
+          21920,
+          15443,
+          8729,
+          16042,
+          4598,
+          443,
+          134,
+          338,
+          77,
+          2,
+          0
+        ]
+      },
+      {
+        "gamma": 1.5,
+        "mean": 74.2,
+        "std": 24.2,
+        "image": "2c_gamma_1_5.png",
+        "hist16": [
+          0,
+          0,
+          9467,
+          19969,
+          12020,
+          12102,
+          11633,
+          3131,
+          342,
+          148,
+          71,
+          322,
+          49,
+          4,
+          0,
+          0
+        ]
+      },
+      {
+        "gamma": 2.2,
+        "mean": 43.2,
+        "std": 21.1,
+        "image": "2c_gamma_2_2.png",
+        "hist16": [
+          0,
+          27680,
+          13776,
+          15618,
+          9818,
+          1583,
+          232,
+          105,
+          61,
+          299,
+          64,
+          20,
+          2,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "fusion_orig_shapes": {
+      "fusion1": [
+        253,
+        256,
+        3
+      ],
+      "fusion2": [
+        251,
+        254,
+        3
+      ],
+      "aligned": [
+        251,
+        254,
+        3
+      ]
+    },
+    "fusion_results": [
+      {
+        "alpha": 0.0,
+        "image": "2c_fusion_a0.png"
+      },
+      {
+        "alpha": 0.3,
+        "image": "2c_fusion_a3.png"
+      },
+      {
+        "alpha": 0.5,
+        "image": "2c_fusion_a5.png"
+      },
+      {
+        "alpha": 0.7,
+        "image": "2c_fusion_a7.png"
+      },
+      {
+        "alpha": 1.0,
+        "image": "2c_fusion_a10.png"
+      }
+    ],
+    "images": {
+      "jpeg_q5": "2c_jpeg_q5.png",
+      "jpeg_q95": "2c_jpeg_q95.png",
+      "interp_compare": "2c_interpolation_compare.png",
+      "pout_orig": "2c_pout_orig.png",
+      "pout_invert": "2c_pout_invert.png",
+      "pout_stretch": "2c_pout_stretch.png",
+      "pout_compress": "2c_pout_compress.png",
+      "geometric_grid": "2c_geometric_grid.png"
+    }
+  },
+  "exp_2d": {
+    "gauss_kernel_manual_vs_cv_mae": 0.0019,
+    "ablation": {
+      "gaussian_noise": [
+        {
+          "id": "noisy",
+          "name": "未滤波（含噪原图）",
+          "psnr": 22.12,
+          "ssim": 0.3736,
+          "image": "2d_noisy_gaussian.png"
+        },
+        {
+          "id": "blur_3x3",
+          "name": "均值滤波 3×3",
+          "psnr": 28.4,
+          "ssim": 0.719,
+          "image": "2d_gaussian_noise_blur_3x3.png"
+        },
+        {
+          "id": "filter2d_5x5",
+          "name": "filter2D/方框 5×5",
+          "psnr": 27.59,
+          "ssim": 0.7712,
+          "image": "2d_gaussian_noise_filter2d_5x5.png"
+        },
+        {
+          "id": "gaussian_5x5",
+          "name": "高斯滤波 5×5",
+          "psnr": 29.06,
+          "ssim": 0.7718,
+          "image": "2d_gaussian_noise_gaussian_5x5.png"
+        },
+        {
+          "id": "median_3x3",
+          "name": "中值滤波 3×3",
+          "psnr": 28.16,
+          "ssim": 0.6569,
+          "image": "2d_gaussian_noise_median_3x3.png"
+        },
+        {
+          "id": "median_5x5",
+          "name": "中值滤波 5×5",
+          "psnr": 28.57,
+          "ssim": 0.7447,
+          "image": "2d_gaussian_noise_median_5x5.png"
+        }
+      ],
+      "salt_pepper_noise": [
+        {
+          "id": "noisy",
+          "name": "未滤波（含噪原图）",
+          "psnr": 18.44,
+          "ssim": 0.3352,
+          "image": "2d_noisy_sp.png"
+        },
+        {
+          "id": "blur_3x3",
+          "name": "均值滤波 3×3",
+          "psnr": 26.03,
+          "ssim": 0.6064,
+          "image": "2d_salt_pepper_noise_blur_3x3.png"
+        },
+        {
+          "id": "filter2d_5x5",
+          "name": "filter2D/方框 5×5",
+          "psnr": 26.52,
+          "ssim": 0.7003,
+          "image": "2d_salt_pepper_noise_filter2d_5x5.png"
+        },
+        {
+          "id": "gaussian_5x5",
+          "name": "高斯滤波 5×5",
+          "psnr": 26.97,
+          "ssim": 0.6709,
+          "image": "2d_salt_pepper_noise_gaussian_5x5.png"
+        },
+        {
+          "id": "median_3x3",
+          "name": "中值滤波 3×3",
+          "psnr": 33.44,
+          "ssim": 0.9261,
+          "image": "2d_salt_pepper_noise_median_3x3.png"
+        },
+        {
+          "id": "median_5x5",
+          "name": "中值滤波 5×5",
+          "psnr": 30.5,
+          "ssim": 0.8686,
+          "image": "2d_salt_pepper_noise_median_5x5.png"
+        }
+      ]
+    },
+    "grad_images": {
+      "roberts": "2d_grad_roberts.png",
+      "prewitt": "2d_grad_prewitt.png",
+      "sobel_x": "2d_grad_sobel_x.png",
+      "sobel_y": "2d_grad_sobel_y.png",
+      "sobel": "2d_grad_sobel.png",
+      "scharr": "2d_grad_scharr.png",
+      "laplacian": "2d_grad_laplacian.png"
+    }
+  },
+  "exp_2ef": {
+    "eiffel": {
+      "kp1": 1306,
+      "kp2": 1500,
+      "ratio_matches": 4,
+      "ransac_inliers": 4,
+      "inlier_ratio_pct": 100.0,
+      "match_image": "2e_eiffel_matches.png"
+    },
+    "course_stitch": {
+      "in1_shape": [
+        709,
+        532,
+        3
+      ],
+      "in2_shape": [
+        708,
+        529,
+        3
+      ],
+      "ratio_matches": 85,
+      "ransac_inliers": 54,
+      "inlier_ratio_pct": 63.5,
+      "homography": [
+        [
+          0.93902,
+          -0.0433,
+          240.88217
+        ],
+        [
+          -0.05206,
+          0.95223,
+          15.39917
+        ],
+        [
+          -0.00011,
+          -4e-05,
+          1.0
+        ]
+      ],
+      "match_image": "2e_stitch_matches.png",
+      "dog_image": "2e_dog_pyramid.png",
+      "average_img": "2e_stitch_avg.png",
+      "feather_img": "2e_stitch_feather.png",
+      "multiband_img": "2e_stitch_multiband.png",
+      "seam_gradient": {
+        "average": 18.8,
+        "feather": 10.47,
+        "multiband": 10.39
+      }
+    },
+    "exposure_blending_ablation": {
+      "average_img": "2f_exposure_avg.png",
+      "feather_img": "2f_exposure_feather.png",
+      "multiband_img": "2f_exposure_multiband.png",
+      "seam_gradient": {
+        "average": 22.65,
+        "feather": 8.98,
+        "multiband": 8.74
+      }
+    }
+  },
+  "exp_2g": {
+    "device": "cuda",
+    "model": "XFeat (CVPR 2024)",
+    "pairs": [
+      {
+        "id": "pair1_eiffel",
+        "title": "常规视角变化（课程 Eiffel 双图）",
+        "sift": {
+          "matches": 9,
+          "inliers": 5,
+          "inlier_ratio_pct": 55.6,
+          "reproj_err_px": null,
+          "time_ms": 43.8,
+          "image": "2g_pair1_eiffel_sift.png"
+        },
+        "xfeat": {
+          "matches": 292,
+          "inliers": 23,
+          "inlier_ratio_pct": 7.9,
+          "reproj_err_px": null,
+          "time_ms": 20.4,
+          "image": "2g_pair1_eiffel_xfeat.png"
+        }
+      },
+      {
+        "id": "pair2_perspective",
+        "title": "大视角透视畸变（已知真值单应性）",
+        "sift": {
+          "matches": 386,
+          "inliers": 380,
+          "inlier_ratio_pct": 98.4,
+          "reproj_err_px": 0.24,
+          "time_ms": 33.8,
+          "image": "2g_pair2_perspective_sift.png"
+        },
+        "xfeat": {
+          "matches": 725,
+          "inliers": 615,
+          "inlier_ratio_pct": 84.8,
+          "reproj_err_px": 1.5,
+          "time_ms": 5.5,
+          "image": "2g_pair2_perspective_xfeat.png"
+        }
+      },
+      {
+        "id": "pair3_lowlight",
+        "title": "暗光非线性光照剧变（已知真值单应性）",
+        "sift": {
+          "matches": 186,
+          "inliers": 171,
+          "inlier_ratio_pct": 91.9,
+          "reproj_err_px": 0.54,
+          "time_ms": 27.0,
+          "image": "2g_pair3_lowlight_sift.png"
+        },
+        "xfeat": {
+          "matches": 948,
+          "inliers": 823,
+          "inlier_ratio_pct": 86.8,
+          "reproj_err_px": 1.56,
+          "time_ms": 11.7,
+          "image": "2g_pair3_lowlight_xfeat.png"
+        }
+      }
+    ]
+  }
+}
