@@ -7,16 +7,17 @@ export interface BackendHealth {
 }
 
 export async function checkBackendHealth(): Promise<BackendHealth> {
+  const ctrl = new AbortController()
+  const timer = window.setTimeout(() => ctrl.abort(), 2000)
   try {
-    const ctrl = new AbortController()
-    const timer = window.setTimeout(() => ctrl.abort(), 2000)
     const res = await fetch(`${API_BASE}/api/health`, { signal: ctrl.signal })
-    window.clearTimeout(timer)
     if (!res.ok) return { status: 'offline' }
     const data = await res.json()
     return { status: 'online', device: data.device, models: data.models ?? [] }
   } catch {
     return { status: 'offline' }
+  } finally {
+    window.clearTimeout(timer)
   }
 }
 

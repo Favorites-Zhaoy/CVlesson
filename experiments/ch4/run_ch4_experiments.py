@@ -738,19 +738,26 @@ def run_4h_mobilesam(voc_va_raw, sample_indices):
             masks_pt, scores_pt, _ = predictor.predict(point_coords=np.array([[cx, cy]]), point_labels=np.array([1]), multimask_output=True)
             best_pt = int(np.argmax(scores_pt))
             mask_pt_bool = masks_pt[best_pt].astype(bool)
-            score_pt = float(scores_pt[best_pt])
-            masks_box, scores_box, _ = predictor.predict(box=box[None, :], multimask_output=False)
+            masks_box, _, _ = predictor.predict(box=box[None, :], multimask_output=False)
             mask_box_bool = masks_box[0].astype(bool)
-            score_box = float(scores_box[0])
         else:
             bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
             r_pt = sam_u.predict(bgr, points=[[cx, cy]], labels=[1], verbose=False)[0]
             mask_pt_bool = r_pt.masks.data[0].cpu().numpy() > 0.5
-            score_pt = 0.92
             r_bx = sam_u.predict(bgr, bboxes=[[int(box[0]), int(box[1]), int(box[2]), int(box[3])]], verbose=False)[0]
             mask_box_bool = r_bx.masks.data[0].cpu().numpy() > 0.5
-            score_box = 0.95
-        t_pt = (time.perf_counter() - t0) * 1000.0
+        comparison_ms = (time.perf_counter() - t0) * 1000.0
+
+        valid_pixels = gt != 255
+        target_mask = gt == target_cls
+        for mask in (mask_pt_bool, mask_box_bool):
+            if mask.shape != target_mask.shape:
+                raise ValueError(f"Expected SAM mask shape {target_mask.shape}, got {mask.shape}")
+
+        def mask_iou(mask):
+            intersection = np.count_nonzero(mask & target_mask)
+            union = np.count_nonzero((mask | target_mask) & valid_pixels)
+            return round(intersection / union, 3)
 
         def draw_sam_overlay(base_rgb, mask_bool, pt=None, bx=None):
             vis = base_rgb.copy()
@@ -768,9 +775,9 @@ def run_4h_mobilesam(voc_va_raw, sample_indices):
             "id": f"sam_{ci}",
             "target_class": VOC_CLASSES[target_cls],
             "point_coord": [cx, cy],
-            "point_iou_score": round(score_pt, 3),
-            "box_iou_score": round(score_box, 3),
-            "latency_ms": round(t_pt, 1),
+            "point_mask_iou": mask_iou(mask_pt_bool),
+            "box_mask_iou": mask_iou(mask_box_bool),
+            "prompt_comparison_ms": round(comparison_ms, 1),
             "orig": save_rgb(OUT4, f"4h_sam_{ci}_orig.png", rgb),
             "point_vis": save_rgb(OUT4, f"4h_sam_{ci}_point.png", draw_sam_overlay(rgb, mask_pt_bool, pt=(cx, cy))),
             "box_vis": save_rgb(OUT4, f"4h_sam_{ci}_box.png", draw_sam_overlay(rgb, mask_box_bool, bx=box)),

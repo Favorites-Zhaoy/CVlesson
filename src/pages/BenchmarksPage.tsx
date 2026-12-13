@@ -134,13 +134,13 @@ export function BenchmarksPage() {
             <MetricTile
               label="DeepLabv3 (ASPP) mIoU"
               value={`${ch4.exp_4fgh.deeplab.miou_pct}%`}
-              sub={`PixelAcc ${ch4.exp_4fgh.deeplab.pixel_acc_pct}%`}
+              sub={`VOC 验证子集 500 张 · PixelAcc ${ch4.exp_4fgh.deeplab.pixel_acc_pct}%`}
               accent="positive"
             />
             <MetricTile
-              label="MobileSAM 提示 IoU"
-              value={`${ch4.exp_4fgh.sam.cases[0]?.box_iou_score ?? '-'}`}
-              sub={`单次解码 ${ch4.exp_4fgh.sam.cases[0]?.latency_ms ?? '-'} ms`}
+              label="MobileSAM 框提示掩码 IoU"
+              value={ch4.exp_4fgh.sam.cases[0]?.box_mask_iou ?? '待复测'}
+              sub="样例 1 · 对照 VOC 目标类别掩码"
               accent="cobalt"
             />
           </div>

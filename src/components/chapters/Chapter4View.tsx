@@ -551,7 +551,7 @@ export function Chapter4View({ data }: { data: Ch4Metrics }) {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <MetricTile label="FCN-8s mIoU" value={`${m4f.fcn.fcn8.miou_pct}%`} sub={`PixelAcc ${m4f.fcn.fcn8.pixel_acc_pct}%`} accent="cobalt" />
                 <MetricTile label="DeepLabv3 mIoU" value={`${m4f.deeplab.miou_pct}%`} sub={`PixelAcc ${m4f.deeplab.pixel_acc_pct}%`} accent="signal" />
-                <MetricTile label="mIoU 绝对提升" value={`+${(m4f.deeplab.miou_pct - m4f.fcn.fcn8.miou_pct).toFixed(2)}%`} sub="同验证集公平评测" accent="positive" />
+                <MetricTile label="mIoU 差值" value={`+${(m4f.deeplab.miou_pct - m4f.fcn.fcn8.miou_pct).toFixed(2)} 个百分点`} sub="同一验证子集" accent="positive" />
                 <MetricTile label="DeepLabv3 单图延迟" value={`${m4f.deeplab.latency_ms} ms`} sub={`参数 ${m4f.deeplab.params_m} M`} />
               </div>
 
@@ -604,7 +604,7 @@ export function Chapter4View({ data }: { data: Ch4Metrics }) {
               </div>
 
               <AnalysisNote>
-                在同一 PASCAL VOC 2012 验证子集上，DeepLabv3 的 mIoU 达到 <strong>{m4f.deeplab.miou_pct}%</strong>，较 FCN-8s 提升 <strong>+{(m4f.deeplab.miou_pct - m4f.fcn.fcn8.miou_pct).toFixed(2)}%</strong>，PixelAcc 升至 {m4f.deeplab.pixel_acc_pct}%。拖动右侧误差边界图（Error Map）对比可见，FCN-8s 在物体边缘和细小部件处仍存在较宽的红色误分带，而 DeepLabv3 凭借高分辨率空洞特征与多尺度 ASPP 上下文使边界红色误分显著收缩。
+                在同一 PASCAL VOC 2012 验证子集（500 张）上，预训练 DeepLabv3 的 mIoU 为 <strong>{m4f.deeplab.miou_pct}%</strong>，较本项目训练的 FCN-8s 高 <strong>{(m4f.deeplab.miou_pct - m4f.fcn.fcn8.miou_pct).toFixed(2)} 个百分点</strong>。两组训练条件不同。拖动误差图可以查看各样例在物体轮廓和细小部件处的误分区域。
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -613,7 +613,7 @@ export function Chapter4View({ data }: { data: Ch4Metrics }) {
           <BlueprintCard figNo="UPG. 4-H" tag="前沿基础大模型 · PPT 1.3" title="通用提示式分割模型：MobileSAM 点提示与框提示分割验证">
             <div className="space-y-5">
               <PrincipleNote title="前沿拓展：从固定类别分割到提示式通用分割">
-                传统语义分割模型（FCN / DeepLabv3）只能识别训练集中预定义的 21 个类别；呼应第 1 章 1.3 节介绍的 <strong>SAM（Segment Anything Model）</strong>，轻量版 <strong>MobileSAM（ViT-Tiny，9.66M 参数）</strong>支持通过前景点或边界框交互提示，对任意未见类别目标实现零样本高精度实例掩码提取。
+                本章的 FCN 和 DeepLabv3 权重输出 PASCAL VOC 的 21 类标签。<strong>MobileSAM</strong>根据前景点或边界框预测掩码，输出取决于提示的位置和范围。
               </PrincipleNote>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -639,7 +639,7 @@ export function Chapter4View({ data }: { data: Ch4Metrics }) {
                       samMode === 'point_vis' ? 'bg-[#10B981] text-white border-[#161615]' : 'bg-[#FFFFFF] text-[#161615] border-[#161615]/30'
                     }`}
                   >
-                    单点提示（IoU {activeSam.point_iou_score}）
+                    单点提示
                   </button>
                   <button
                     type="button"
@@ -648,7 +648,7 @@ export function Chapter4View({ data }: { data: Ch4Metrics }) {
                       samMode === 'box_vis' ? 'bg-[#1D4ED8] text-white border-[#161615]' : 'bg-[#FFFFFF] text-[#161615] border-[#161615]/30'
                     }`}
                   >
-                    边界框提示（IoU {activeSam.box_iou_score}）
+                    边界框提示
                   </button>
                 </div>
               </div>
@@ -664,12 +664,12 @@ export function Chapter4View({ data }: { data: Ch4Metrics }) {
                   />
                 </div>
                 <div className="lg:col-span-5 flex flex-col justify-between gap-3">
-                  <div className="grid grid-cols-2 gap-3">
-                    <MetricTile label="单点提示 IoU" value={activeSam.point_iou_score} sub={`坐标 (${activeSam.point_coord.join(', ')})`} accent="positive" />
-                    <MetricTile label="边界框提示 IoU" value={activeSam.box_iou_score} sub={`解码耗时 ${activeSam.latency_ms} ms`} accent="cobalt" />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <MetricTile label="单点提示掩码 IoU" value={activeSam.point_mask_iou ?? '待复测'} sub={`坐标 (${activeSam.point_coord.join(', ')})`} accent="positive" />
+                    <MetricTile label="框提示掩码 IoU" value={activeSam.box_mask_iou ?? '待复测'} sub="以 VOC 目标类别掩码为真值" accent="cobalt" />
                   </div>
                   <AnalysisNote>
-                    仅提供 1 个前景点或目标边界框，MobileSAM 即可在不依赖类别标签的情况下精准抠出目标完整轮廓（框提示由于明确限定了空间范围，消除了单点提示可能存在的“局部组件 vs 整体物体”歧义，IoU 达 <strong>{activeSam.box_iou_score}</strong>）。至此，第 4 章完整呈现了“低层像素聚类 → 固定类别语义分割 → 通用提示式分割”的三代技术演进。
+                    两种提示都由 VOC 标注生成。点提示给出一个前景位置，框提示给出目标的空间范围。样例的点、框两次处理合计耗时 {activeSam.prompt_comparison_ms} ms。
                   </AnalysisNote>
                 </div>
               </div>

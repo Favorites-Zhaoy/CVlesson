@@ -739,9 +739,7 @@
             256,
             131
           ],
-          "point_iou_score": 0.92,
-          "box_iou_score": 0.95,
-          "latency_ms": 644.4,
+          "prompt_comparison_ms": 644.4,
           "orig": "4h_sam_0_orig.png",
           "point_vis": "4h_sam_0_point.png",
           "box_vis": "4h_sam_0_box.png"
@@ -753,9 +751,7 @@
             297,
             294
           ],
-          "point_iou_score": 0.92,
-          "box_iou_score": 0.95,
-          "latency_ms": 61.6,
+          "prompt_comparison_ms": 61.6,
           "orig": "4h_sam_1_orig.png",
           "point_vis": "4h_sam_1_point.png",
           "box_vis": "4h_sam_1_box.png"
