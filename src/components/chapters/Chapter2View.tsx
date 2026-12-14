@@ -4,6 +4,8 @@ import { ColorMath } from '../blueprint/ColorMath'
 import { SplitComparator } from '../blueprint/SplitComparator'
 import { HorizontalBarList, LineChartSVG, MetricTile } from '../experiments/VisualWidgets'
 import { expImgUrl } from '../../lib/api'
+import { Ch2LiveLab } from '../live/Ch2LiveLab'
+import type { BackendProps } from '../live/LiveStatusBanner'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Ch2Metrics {
@@ -15,7 +17,7 @@ export interface Ch2Metrics {
   exp_2g: any
 }
 
-type SectionTab = 'basic' | 'lab' | 'upgrade'
+type SectionTab = 'basic' | 'lab' | 'upgrade' | 'live'
 
 function AnalysisNote({ title = '实验结果分析', children }: { title?: string; children: React.ReactNode }) {
   return (
@@ -35,7 +37,7 @@ function PrincipleNote({ title, children }: { title: string; children: React.Rea
   )
 }
 
-export function Chapter2View({ data }: { data: Ch2Metrics }) {
+export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Metrics } & BackendProps) {
   const [tab, setTab] = useState<SectionTab>('lab')
   const [gammaIdx, setGammaIdx] = useState(2)
   const [fusionIdx, setFusionIdx] = useState(2)
@@ -85,9 +87,10 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
       {/* 三段式核心标签页：基础 + 上机 + 提升 */}
       <div className="flex flex-wrap gap-2 border-b-[1.5px] border-[#161615] pb-3">
         {[
-          { id: 'basic' as SectionTab, label: '一、基础原理（PPT 2.1 & 2.3）', desc: '数字图像表示与三类经典手工特征' },
-          { id: 'lab' as SectionTab, label: '二、上机实验（上机 1 + 上机 2 全套）', desc: '读写/变换/融合、滤波梯度、SIFT 拼接' },
-          { id: 'upgrade' as SectionTab, label: '三、拓展与提升（融合改进 + XFeat）', desc: '多频段金字塔无缝拼接 & CVPR 2024 新特征对比' },
+          { id: 'basic' as SectionTab, label: '01 / 基础原理（PPT 2.1 & 2.3）', desc: '数字图像表示与三类经典手工特征' },
+          { id: 'lab' as SectionTab, label: '02 / 上机实验（上机 1 + 上机 2 全套）', desc: '读写/变换/融合、滤波梯度、SIFT 拼接' },
+          { id: 'upgrade' as SectionTab, label: '03 / 改进与对比（融合改进 + XFeat）', desc: '多频段金字塔无缝拼接 & CVPR 2024 新特征对比' },
+          { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '离线滤波引擎 + SIFT/ORB 匹配' },
         ].map((item) => (
           <button
             key={item.id}
@@ -827,6 +830,7 @@ export function Chapter2View({ data }: { data: Ch2Metrics }) {
           </BlueprintCard>
         </div>
       )}
+      {tab === 'live' && <Ch2LiveLab backend={backend} onRecheckBackend={onRecheckBackend} />}
     </div>
   )
 }

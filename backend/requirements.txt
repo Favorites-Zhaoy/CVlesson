@@ -6,3 +6,6 @@ numpy>=1.26.0
 pillow>=10.0.0
 torch>=2.1.0
 torchvision>=0.16.0
+scipy>=1.11.0
+scikit-learn>=1.3.0            # Ch.6 班级出勤库聚类（build_class_attendance.py）
+transformers>=4.40.0           # Ch.3 CLIP 零样本（可选；权重缓存在用户目录）

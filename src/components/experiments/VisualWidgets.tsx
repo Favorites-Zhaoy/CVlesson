@@ -34,7 +34,11 @@ export interface SeriesItem {
   name: string
   color: string
   dashed?: boolean
-  values: { x: number; y: number }[]
+  /** false：只画散点（如带噪声观测）。 */
+  line?: boolean
+  dots?: boolean
+  /** y 为 null 时折线断开（如遮挡缺测）。 */
+  values: { x: number; y: number | null }[]
 }
 
 export function LineChartSVG({
@@ -43,14 +47,20 @@ export function LineChartSVG({
   xLabel = 'Epoch',
   series,
   height = 210,
+  bands = [],
+  yMin,
+  yMax,
 }: {
   title: string
   yLabel: string
   xLabel?: string
   series: SeriesItem[]
   height?: number
+  bands?: { from: number; to: number; label: string; color?: string }[]
+  yMin?: number
+  yMax?: number
 }) {
-  const allPts = series.flatMap((s) => s.values)
+  const allPts = series.flatMap((s) => s.values.filter((p): p is { x: number; y: number } => p.y !== null))
   if (allPts.length === 0) return null
 
   const minX = Math.min(...allPts.map((p) => p.x))
@@ -58,8 +68,8 @@ export function LineChartSVG({
   const rawMinY = Math.min(...allPts.map((p) => p.y))
   const rawMaxY = Math.max(...allPts.map((p) => p.y))
   const padY = Math.max((rawMaxY - rawMinY) * 0.12, 0.05)
-  const minY = Math.max(0, rawMinY - padY)
-  const maxY = rawMaxY + padY
+  const minY = yMin ?? Math.max(0, rawMinY - padY)
+  const maxY = yMax ?? rawMaxY + padY
 
   const W = 480
   const H = height
@@ -83,20 +93,40 @@ export function LineChartSVG({
         <div className="flex flex-wrap items-center gap-3">
           {series.map((s) => (
             <span key={s.name} className="inline-flex items-center gap-1.5 text-[11px] text-[#52514E]">
-              <span
-                className="w-3.5 h-0.5 inline-block"
-                style={{
-                  backgroundColor: s.dashed ? 'transparent' : s.color,
-                  borderTop: s.dashed ? `2px dashed ${s.color}` : 'none',
-                }}
-              />
+              {s.line === false ? (
+                <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: s.color }} />
+              ) : (
+                <span
+                  className="w-3.5 h-0.5 inline-block"
+                  style={{
+                    backgroundColor: s.dashed ? 'transparent' : s.color,
+                    borderTop: s.dashed ? `2px dashed ${s.color}` : 'none',
+                  }}
+                />
+              )}
               {s.name}
+            </span>
+          ))}
+          {bands.map((b) => (
+            <span key={b.label} className="inline-flex items-center gap-1.5 text-[11px] text-[#52514E]">
+              <span className="w-3 h-2.5 inline-block" style={{ backgroundColor: b.color ?? 'rgba(124,122,116,0.22)' }} />
+              {b.label}
             </span>
           ))}
         </div>
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block">
+        {bands.map((b) => (
+          <rect
+            key={b.label}
+            x={sx(b.from)}
+            y={padT}
+            width={Math.max(1, sx(b.to) - sx(b.from))}
+            height={plotH}
+            fill={b.color ?? 'rgba(124,122,116,0.22)'}
+          />
+        ))}
         {yTicks.map((yt, idx) => (
           <g key={idx}>
             <line
@@ -115,7 +145,7 @@ export function LineChartSVG({
               className="fill-[#52514E] font-mono-tech"
               fontSize="9.5"
             >
-              {yt >= 10 ? yt.toFixed(0) : yt.toFixed(2)}
+              {Math.abs(yt) >= 10 ? yt.toFixed(0) : yt.toFixed(2)}
             </text>
           </g>
         ))}
@@ -157,18 +187,27 @@ export function LineChartSVG({
         </text>
 
         {series.map((s) => {
-          const d = s.values.map((p, i) => `${i === 0 ? 'M' : 'L'} ${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`).join(' ')
+          let d = ''
+          let pen = false
+          for (const p of s.values) {
+            if (p.y === null) { pen = false; continue }
+            d += `${pen ? 'L' : 'M'} ${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)} `
+            pen = true
+          }
+          const radius = s.line === false ? 2.6 : s.values.length > 60 ? 1.4 : 2.8
           return (
             <g key={s.name}>
-              <path
-                d={d}
-                fill="none"
-                stroke={s.color}
-                strokeWidth="2.2"
-                strokeDasharray={s.dashed ? '5 3' : undefined}
-              />
-              {s.values.map((p, idx) => (
-                <circle key={idx} cx={sx(p.x)} cy={sy(p.y)} r="2.8" fill={s.color} />
+              {s.line !== false && (
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth={s.values.length > 60 ? 1.8 : 2.2}
+                  strokeDasharray={s.dashed ? '5 3' : undefined}
+                />
+              )}
+              {s.dots !== false && s.values.map((p, idx) => p.y === null ? null : (
+                <circle key={idx} cx={sx(p.x)} cy={sy(p.y)} r={radius} fill={s.color} fillOpacity={s.line === false ? 0.75 : 1} />
               ))}
             </g>
           )

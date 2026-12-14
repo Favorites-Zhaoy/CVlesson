@@ -73,3 +73,11 @@ export function repetitionFrames(values: Array<number | null>, low: number, high
   })
   return frames
 }
+
+/** COCO-17 骨架连线及按身体部位的配色：躯干 / 左臂 / 右臂 / 左腿 / 右腿 / 头部。 */
+export const COCO_LIMBS: Array<[number, number, string]> = [
+  [5, 6, '#7340A9'], [5, 11, '#7340A9'], [6, 12, '#7340A9'], [11, 12, '#7340A9'],
+  [5, 7, '#1D4ED8'], [7, 9, '#1D4ED8'], [6, 8, '#DB2777'], [8, 10, '#DB2777'],
+  [11, 13, '#0891B2'], [13, 15, '#0891B2'], [12, 14, '#D97706'], [14, 16, '#D97706'],
+  [0, 1, '#65A30D'], [0, 2, '#65A30D'], [1, 3, '#65A30D'], [2, 4, '#65A30D'],
+]

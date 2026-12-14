@@ -4,6 +4,8 @@ import { ColorMath } from '../blueprint/ColorMath'
 import { SplitComparator } from '../blueprint/SplitComparator'
 import { LineChartSVG, MetricTile } from '../experiments/VisualWidgets'
 import { expImgUrl } from '../../lib/api'
+import { Ch4LiveLab } from '../live/Ch4LiveLab'
+import type { BackendProps } from '../live/LiveStatusBanner'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Ch4Metrics {
@@ -15,7 +17,7 @@ export interface Ch4Metrics {
   exp_4fgh: any
 }
 
-type SectionTab = 'basic' | 'lab' | 'upgrade'
+type SectionTab = 'basic' | 'lab' | 'upgrade' | 'live'
 
 function PrincipleNote({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -35,7 +37,7 @@ function AnalysisNote({ title = '实验结果分析', children }: { title?: stri
   )
 }
 
-export function Chapter4View({ data }: { data: Ch4Metrics }) {
+export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Metrics } & BackendProps) {
   const [tab, setTab] = useState<SectionTab>('lab')
   const [slicIterIdx, setSlicIterIdx] = useState(4)
   const [slicGridIdx, setSlicGridIdx] = useState(3)
@@ -70,9 +72,10 @@ export function Chapter4View({ data }: { data: Ch4Metrics }) {
       {/* 三段式 Tabs */}
       <div className="flex flex-wrap gap-2 border-b-[1.5px] border-[#161615] pb-3">
         {[
-          { id: 'basic' as SectionTab, label: '一、基础原理（PPT 4.1–4.4 补充对照）', desc: 'K-Means 坐标特征、光照不均局部阈值、标记分水岭' },
-          { id: 'lab' as SectionTab, label: '二、上机实验（上机 4 全套 6 练习）', desc: 'Mean Shift、SLIC、Canny 从零、反卷积、FCN 32/16/8' },
-          { id: 'upgrade' as SectionTab, label: '三、拓展与提升（DeepLabv3 & MobileSAM）', desc: 'ASPP 架构同集对比、误差边界图与提示式通用分割' },
+          { id: 'basic' as SectionTab, label: '01 / 基础原理（PPT 4.1–4.4 补充对照）', desc: 'K-Means 坐标特征、光照不均局部阈值、标记分水岭' },
+          { id: 'lab' as SectionTab, label: '02 / 上机实验（上机 4 全套 6 练习）', desc: 'Mean Shift、SLIC、Canny 从零、反卷积、FCN 32/16/8' },
+          { id: 'upgrade' as SectionTab, label: '03 / 改进与对比（DeepLabv3 & MobileSAM）', desc: 'ASPP 架构同集对比、误差边界图与提示式通用分割' },
+          { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '离线分割引擎 + DeepLabv3' },
         ].map((item) => (
           <button
             key={item.id}
@@ -677,6 +680,7 @@ export function Chapter4View({ data }: { data: Ch4Metrics }) {
           </BlueprintCard>
         </div>
       )}
+      {tab === 'live' && <Ch4LiveLab backend={backend} onRecheckBackend={onRecheckBackend} />}
     </div>
   )
 }

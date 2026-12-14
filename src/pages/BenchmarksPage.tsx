@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { BlueprintCard } from '../components/blueprint/BlueprintCard'
-import { AdvancedBenchmark } from '../components/chapters/AdvancedChapterView'
 import { MetricTile } from '../components/experiments/VisualWidgets'
 import { fetchExperimentJson } from '../lib/api'
-import { ADVANCED_IDS } from '../data/advancedChapters'
+import type { ActionMetrics, DetectionMetrics, FaceMetrics, TrackingMetrics } from '../types/advancedExperiments'
 import type { Ch2Metrics } from '../components/chapters/Chapter2View'
 import type { Ch3Metrics } from '../components/chapters/Chapter3View'
 import type { Ch4Metrics } from '../components/chapters/Chapter4View'
@@ -14,11 +13,19 @@ export function BenchmarksPage() {
   const [ch2, setCh2] = useState<Ch2Metrics | null>(null)
   const [ch3, setCh3] = useState<Ch3Metrics | null>(null)
   const [ch4, setCh4] = useState<Ch4Metrics | null>(null)
+  const [ch5, setCh5] = useState<DetectionMetrics | null>(null)
+  const [ch6, setCh6] = useState<FaceMetrics | null>(null)
+  const [ch7, setCh7] = useState<TrackingMetrics | null>(null)
+  const [ch8, setCh8] = useState<ActionMetrics | null>(null)
 
   useEffect(() => {
     fetchExperimentJson<Ch2Metrics>('ch2').then(setCh2).catch(() => {})
     fetchExperimentJson<Ch3Metrics>('ch3').then(setCh3).catch(() => {})
     fetchExperimentJson<Ch4Metrics>('ch4').then(setCh4).catch(() => {})
+    fetchExperimentJson<DetectionMetrics>('ch5').then(setCh5).catch(() => {})
+    fetchExperimentJson<FaceMetrics>('ch6').then(setCh6).catch(() => {})
+    fetchExperimentJson<TrackingMetrics>('ch7').then(setCh7).catch(() => {})
+    fetchExperimentJson<ActionMetrics>('ch8').then(setCh8).catch(() => {})
   }, [])
 
   return (
@@ -150,7 +157,81 @@ export function BenchmarksPage() {
           <div className="font-mono-tech text-xs text-[#52514E]">第 4 章实验训练完成后自动填充真实指标...</div>
         )}
       </BlueprintCard>
-      {ADVANCED_IDS.map(chapter => <AdvancedBenchmark key={chapter} chapter={chapter} />)}
+      <SummaryCard no="05" title="第 5 章：COCO val2017 SAHI 切片小目标改进与单阶段 / 两阶段检测器对照" to="/chapter/ch5"
+        note={ch5?.coco && ch5.twostage ? `SAHI 为 ${ch5.coco.image_count} 张全量评测；检测器对照为固定 ${ch5.twostage.image_count} 张子集（${ch5.coco.device}）。` : undefined}>
+        {ch5?.coco && ch5.twostage && (() => {
+          const { full, tiles } = ch5.coco.results
+          const [yolo, faster, mask] = ch5.twostage.results
+          return <>
+            <MetricTile label="SAHI 小目标 AP_small" value={`${pct(full.ap_small)} → ${pct(tiles.ap_small)}`} sub={`AR_small ${pct(full.ar_small)} → ${pct(tiles.ar_small)}`} accent="positive" />
+            <MetricTile label="切片找回小目标" value={`+${ch5.coco.small_recovered.toLocaleString()}`} sub={`延迟 p50 ${full.p50_ms} → ${tiles.p50_ms} ms`} accent="signal" />
+            <MetricTile label="Faster R-CNN vs YOLOv8n AP50" value={`${pct(faster.ap50)} vs ${pct(yolo.ap50)}`} sub={`p50 ${faster.p50_ms} ms vs ${yolo.p50_ms} ms`} accent="cobalt" />
+            <MetricTile label="Mask R-CNN 掩码 AP" value={pct(mask.mask_ap ?? 0)} sub={`框 AP ${pct(mask.ap)} · p50 ${mask.p50_ms} ms`} accent="cobalt" />
+          </>
+        })()}
+      </SummaryCard>
+
+      <SummaryCard no="06" title="第 6 章：LFW View 2 直接裁框 vs 五点对齐（SFace）十折核验" to="/chapter/ch6"
+        note={ch6?.lfw ? `${ch6.lfw.pairs} 对官方配对，阈值在其余九折拟合，检测失败对 ${ch6.lfw.failed_pairs}。` : undefined}>
+        {ch6?.lfw && (() => {
+          const { box_crop: box, aligned } = ch6.lfw.results
+          return <>
+            <MetricTile label="十折准确率" value={`${pct(box.accuracy)} → ${pct(aligned.accuracy)}`} sub={`+${(100 * (aligned.accuracy - box.accuracy)).toFixed(2)} 个百分点`} accent="positive" />
+            <MetricTile label="ROC-AUC" value={`${box.auc.toFixed(4)} → ${aligned.auc.toFixed(4)}`} sub="全部 6000 对" accent="cobalt" />
+            <MetricTile label="TAR @ FAR 0.1%" value={`${pct(box.tar)} → ${pct(aligned.tar)}`} sub={`+${(100 * (aligned.tar - box.tar)).toFixed(2)} 个百分点`} accent="signal" />
+            <MetricTile label="检出覆盖率" value={`${ch6.lfw.detected_images}/${ch6.lfw.images}`} sub="YuNet 全部检出" accent="cobalt" />
+          </>
+        })()}
+      </SummaryCard>
+
+      <SummaryCard no="07" title="第 7 章：MOT17-02 Deep SORT vs ByteTrack 与卡尔曼遮挡预测" to="/chapter/ch7"
+        note={ch7?.mot ? `${ch7.mot.dataset} 训练序列 ${ch7.mot.frames} 帧，同一批 ${ch7.mot.detector} 检测框，TrackEval 计算。` : undefined}>
+        {ch7?.mot && (() => {
+          const { deep_sort: ds, byte_track: bt } = ch7.mot.results
+          return <>
+            <MetricTile label="HOTA" value={`${pct(ds.hota)} → ${pct(bt.hota)}`} sub="Deep SORT → ByteTrack" accent="cobalt" />
+            <MetricTile label="MOTA" value={`${pct(ds.mota)} → ${pct(bt.mota)}`} sub={`IDF1 ${pct(ds.idf1)} → ${pct(bt.idf1)}`} accent="signal" />
+            <MetricTile label="IDSW 身份切换" value={`${ds.idsw} → ${bt.idsw}`} sub={`减少 ${(100 * (1 - bt.idsw / ds.idsw)).toFixed(1)}%`} accent="positive" />
+            <MetricTile label="卡尔曼 RMSE" value={`${ch7.kalman.observation_rmse.toFixed(2)} → ${ch7.kalman.filter_rmse.toFixed(2)} px`} sub={`遮挡 ${ch7.kalman.gap_frames.length} 帧纯预测 ${ch7.kalman.gap_rmse.toFixed(2)} px`} accent="cobalt" />
+          </>
+        })()}
+      </SummaryCard>
+
+      <SummaryCard no="08" title="第 8 章：关节点卡尔曼去抖、I3D 行为识别与姿态估计三范式" to="/chapter/ch8"
+        note={ch8 ? `关节点抖动在 ${ch8.joints.matched_joint_triplets.toLocaleString()} 组连续三帧上计算；姿态延迟为本机 CPU 实测。` : undefined}>
+        {ch8 && <>
+          <MetricTile label="关节点二阶抖动 RMS" value={`${ch8.joints.raw_accel_rms_px_frame2.toFixed(2)} → ${ch8.joints.filtered_accel_rms_px_frame2.toFixed(2)}`} sub={`px/帧² · 降低 ${(100 * (1 - ch8.joints.filtered_accel_rms_px_frame2 / ch8.joints.raw_accel_rms_px_frame2)).toFixed(1)}%`} accent="positive" />
+          <MetricTile label="I3D 射箭 Top-1" value={pct(ch8.i3d.cases[0]?.top5[0].probability ?? 0)} sub={ch8.i3d.cases[0]?.top5[0].label} accent="cobalt" />
+          <MetricTile label="I3D 篮球 Top-1" value={pct(ch8.i3d.cases[1]?.top5[0].probability ?? 0)} sub={ch8.i3d.cases[1]?.top5[0].label} accent="cobalt" />
+          <MetricTile label="姿态 CPU p50" value={`${ch8.openpose?.latency_ms.p50.toFixed(0) ?? '—'} vs ${ch8.yolov8_pose?.latency_ms.p50 ?? '—'} ms`} sub="OpenPose BODY_25 vs YOLOv8n-Pose" accent="signal" />
+        </>}
+      </SummaryCard>
     </div>
+  )
+}
+
+const pct = (value: number) => `${(100 * value).toFixed(2)}%`
+
+function SummaryCard({ no, title, to, note, children }: { no: string; title: string; to: string; note?: string; children: React.ReactNode }) {
+  return (
+    <BlueprintCard
+      figNo={`SUM. ${no}`}
+      tag={`CHAPTER ${no}`}
+      title={title}
+      headerRight={
+        <Link to={to} className="font-mono-tech text-xs text-[#1D4ED8] hover:underline inline-flex items-center gap-1">
+          查看详情 <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      }
+    >
+      {children ? (
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{children}</div>
+          {note && <p className="text-[11px] text-[#52514E]">{note}</p>}
+        </div>
+      ) : (
+        <div className="font-mono-tech text-xs text-[#52514E]">加载第 {Number(no)} 章数据中...</div>
+      )}
+    </BlueprintCard>
   )
 }

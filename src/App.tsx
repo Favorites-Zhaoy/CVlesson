@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/layout/AppShell'
 import { HomePage } from './pages/HomePage'
-import { checkBackendHealth, type BackendHealth } from './lib/api'
+import { checkBackendHealth, hasCustomApiBase, type BackendHealth } from './lib/api'
 
 const ChapterPage = lazy(() => import('./pages/ChapterPage').then(({ ChapterPage }) => ({ default: ChapterPage })))
 const LiveLabPage = lazy(() => import('./pages/LiveLabPage').then(({ LiveLabPage }) => ({ default: LiveLabPage })))
@@ -17,7 +17,8 @@ export function App() {
 
   useEffect(() => {
     const localHosts = ['localhost', '127.0.0.1', '[::1]']
-    if (localHosts.includes(window.location.hostname)) refreshBackend()
+    // 本机开发或已在实验台填写自定义后端地址时，自动检测一次；部署页可随时点“重新检测”。
+    if (localHosts.includes(window.location.hostname) || hasCustomApiBase()) refreshBackend()
   }, [refreshBackend])
 
   return (

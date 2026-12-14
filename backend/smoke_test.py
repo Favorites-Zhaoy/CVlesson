@@ -1,0 +1,160 @@
+"""FastAPI TestClient smoke test for every live-lab endpoint. Run from CV/backend: python smoke_test.py
+
+Bodies may be callables that read results stored by earlier checks (for example doc_warp reuses the corners
+returned by doc_detect). Class-attendance checks are skipped, not failed, when the local roster was never built.
+The output never prints classmates' names or images, only counts and timings.
+"""
+import base64
+import sys
+import time
+import uuid
+from pathlib import Path
+
+import cv2
+import numpy as np
+from fastapi.testclient import TestClient
+
+from app import app
+from class_attendance import class_ready
+
+PUBLIC = Path(__file__).resolve().parents[1] / "public" / "experiments"
+COURSE = Path(__file__).resolve().parents[2]
+
+
+def data_url(path, width=None):
+    image = cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)
+    if width:
+        image = cv2.resize(image, (width, round(image.shape[0] * width / image.shape[1])), interpolation=cv2.INTER_AREA)
+    return "data:image/jpeg;base64," + base64.b64encode(cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 80])[1]).decode()
+
+
+def frames(folder, count, step=1):
+    return [data_url(path) for path in sorted(folder.glob("f_*.jpg"))[:count * step:step]]
+
+
+def main():
+    client = TestClient(app)
+    state = {}
+    lena, rice, voc = PUBLIC / "ch2/2a_lena_orig.png", PUBLIC / "ch4/4a_rice_orig.png", PUBLIC / "ch4/4fg_s0_orig.png"
+    scene, group = PUBLIC / "ch5/scene.jpg", PUBLIC / "ch6/6_group_probe.jpg"
+    doc = data_url(PUBLIC / "ch2/doc_sample_skewed.png")
+    pose_frames = [data_url(path, 480) for path in sorted((PUBLIC / "ch8/pose_cmp_frames").glob("f_*.jpg"))[:3]]
+    pose_session = "smoke-" + uuid.uuid4().hex[:8]
+    digit = np.zeros((224, 224, 3), np.uint8)
+    cv2.line(digit, (112, 40), (112, 190), (255, 255, 255), 18)
+    digit_url = "data:image/png;base64," + base64.b64encode(cv2.imencode(".png", digit)[1]).decode()
+    has_class = class_ready()
+
+    def keep(key, check):
+        def run(data):
+            state[key] = data
+            return check(data)
+        return run
+
+    def busiest_photo():
+        photos = state["class_summary"]["photos"]
+        return max(photos, key=lambda photo: photo["faces"])["index"]
+
+    checks = [
+        ("GET", "/api/health", None, lambda r: r["capabilities"]["ch7_track"] is True and r["capabilities"]["ch8_pose"] is True),
+        ("POST", "/api/ch2/process", {"image": data_url(lena), "op": "canny", "param": 100}, lambda r: r["result_image"]),
+        ("POST", "/api/ch2/match", {"image1": data_url(PUBLIC / "ch2/2e_in1.png", 480), "image2": data_url(PUBLIC / "ch2/2e_in2.png", 480),
+                                    "method": "orb"}, lambda r: r["inliers"] >= 0),
+        ("POST", "/api/ch2/doc_detect", {"image": doc},
+         keep("doc", lambda r: r["auto_detected"] and len(r["corners"]) == 4 and r["edge_preview"])),
+        ("POST", "/api/ch2/doc_warp", lambda: {"image": doc, "corners": state["doc"]["corners"], "enhance": "adaptive_bw"},
+         lambda r: r["warped_image"] and r["illumination_std_after"] < r["illumination_std_before"]),
+        ("POST", "/api/ch2/stitch", {"image1": data_url(PUBLIC / "ch2/2e_in1.png"), "image2": data_url(PUBLIC / "ch2/2e_in2.png"),
+                                     "detector": "sift", "blend": "multiband"},
+         lambda r: r["inliers"] >= 20 and len(r["homography"]) == 3 and r["seam_gradient_blend"] < r["seam_gradient_direct"]),
+        ("POST", "/api/ch3/mnist", {"image": digit_url}, lambda r: r["lenet5"]["pred"] in range(10)),
+        ("POST", "/api/ch3/classify", {"image": data_url(PUBLIC / "ch3/3e_cifar_0_orig.png")}, lambda r: len(r["top5"]) == 5),
+        ("POST", "/api/ch3/clip_zero_shot", {"image": data_url(scene), "labels": ["猫", "狗", "汽车", "a photo of a bird"]},
+         lambda r: r["scores"][0]["label"] == "猫" and abs(sum(s["prob_pct"] for s in r["scores"]) - 100) < 0.5),
+        ("POST", "/api/ch4/segment", {"image": data_url(rice), "method": "otsu"}, lambda r: r["info"]["threshold"] > 0),
+        ("POST", "/api/ch4/segment", {"image": data_url(voc), "method": "kmeans", "param": 5}, lambda r: r["info"]["clusters"] == 5),
+        ("POST", "/api/ch4/segment", {"image": data_url(rice), "method": "canny", "param": 6}, lambda r: r["result_image"]),
+        ("POST", "/api/ch4/segment", {"image": data_url(rice), "method": "adaptive", "param": 7}, lambda r: r["result_image"]),
+        ("POST", "/api/ch4/segment", {"image": data_url(voc), "method": "deeplabv3"}, lambda r: r["info"]["detected_classes"]),
+        ("POST", "/api/ch5/detect", {"image": data_url(scene), "mode": "full"}, lambda r: r["class_counts"].get("cat", 0) >= 1),
+        ("POST", "/api/ch5/detect", {"image": data_url(scene), "mode": "tiles"},
+         lambda r: r["class_counts"].get("cat", 0) >= 3 and r["new_count"] >= 1 and all("new_from_tiles" in b for b in r["boxes"])),
+        ("POST", "/api/ch5/detect", {"image": data_url(scene, 480), "threshold": .25, "nms_iou": .45},
+         lambda r: r["width"] == 480 and r["elapsed_ms"] > 0),  # the webcam loop sends 480 px frames
+        ("POST", "/api/ch5/detect", {"image": data_url(group), "model": "viola_jones"}, lambda r: r["class_counts"].get("face", 0) >= 1),
+        ("POST", "/api/ch5/detect", {"image": data_url(voc), "model": "faster_rcnn", "threshold": .5},
+         lambda r: r["class_counts"].get("person", 0) >= 1),
+        ("POST", "/api/ch6/embeddings", {"image": data_url(group)},
+         lambda r: len(r["faces"]) == 3 and all(len(f["landmarks"]) == 5 and f["aligned_crop"] for f in r["faces"])),
+        ("GET", "/api/ch6/class/summary", "class",
+         keep("class_summary", lambda r: r["members"] and r["cluster_stats"]["loo_top1_pct"] is not None
+              and all(len(m["avatar_b64s"]) >= 1 for m in r["members"]))),
+        ("GET", lambda: f"/api/ch6/class/sample_photo/{busiest_photo()}", "class", keep("class_photo", lambda r: r["image"] and r["faces"] > 0)),
+        ("POST", "/api/ch6/class/rollcall", lambda: {"image": state["class_photo"]["image"], "threshold": 0.363},
+         lambda r: r["present_members"] and len(r["present_members"]) == len({m["id"] for m in r["present_members"]})
+         and len(r["present_members"]) + len(r["absent_members"]) == r["roster_size"] and r["annotated_image"]),
+        ("POST", "/api/ch7/track_frames", {"frames": frames(PUBLIC / "ch7/vtest_frames", 15), "fps": 5},
+         lambda r: len(r["frames"]) == 15 and any(f["byte_track"] for f in r["frames"]) and any(f["deep_sort"] for f in r["frames"])),
+        ("POST", "/api/ch8/pose_frames", {"frames": frames(PUBLIC / "ch8/pose_cmp_frames", 10), "fps": 5},
+         lambda r: len(r["frames"]) == 10 and any(any(p is not None for p in f["raw"]) for f in r["frames"])),
+    ] + [
+        ("POST", "/api/ch8/pose_frame", {"image": frame, "session_id": pose_session, "reset": index == 0},
+         lambda r, index=index: r["detected"] and len(r["filtered"]) == 17 and r["frame"] == index + 1
+         and (index < 2 or r["torso_angle_deg"] is not None))
+        for index, frame in enumerate(pose_frames)
+    ]
+    failures = skipped = 0
+    print(f"{'接口':<40}{'状态':>5}{'耗时':>9}  校验  摘要")
+    for method, path, body, check in checks:
+        needs_class = body == "class" or "/ch6/class/" in (path if isinstance(path, str) else "/api/ch6/class/")
+        if needs_class and not has_class:
+            skipped += 1
+            print(f"{(path if isinstance(path, str) else '/api/ch6/class/sample_photo'):<40}{'—':>5}{'—':>9}  ⊘   跳过：本机未建班级出勤库")
+            continue
+        path = path() if callable(path) else path
+        body = body() if callable(body) else (None if body == "class" else body)
+        started = time.perf_counter()
+        response = client.get(path) if method == "GET" else client.post(path, json=body)
+        elapsed = (time.perf_counter() - started) * 1000
+        try:
+            data = response.json()
+            ok = response.status_code == 200 and bool(check(data))
+        except Exception as error:  # report the failing check and keep going
+            data, ok = {"error": repr(error)}, False
+        failures += not ok
+        label = path + (f" [{body.get('method') or body.get('model') or body.get('mode') or body.get('enhance') or body.get('detector') or ''}]" if body else "")
+        if path == "/api/ch5/detect" and body:
+            label = f"{path} [{body.get('model', 'yolov8n')}/{body.get('mode', 'full')}]"
+        if path == "/api/ch8/pose_frame":
+            label = f"{path} [帧 {data.get('frame', '?')}]"
+        summary = {
+            "/api/health": lambda d: f"ch3_clip={d['capabilities'].get('ch3_clip_cached')} ch6_class={d['capabilities'].get('ch6_class')}"
+                                     f" engine={d.get('engines', {}).get('ch7_track')}",
+            "/api/ch2/doc_detect": lambda d: f"auto={d['auto_detected']} corners={d['corners'][0]}…",
+            "/api/ch2/doc_warp": lambda d: f"{d['width']}×{d['height']} 光照不均 {d['illumination_std_before']}→{d['illumination_std_after']}",
+            "/api/ch2/stitch": lambda d: f"内点 {d['inliers']}/{d['matches']} 接缝梯度 {d['seam_gradient_direct']}→{d['seam_gradient_blend']}"
+                                         f"（-{d['seam_reduction_pct']}%）",
+            "/api/ch3/clip_zero_shot": lambda d: " ".join(f"{s['label']}:{s['prob_pct']}%" for s in d["scores"][:3]) + f" · {d['weights_source']}",
+            "/api/ch5/detect": lambda d: f"{d.get('detector')} counts={d.get('class_counts')} new={d.get('new_count', '-')}",
+            "/api/ch6/embeddings": lambda d: f"faces={len(d['faces'])} landmarks={len(d['faces'][0]['landmarks']) if d['faces'] else 0}",
+            "/api/ch6/class/summary": lambda d: f"成员 {len(d['members'])} 照片 {len(d['photos'])} 留一 Top-1 {d['cluster_stats']['loo_top1_pct']}%",
+            "/api/ch6/class/rollcall": lambda d: f"人脸 {d['faces_detected']} 实到 {len(d['present_members'])} 未知 {len(d['unknown_faces'])}"
+                                                 f" 出勤率 {d['attendance_rate_pct']}%",
+            "/api/ch7/track_frames": lambda d: f"{d.get('engine')} ids(bt)={len({t['id'] for f in d['frames'] for t in f['byte_track']})}"
+                                                 f" ids(sort)={len({t['id'] for f in d['frames'] for t in f['deep_sort']})}",
+            "/api/ch8/pose_frames": lambda d: f"{d.get('model')} frames={len(d['frames'])}",
+            "/api/ch8/pose_frame": lambda d: f"persons={d['persons']} torso={d['torso_angle_deg']}° 推理 {d['elapsed_ms']} ms",
+        }.get(path.split("/sample_photo")[0] if "/sample_photo" not in path else "sample",
+              lambda d: str({k: v for k, v in d.items() if k in ("time_ms", "info", "inliers", "lenet5", "faces", "label")})[:90])
+        try:
+            text = summary(data) if response.status_code == 200 else str(data)[:120]
+        except Exception:
+            text = str(data)[:120]
+        print(f"{label:<40}{response.status_code:>5}{elapsed:>9.0f}ms  {'✓' if ok else '✗'}   {text}")
+    ran = len(checks) - skipped
+    print(f"\n{ran - failures}/{ran} 项通过" + (f"，{skipped} 项因未建班级库跳过" if skipped else ""))
+    return failures
+
+
+if __name__ == "__main__":
+    sys.exit(1 if main() else 0)

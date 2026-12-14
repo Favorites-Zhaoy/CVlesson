@@ -7,8 +7,9 @@ CV Atlas 轻量级本地实时推理后端 (FastAPI)
 import base64
 import io
 import os
+import socket
 import time
-from typing import Optional
+from contextlib import asynccontextmanager
 
 import cv2
 import numpy as np
@@ -22,16 +23,29 @@ from PIL import Image
 from pydantic import BaseModel
 
 from models import LeNet5, LeNetPlus, make_cifar_resnet18
-from advanced import inference_capabilities, router as advanced_router
-from sequence_labs import router as sequence_router, sequence_capabilities
+from advanced import cached_torch_weight, inference_capabilities, router as advanced_router
+from sequence_labs import router as sequence_router, sequence_capabilities, tracker_engine
+from ch2_apps import router as ch2_apps_router
+from ch3_clip import clip_capabilities, router as clip_router, warm_up as clip_warm_up
+from class_attendance import class_ready, router as class_router
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEIGHTS_DIR = os.path.join(BASE_DIR, "weights")
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-app = FastAPI(title="CV Atlas Lightweight Local Backend", version="1.0.0")
+
+@asynccontextmanager
+async def lifespan(_):
+    clip_warm_up()  # background thread; set CV_PRELOAD_CLIP=0 to skip
+    yield
+
+
+app = FastAPI(title="CV Atlas Lightweight Local Backend", version="1.0.0", lifespan=lifespan)
 app.include_router(advanced_router)
 app.include_router(sequence_router)
+app.include_router(ch2_apps_router)
+app.include_router(clip_router)
+app.include_router(class_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -117,29 +131,77 @@ def load_cifar_resnet():
     return _MODELS["cifar_resnet18"]
 
 
+DEEPLAB_WEIGHTS = torchvision.models.segmentation.DeepLabV3_ResNet50_Weights.DEFAULT
+
+
 def load_deeplab():
+    """Load DeepLabv3 once. Without a cached checkpoint and network access, answer 503 instead of hanging."""
     if "deeplab" not in _MODELS:
-        m = torchvision.models.segmentation.deeplabv3_resnet50(
-            weights=torchvision.models.segmentation.DeepLabV3_ResNet50_Weights.DEFAULT
-        ).to(DEVICE).eval()
+        cached = cached_torch_weight(DEEPLAB_WEIGHTS.url)
+        previous = socket.getdefaulttimeout()
+        try:
+            if not cached:
+                socket.setdefaulttimeout(30)
+            m = torchvision.models.segmentation.deeplabv3_resnet50(weights=DEEPLAB_WEIGHTS).to(DEVICE).eval()
+        except Exception as error:  # URLError, timeouts, truncated downloads and checksum failures
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "DeepLabv3-ResNet50 权重未缓存且当前无法联网下载（约 160 MB）。请联网后重试，"
+                    "或先运行 python -c \"import torchvision; torchvision.models.segmentation.deeplabv3_resnet50(weights='DEFAULT')\" 预下载。"
+                    "K-Means、自适应阈值、Otsu 与 Canny 不受影响。"
+                ),
+            ) from error
+        finally:
+            socket.setdefaulttimeout(previous)
         _MODELS["deeplab"] = m
     return _MODELS["deeplab"]
 
 
 @app.get("/api/health")
 def health():
-    avail = []
-    if os.path.exists(os.path.join(WEIGHTS_DIR, "lenet5_mnist.pth")):
+    mnist = os.path.exists(os.path.join(WEIGHTS_DIR, "lenet5_mnist.pth")) and os.path.exists(os.path.join(WEIGHTS_DIR, "lenet_plus_mnist.pth"))
+    cifar = os.path.exists(os.path.join(WEIGHTS_DIR, "resnet18_cifar100.pth"))
+    deeplab = cached_torch_weight(DEEPLAB_WEIGHTS.url)
+    capabilities = {
+        "ch2_process": True,
+        "ch2_match": True,
+        "ch2_docscan": True,
+        "ch2_stitch": True,
+        "ch3_mnist": mnist,
+        "ch3_classify": cifar,
+        "ch4_segment": True,
+        "ch4_deeplab": deeplab,
+        **clip_capabilities(),
+        **inference_capabilities(),
+        **sequence_capabilities(),
+    }
+    capabilities["ch6_class"] = capabilities["ch6_embed"] and class_ready()
+    avail = ["OpenCV（Ch.2 处理、匹配、文档扫描与全景拼接；Ch.4 Otsu/自适应/Canny/K-Means）"]
+    if mnist:
         avail.append("LeNet-5 & LeNet-Plus (MNIST)")
-    if os.path.exists(os.path.join(WEIGHTS_DIR, "resnet18_cifar100.pth")):
+    if cifar:
         avail.append("ResNet18 + Grad-CAM (CIFAR-100)")
-    avail.append("OpenCV (Ch.2/Ch.4 实时处理)")
-    avail.append("DeepLabv3-ResNet50 (PASCAL VOC 21类)")
+    if capabilities["ch3_clip"]:
+        avail.append("CLIP ViT-B/32 零样本" + ("" if capabilities["ch3_clip_cached"] else "：首次调用需联网下载权重"))
+    avail.append("DeepLabv3-ResNet50 (VOC 21 类)" + ("" if deeplab else "：首次调用需联网下载权重"))
+    if capabilities.get("ch5_detect"):
+        avail.append("YOLOv8n 检测 / SAHI 切片")
+    if capabilities.get("ch5_faster_rcnn"):
+        avail.append("Faster R-CNN R50-FPN v2")
+    avail.append("Viola–Jones Haar 级联")
+    if capabilities.get("ch6_embed"):
+        avail.append("YuNet + SFace 人脸" + ("（班级出勤库已就绪）" if capabilities["ch6_class"] else ""))
+    if capabilities.get("ch7_track"):
+        avail.append("跟踪：" + ("Deep SORT + ByteTrack" if tracker_engine() == "deep_sort_realtime" else "内置 SORT + ByteTrack-Lite"))
+    if capabilities.get("ch8_pose"):
+        avail.append("姿态估计")
     return {
         "status": "online",
         "device": str(DEVICE),
         "models": avail,
-        "capabilities": {**inference_capabilities(), **sequence_capabilities()},
+        "capabilities": capabilities,
+        "engines": {"ch7_track": tracker_engine()},
     }
 
 
@@ -362,10 +424,10 @@ def ch3_classify(req: ClassifyReq):
     }
 
 
-# ---------------- Ch.4 实时分割实验 (K-Means / 自适应阈值 / Canny / DeepLabv3) ----------------
+# ---------------- Ch.4 实时分割实验 (Otsu / K-Means / 自适应阈值 / Canny / DeepLabv3) ----------------
 class SegReq(BaseModel):
     image: str
-    method: str = "deeplabv3"  # kmeans | adaptive | canny | deeplabv3
+    method: str = "deeplabv3"  # otsu | kmeans | adaptive | canny | deeplabv3
     param: int = 5
 
 
@@ -376,7 +438,12 @@ def ch4_segment(req: SegReq):
     h, w = rgb.shape[:2]
     info = {}
 
-    if req.method == "kmeans":
+    if req.method == "otsu":
+        gray = cv2.GaussianBlur(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), (5, 5), 0)
+        threshold, out = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        info["threshold"] = round(float(threshold), 1)
+        info["foreground_pct"] = round(float((out > 0).mean() * 100.0), 2)
+    elif req.method == "kmeans":
         k = max(2, min(12, req.param))
         yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
         feat = np.concatenate([rgb.reshape(-1, 3).astype(np.float32), (xx.reshape(-1, 1) / w) * 120, (yy.reshape(-1, 1) / h) * 120], axis=1)

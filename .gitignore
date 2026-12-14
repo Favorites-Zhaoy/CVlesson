@@ -14,3 +14,20 @@ backend/weights/*.keras
 backend/weights/*.h5
 backend/weights/*.onnx
 backend/weights/*.caffemodel
+
+# 班级出勤库与个人数据（真实同学照片/头像/特征/姓名，仅存本机，严禁入库）
+backend/data/
+backend/data/class_attendance/
+backend/data/**/*.json
+backend/data/**/*.npy
+backend/data/**/*.jpg
+backend/data/**/*.png
+custom_names.json
+
+# HuggingFace / CLIP 等模型缓存（放用户目录，若误落仓库内也忽略）
+.hf_cache/
+hf_cache/
+*.safetensors
+
+# 内部开发过程指令草稿（仅保留本地，不推公开仓库）
+docs/CLAUDE_CLI_*.md

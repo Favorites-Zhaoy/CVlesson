@@ -11,6 +11,8 @@ import {
   MetricTile,
 } from '../experiments/VisualWidgets'
 import { expImgUrl } from '../../lib/api'
+import { Ch3LiveLab } from '../live/Ch3LiveLab'
+import type { BackendProps } from '../live/LiveStatusBanner'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Ch3Metrics {
@@ -19,7 +21,7 @@ export interface Ch3Metrics {
   exp_3def: any
 }
 
-type SectionTab = 'basic' | 'lab' | 'upgrade'
+type SectionTab = 'basic' | 'lab' | 'upgrade' | 'live'
 
 function PrincipleNote({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -48,7 +50,7 @@ const CNN_MILESTONES = [
   { year: '2018+', name: 'MobileNetV2 / ViT', input: '多尺度', highlight: '深度可分离卷积与倒残差轻量化；Transformer 引入全局自注意力' },
 ]
 
-export function Chapter3View({ data }: { data: Ch3Metrics }) {
+export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Metrics } & BackendProps) {
   const [tab, setTab] = useState<SectionTab>('lab')
   const [cmMode, setCmMode] = useState<'sift' | 'fusion'>('fusion')
   const [extIdx, setExtIdx] = useState(0)
@@ -64,9 +66,10 @@ export function Chapter3View({ data }: { data: Ch3Metrics }) {
       {/* 三段式 Tabs */}
       <div className="flex flex-wrap gap-2 border-b-[1.5px] border-[#161615] pb-3">
         {[
-          { id: 'basic' as SectionTab, label: '一、基础原理（PPT 3.1–3.4）', desc: '分类粒度、词袋融合原理与经典 CNN 演进' },
-          { id: 'lab' as SectionTab, label: '二、上机实验（上机 3 全套）', desc: 'BoVW 多特征、LeNet-5 改良、CIFAR-100 ResNet18' },
-          { id: 'upgrade' as SectionTab, label: '三、拓展与提升（现代轻量 + Grad-CAM + CLIP）', desc: 'MobileNetV2 对比、可解释热力图与开放词汇分类' },
+          { id: 'basic' as SectionTab, label: '01 / 基础原理（PPT 3.1–3.4）', desc: '分类粒度、词袋融合原理与经典 CNN 演进' },
+          { id: 'lab' as SectionTab, label: '02 / 上机实验（上机 3 全套）', desc: 'BoVW 多特征、LeNet-5 改良、CIFAR-100 ResNet18' },
+          { id: 'upgrade' as SectionTab, label: '03 / 改进与对比（现代轻量 + Grad-CAM + CLIP）', desc: 'MobileNetV2 对比、可解释热力图与开放词汇分类' },
+          { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '手写数字画板 + CIFAR-100 Grad-CAM' },
         ].map((item) => (
           <button
             key={item.id}
@@ -562,6 +565,7 @@ export function Chapter3View({ data }: { data: Ch3Metrics }) {
           </BlueprintCard>
         </div>
       )}
+      {tab === 'live' && <Ch3LiveLab backend={backend} onRecheckBackend={onRecheckBackend} />}
     </div>
   )
 }

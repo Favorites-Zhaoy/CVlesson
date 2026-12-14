@@ -6,6 +6,7 @@ export interface Detection {
   box: Box
   label: string
   score: number
+  new_from_tiles?: boolean
 }
 
 export interface DetectionResult {
@@ -16,61 +17,121 @@ export interface DetectionResult {
   model: string
   device: string
   elapsed_ms: number
+  detector?: string
+  class_counts?: Record<string, number>
+  new_count?: number
+  full_count?: number
+  full_elapsed_ms?: number
+}
+
+export interface CocoScores {
+  ap: number; ap50: number; ap_small: number; ar_small: number; p50_ms: number; p95_ms: number
+  small_tp_iou50?: number; small_fp_iou50?: number; predictions?: number; parameters?: number
+}
+
+interface ImageRender { image: string; detections: Array<{ label: string; score: number }>; cpu_latency_ms: number }
+
+export interface DetectionVisuals {
+  hog_pipeline: { image: string; frame: number; windows: number; merged_regions: number; balanced_accuracy: number; training_patches: number; held_out_patches: number }
+  viola_jones_ablation: { image: string; preprocess: string; runs: Array<{ input: string; scale_factor: number; min_neighbors: number; boxes: number; elapsed_ms: number }> }
+  two_stage_compare: { orig: string; source: string; weights: string; score_threshold: number; faster_rcnn: ImageRender; mask_rcnn: ImageRender }
+  sahi_compare: { full: string; tiles: string; recovered_truth: number[]; still_missed: number[]; legend: string }
+  live_candidates: { file: string; full_candidates: number; tile_candidates: number; check_at_conf025_nms045: Record<DetectionMode, number> }
 }
 
 export interface DetectionMetrics {
   image: string
   truth: Box[]
   sample_count: number
+  confidence_threshold: number
   results: Record<DetectionMode, DetectionResult & { tp: number; fp: number; fn: number; p50_ms: number; p95_ms: number }>
-  coco?: { dataset: string; image_count: number; small_recovered: number; small_lost: number; results: Record<DetectionMode, CocoScores> } | null
-  twostage?: { image_count: number; results: Array<CocoScores & { model: string; mask_ap?: number }> } | null
+  coco?: { dataset: string; image_count: number; device: string; small_recovered: number; small_lost: number; tile_size: number; tile_stride: number;
+    results: Record<DetectionMode, CocoScores> } | null
+  twostage?: { image_count: number; device: string; results: Array<CocoScores & { model: string; mask_ap?: number }> } | null
   classroom?: {
     yolov1?: { output_shape: number[]; initialized_loss: number; image: string } | null
     yolov3?: { scales: number[]; detections: Array<{ label: string; score: number }>; image: string } | null
     classical?: { hog: { training_patches: number; held_out_patches: number; balanced_accuracy: number; slide_windows: number; merged_regions: number };
-      viola_jones: { parameters: Array<{ scale_factor: number; min_neighbors: number; boxes: number }> } } | null
+      viola_jones: { parameters: Array<{ scale_factor: number; min_neighbors: number; boxes: number; elapsed_ms: number }> } } | null
   }
+  visuals?: DetectionVisuals
 }
 
-export interface CocoScores {
-  ap: number; ap50: number; ap_small: number; ar_small: number; p50_ms: number; p95_ms: number
+export interface LiveCandidates {
+  image: string; width: number; height: number; truth: Box[]; model: string; device: string; conf_floor: number; tiles: number
+  modes: Record<DetectionMode, { boxes: Detection[]; cpu_ms: number }>
+}
+
+export interface FaceFold { fold: number; threshold: number; accuracy: number; true_accepts_at_target: number; false_accepts_at_target: number }
+interface FaceEvaluation {
+  accuracy: number; auc: number; tar: number; far: number; false_accepts: number; negative_count: number; folds: FaceFold[]
+}
+
+export interface GalleryFace { file: string; label: string; identity: string; source: string; detector_score: number; embedding: number[] }
+
+export interface FaceVisuals {
+  lbp_demo: { image: string; source: string }
+  landmarks: Record<'group' | 'dense', { image: string; faces: number; threshold: number; cpu_ms: number; mean_score: number | null }> & { order: string[] }
+  align_ablation: { image: string; threshold: number; rotation_deg: number; pairs: Array<{ pair: string; source: string; cos_box_crop: number; cos_aligned: number }> }
+  face_gallery: { image: string; faces: GalleryFace[]; cosine: number[][]; euclidean: number[][]; embedding_length: number;
+    probe_images: Array<{ file: string; label: string }> }
+  demo_pairs: { image: string; threshold: number; pairs: Array<{ a: string; b: string; truth: 'same' | 'different'; caption: string; score: number }> }
 }
 
 export interface FaceMetrics {
   model: string
   reference_threshold: number
   samples: Array<{ pair: [string, string]; truth: 'same' | 'different'; score: number }>
-  lfw?: { pairs: number; images: number; detected_images: number; failed_pairs: number;
+  lfw?: { pairs: number; images: number; detected_images: number; failed_pairs: number; target_far: number; device?: string;
     results: Record<'box_crop' | 'aligned', FaceEvaluation> } | null
   classroom?: { detected_faces: number; embedded_faces: number; embedding_length: number } | null
+  visuals?: FaceVisuals
 }
 
-interface FaceEvaluation {
-  accuracy: number; auc: number; tar: number; far: number; false_accepts: number; negative_count: number
+export type Tracker = 'deep_sort' | 'byte_track'
+
+export interface TrackingVisuals {
+  vtest_frames: { folder: string; count: number; width: number; bytes: number }
+  lk_vs_farneback: { image: string; rows: Array<{ frame: number; corners: number; tracked: number; moving_trails: number; farneback_p95: number }> }
+  mot_keyframes: { image: string; frames: number[]; times: number[]; summary: Record<Tracker, { new_ids: number; ids: number[] }> }
+  traffic_counting: { image: string; video: string; seconds: number; processed_frames: number; tracks: number; class_counts: Record<string, number>;
+    line_crossings: number; cpu_p50_ms: number; tracker: string; test_video_check: { frames: number; tracks: number; line_crossings: number; note: string } }
 }
 
 export interface TrackingMetrics {
-  flow: { images: string[]; frame_pairs: number; median_lk_valid: number }
+  flow: { images: string[]; frame_pairs: number; median_lk_valid: number; fps: number; farneback_p95_px_per_frame: number[]; lk_valid_pairs_by_frame: number[] }
   kalman: {
     truth: Point[]; observed: Array<Point | null>; filtered: Point[]; gap_frames: number[]
     observation_rmse: number; filter_rmse: number; gap_rmse: number
   }
-  tracking: { frame_count: number; fps: number; unique_ids: Record<Tracker, number> }
-  mot?: { dataset: string; frames: number; fps: number; results: Record<Tracker, { hota: number; idf1: number; idsw: number; mota: number }> } | null
-  classroom?: { frames: number; fps: number; unique_ids: number } | null
+  tracking: { frame_count: number; fps: number; unique_ids: Record<Tracker, number>; detector_confidence: number }
+  mot?: { dataset: string; frames: number; fps: number; detector: string; results: Record<Tracker, { hota: number; idf1: number; idsw: number; mota: number }> } | null
+  classroom?: { model: string; frames: number; fps: number; unique_ids: number } | null
+  visuals?: TrackingVisuals
 }
 
-export type Tracker = 'deep_sort' | 'byte_track'
 export interface Track { id: number; box: Box }
 export interface TrackFrame { time: number; deep_sort: Track[]; byte_track: Track[] }
-export interface TrackingReplay { fps: number; width: number; height: number; frames: TrackFrame[] }
+export interface TrackingReplay {
+  fps: number; width: number; height: number; frames: TrackFrame[]
+  engine?: string; trackers?: Partial<Record<Tracker, string>>
+}
+
+export interface ActionVisuals {
+  pose_cmp_frames: { folder: string; count: number; width: number }
+  joint_frames: { folder: string; count: number; width: number }
+  pose_3paradigms: { image: string; sample: number; video_frame: number; people: Record<'alphapose' | 'openpose' | 'yolov8_pose', number> }
+  i3d_strips: Record<string, { image: string; frames: number[]; fps: number }>
+}
 
 export interface ActionMetrics {
-  i3d: { cases: Array<{ sample: string; frames: number; top5: Array<{ label: string; probability: number }> }> }
-  joints: { frame_count: number; raw_accel_rms_px_frame2: number; filtered_accel_rms_px_frame2: number; matched_joint_triplets: number }
-  alphapose?: { frames_with_detections: number; frame_count: number }
-  openpose?: { frames_with_detections: number; multiperson_frames: number; frames: number; latency_ms: { p50: number; p95: number } } | null
+  i3d: { model: string; device: string; cases: Array<{ sample: string; frames: number; fps: number; windows: number; top5: Array<{ label: string; probability: number }> }> }
+  joints: { frame_count: number; raw_accel_rms_px_frame2: number; filtered_accel_rms_px_frame2: number; matched_joint_triplets: number; confidence_threshold: number }
+  alphapose?: { model: string; device: string; frames_with_detections: number; frame_count: number }
+  openpose?: { model: string; device: string; frames_with_detections: number; multiperson_frames: number; frames: number; latency_ms: { p50: number; p95: number } } | null
+  yolov8_pose?: { model: string; device: string; frames: number; frames_with_detections: number; multiperson_frames: number; mean_people: number;
+    max_people: number; latency_ms: { p50: number; p95: number } }
+  visuals?: ActionVisuals
 }
 
 export interface JointFrame { frame: number; raw: Array<Point | null>; filtered: Array<Point | null> }
@@ -79,3 +140,4 @@ export interface PoseComparisonReplay {
   width: number; height: number; fps: number
   frames: Array<{ alpha: Array<Array<Point | null>>; openpose: Array<Array<Point | null>> }>
 }
+export interface PoseYoloReplay { width: number; height: number; fps: number; model: string; device: string; frames: Array<{ people: Array<Array<Point | null>> }> }
