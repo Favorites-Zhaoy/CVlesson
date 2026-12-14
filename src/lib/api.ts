@@ -35,7 +35,7 @@ export type ExperimentChapter = 'ch1' | 'ch2' | 'ch3' | 'ch4' | AdvancedChapter
 
 export async function checkBackendHealth(): Promise<BackendHealth> {
   const ctrl = new AbortController()
-  const timer = window.setTimeout(() => ctrl.abort(), 2500)
+  const timer = window.setTimeout(() => ctrl.abort(), 4000)
   try {
     const res = await fetch(`${getApiBase()}/api/health`, { signal: ctrl.signal })
     if (!res.ok) return { status: 'offline' }
