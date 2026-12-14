@@ -108,6 +108,8 @@ def prompt_for(label):
     contained = [key for key in PROMPTS if key in label]
     if contained:
         return PROMPTS[max(contained, key=len)], True
+    if label.lower().startswith(("a photo of ", "a portrait photo of ")):
+        return label, label.isascii()
     return f"a photo of {label}", label.isascii()
 
 
@@ -185,7 +187,8 @@ def load_clip():
 @lru_cache(maxsize=256)
 def text_feature(prompt):
     model, processor = _STATE["model"], _STATE["processor"]
-    tokens = processor(text=[prompt], return_tensors="pt", padding=True)
+    tokens = processor(text=[prompt], return_tensors="pt", padding=True, truncation=True,
+                       max_length=model.config.text_config.max_position_embeddings)
     with torch.inference_mode():
         feature = model.get_text_features(**tokens)[0]
     return (feature / feature.norm()).numpy()
@@ -200,7 +203,7 @@ class ClipRequest(BaseModel):
 def clip_zero_shot(request: ClipRequest):
     labels = []
     for label in request.labels:
-        label = " ".join(label.split())[:40]
+        label = " ".join(label.split())[:120]
         if label and label not in labels:
             labels.append(label)
     if len(labels) < 2:

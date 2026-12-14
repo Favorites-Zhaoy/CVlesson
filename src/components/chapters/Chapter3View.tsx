@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
 import { ColorMath } from '../blueprint/ColorMath'
@@ -13,6 +12,7 @@ import {
 import { expImgUrl } from '../../lib/api'
 import { Ch3LiveLab } from '../live/Ch3LiveLab'
 import type { BackendProps } from '../live/LiveStatusBanner'
+import { AnalysisNote } from './ChapterKit'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Ch3Metrics {
@@ -32,15 +32,6 @@ function PrincipleNote({ title, children }: { title: string; children: React.Rea
   )
 }
 
-function AnalysisNote({ title = '实验结果分析', children }: { title?: string; children: React.ReactNode }) {
-  return (
-    <div className="bg-[#F6F4EE] border-l-4 border-l-[#1D4ED8] border-y border-r border-[#161615]/40 px-4 py-3 text-xs text-[#161615] leading-relaxed">
-      <span className="font-mono-tech text-[11px] font-bold text-[#1D4ED8] mr-2">[{title}]</span>
-      <span className="text-[#52514E]">{children}</span>
-    </div>
-  )
-}
-
 const CNN_MILESTONES = [
   { year: '1998', name: 'LeNet-5', input: '28×28×1', highlight: '2 卷积池化 + 3 全连接，奠定局部感受野与权值共享范式' },
   { year: '2012', name: 'AlexNet', input: '224×224×3', highlight: '5 卷积 + 3 全连接，引入 ReLU、Dropout、数据增强与 GPU 并行' },
@@ -51,7 +42,7 @@ const CNN_MILESTONES = [
 ]
 
 export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Metrics } & BackendProps) {
-  const [tab, setTab] = useState<SectionTab>('lab')
+  const [tab, setTab] = useState<SectionTab>('basic')
   const [cmMode, setCmMode] = useState<'sift' | 'fusion'>('fusion')
   const [extIdx, setExtIdx] = useState(0)
 
@@ -69,7 +60,7 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
           { id: 'basic' as SectionTab, label: '01 / 基础原理（PPT 3.1–3.4）', desc: '分类粒度、词袋融合原理与经典 CNN 演进' },
           { id: 'lab' as SectionTab, label: '02 / 上机实验（上机 3 全套）', desc: 'BoVW 多特征、LeNet-5 改良、CIFAR-100 ResNet18' },
           { id: 'upgrade' as SectionTab, label: '03 / 改进与对比（现代轻量 + Grad-CAM + CLIP）', desc: 'MobileNetV2 对比、可解释热力图与开放词汇分类' },
-          { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '手写数字画板 + CIFAR-100 Grad-CAM' },
+          { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '手写画板 + 闭集 ResNet18 vs 开放词汇 CLIP 同图对比' },
         ].map((item) => (
           <button
             key={item.id}
@@ -118,7 +109,8 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
               />
 
               <AnalysisNote title="理论脉络小结">
-                传统词袋模型将图像分类拆解为“局部特征提取 → K-Means 聚类建词典 → 量化直方图 → SVM 分类”四个独立步骤；由于单一手工特征往往只刻画局部纹理或颜色，实际工程中需通过早/后期融合互补。但特征选择高度依赖人工经验，由此催生了端到端自动提取层次特征的卷积神经网络。
+                <li>传统词袋模型将图像分类拆解为“局部特征提取 → K-Means 聚类建词典 → 量化直方图 → SVM 分类”四个独立步骤；由于单一手工特征往往只刻画局部纹理或颜色，实际工程中需通过早/后期融合互补。</li>
+                <li>手工特征的选择高度依赖人工经验，由此催生了端到端自动提取层次特征的卷积神经网络。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -148,7 +140,9 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
                 </table>
               </div>
               <AnalysisNote title="架构演进逻辑">
-                从 LeNet-5 到 ResNet 的演进主线围绕三个核心问题展开：<strong>如何加深网络</strong>（小卷积核 VGG、残差连接 ResNet）、<strong>如何加速收敛防过拟合</strong>（ReLU、Dropout、BatchNorm、数据增强）、以及<strong>如何平衡精度与算力</strong>（GoogLeNet 1×1 降维、MobileNetV2 深度可分离卷积）。
+                <li>从 LeNet-5 到 ResNet，<strong>加深网络</strong>的代表做法包括 VGG 的小卷积核和 ResNet 的残差连接。</li>
+                <li><strong>加速收敛并防止过拟合</strong>（ReLU、Dropout、BatchNorm、数据增强）。</li>
+                <li><strong>平衡精度与算力</strong>（GoogLeNet 1×1 降维、MobileNetV2 深度可分离卷积）。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -251,8 +245,8 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
               </div>
 
               <AnalysisNote>
-                ① <strong>单特征对比</strong>：HOG（71.43%）捕捉建筑与室内外整体轮廓，SIFT BoVW（68.10%）擅长局部纹理角点，HSV 颜色直方图（63.33%）能快速区分 <code>green</code> 植被与 <code>sea</code> 海洋但对结构无感，而二进制 ORB（52.38%）描述子维度低、在复杂自然场景下区分力明显弱于 SIFT。
-                ② <strong>联合特征融合增益</strong>：将 SIFT、HOG 与 HSV 结合后，早期特征拼接与后期概率加权均达到 <strong>{bestFusionAcc}%</strong>，全面超过任意单特征；切换混淆矩阵可见 <code>city / house_building / office</code> 等外观相近场景间的误判显著减少。
+                <li><strong>单特征对比</strong>：HOG（71.43%）捕捉建筑与室内外整体轮廓，SIFT BoVW（68.10%）擅长局部纹理角点，HSV 颜色直方图（63.33%）能快速区分 <code>green</code> 植被与 <code>sea</code> 海洋但对结构无感，而二进制 ORB（52.38%）描述子维度低、在复杂自然场景下区分力明显弱于 SIFT。</li>
+                <li><strong>联合特征融合增益</strong>：将 SIFT、HOG 与 HSV 结合后，早期特征拼接与后期概率加权均达到 <strong>{bestFusionAcc}%</strong>，全面超过任意单特征；切换混淆矩阵可见 <code>city / house_building / office</code> 等外观相近场景间的误判显著减少。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -263,12 +257,16 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
             tag="上机 3 · 练习 2 + 选做"
             title="LeNet-5 手写数字识别（MNIST）与卷积结构改良对比"
             headerRight={
-              <Link
-                to="/live"
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('live')
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
                 className="font-mono-tech text-[11px] px-2.5 py-1 bg-[#FF4D00] text-white border border-[#161615] inline-flex items-center gap-1 hover:bg-[#161615]"
               >
                 去实时画板手写测试 <ArrowRight className="w-3 h-3" />
-              </Link>
+              </button>
             }
           >
             <div className="space-y-5">
@@ -325,8 +323,8 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
               </div>
 
               <AnalysisNote>
-                ① <strong>选做结构改良效果</strong>：LeNet-Plus 引入 ReLU 缓解 Tanh 饱和梯度消失、BatchNorm 加速分布稳定，第 1 轮验证准确率即从 {lenet.lenet5.history[0].val_acc}% 跃升至 {lenet.lenet_plus.history[0].val_acc}%，最终在 10,000 张独立测试图上达到 <strong>{lenet.lenet_plus.test_acc_pct}%</strong>（较基线提升 +{(lenet.lenet_plus.test_acc_pct - lenet.lenet5.test_acc_pct).toFixed(2)}%）。
-                ② <strong>思考题与误判分析</strong>：从 Conv1 特征图可见，不同卷积核分别响应横向、斜向或反相笔画边缘；独立测试集上的误判多由笔画断裂、书写倾斜或数字形态高度相似（如 4/9、2/7）引起，且错误预测有时仍伴随较高 Softmax 概率。实际拍摄的白纸手写数字需先经反色、裁边与居中预处理以匹配 MNIST 黑底白字分布，不能直接缩放输入。
+                <li><strong>选做结构改良效果</strong>：LeNet-Plus 引入 ReLU 缓解 Tanh 饱和梯度消失、BatchNorm 加速分布稳定，第 1 轮验证准确率即从 {lenet.lenet5.history[0].val_acc}% 跃升至 {lenet.lenet_plus.history[0].val_acc}%，最终在 10,000 张独立测试图上达到 <strong>{lenet.lenet_plus.test_acc_pct}%</strong>（较基线提升 +{(lenet.lenet_plus.test_acc_pct - lenet.lenet5.test_acc_pct).toFixed(2)}%）。</li>
+                <li><strong>思考题与误判分析</strong>：从 Conv1 特征图可见，不同卷积核分别响应横向、斜向或反相笔画边缘；独立测试集上的误判多由笔画断裂、书写倾斜或数字形态高度相似（如 4/9、2/7）引起，且错误预测有时仍伴随较高 Softmax 概率。实际拍摄的白纸手写数字需先经反色、裁边与居中预处理以匹配 MNIST 黑底白字分布，不能直接缩放输入。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -395,8 +393,8 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
               </div>
 
               <AnalysisNote>
-                ① <strong>收敛与过拟合诊断（回应思考题 1 &amp; 3）</strong>：训练至第 45 轮后 Train Top-1 逼近 100%，而 Test Top-1 在 77% 附近趋稳、Test Loss 不再明显下降，说明网络已出现一定过拟合，且最佳测试权重（<strong>{cifar.resnet18.best_top1_pct}%</strong>）与最后一轮权重（{cifar.resnet18.last_top1_pct}%）并不完全重合，工程中应按验证/测试指标保存 Best Checkpoint。
-                ② <strong>高频误判归因</strong>：混淆对高度集中在同一大类下的近义子类（如 <code>boy/girl</code>、<code>maple_tree/oak_tree</code>、<code>bowl/plate</code> 等），在 32×32 低分辨率下局部细粒度纹理极易丢失，这也解释了为何 Top-5 命中率（{cifar.resnet18.best_top5_pct}%）比 Top-1 高出近 16 个百分点。
+                <li><strong>收敛与过拟合诊断（回应思考题 1 &amp; 3）</strong>：训练至第 45 轮后 Train Top-1 逼近 100%，而 Test Top-1 在 77% 附近趋稳、Test Loss 不再明显下降，说明网络已出现一定过拟合，且最佳测试权重（<strong>{cifar.resnet18.best_top1_pct}%</strong>）与最后一轮权重（{cifar.resnet18.last_top1_pct}%）并不完全重合，工程中应按验证/测试指标保存 Best Checkpoint。</li>
+                <li><strong>高频误判归因</strong>：混淆对高度集中在同一大类下的近义子类（如 <code>boy/girl</code>、<code>maple_tree/oak_tree</code>、<code>bowl/plate</code> 等），在 32×32 低分辨率下局部细粒度纹理极易丢失，这也解释了为何 Top-5 命中率（{cifar.resnet18.best_top5_pct}%）比 Top-1 高出近 16 个百分点。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -454,7 +452,8 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
                     </tbody>
                   </table>
                   <AnalysisNote title="轻量化权衡分析">
-                    MobileNetV2 参数量仅 <strong>{cifar.mobilenetv2.params_m} M</strong>，约为 ResNet18（{cifar.resnet18.params_m} M）的 <strong>{((cifar.mobilenetv2.params_m / cifar.resnet18.params_m) * 100).toFixed(0)}%</strong>，却仍取得了 <strong>{cifar.mobilenetv2.best_top1_pct}% Top-1 / {cifar.mobilenetv2.best_top5_pct}% Top-5</strong> 的相近精度，体现了面向移动与边缘端部署的参数效率优势。
+                    <li>MobileNetV2 参数量仅 <strong>{cifar.mobilenetv2.params_m} M</strong>，约为 ResNet18（{cifar.resnet18.params_m} M）的 <strong>{((cifar.mobilenetv2.params_m / cifar.resnet18.params_m) * 100).toFixed(0)}%</strong>。</li>
+                    <li>MobileNetV2 取得了 <strong>{cifar.mobilenetv2.best_top1_pct}% Top-1 / {cifar.mobilenetv2.best_top5_pct}% Top-5</strong> 的相近精度，体现了面向移动与边缘端部署的参数效率优势。</li>
                   </AnalysisNote>
                 </div>
               </div>
@@ -487,7 +486,8 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
                   ))}
                 </div>
                 <AnalysisNote title="Grad-CAM 可解释性分析">
-                  对比正确与误判样本可见：预测正确时，红黄色高响应区精准落在目标主体轮廓上；而误判样本中，低分辨率导致的纹理模糊或背景干扰会使网络注意力偏移到非主体边缘区域，从而印证了“不能只看预测概率，还需结合空间归因诊断模型偏差”。
+                  <li>对比正确与误判样本可见：预测正确时，红黄色高响应区精准落在目标主体轮廓上。</li>
+                  <li>在误判样本中，低分辨率导致的纹理模糊或背景干扰会使网络注意力偏移到非主体边缘区域，从而印证了“不能只看预测概率，还需结合空间归因诊断模型偏差”。</li>
                 </AnalysisNote>
               </div>
             </div>
@@ -559,7 +559,8 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
               )}
 
               <AnalysisNote>
-                实测直观揭示了闭集监督分类的边界：埃菲尔铁塔不在 CIFAR-100 类别表中，ResNet18 被迫将其压成 32×32 后误判为 <code>pine_tree</code>；高分辨率人物肖像（Lena）则因域偏移以 <strong>70.3%</strong> 的高置信度误判为 <code>baby</code>。相比之下，CLIP 通过大规模图文对比学习直接理解语义描述，在零样本条件下对埃菲尔铁塔、戴帽女性肖像以及城市场景均给出 <strong>76%–100%</strong> 的准确匹配，展现了开放世界多模态分类的显著优势。
+                <li>实测直观揭示了闭集监督分类的边界：埃菲尔铁塔不在 CIFAR-100 类别表中，ResNet18 被迫将其压成 32×32 后误判为 <code>pine_tree</code>；高分辨率人物肖像（Lena）则因域偏移以 <strong>70.3%</strong> 的高置信度误判为 <code>baby</code>。</li>
+                <li>CLIP 通过图文对比学习将图像与语义描述匹配。在本次零样本对照中，埃菲尔铁塔、戴帽女性肖像和城市场景的正确候选词均排在首位，Softmax 概率为 <strong>76%–100%</strong>。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>

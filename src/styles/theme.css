@@ -124,6 +124,12 @@ input[type="range"].bp-slider-cobalt::-webkit-slider-thumb {
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@counter-style analysis-circled {
+  system: fixed;
+  symbols: '①' '②' '③' '④';
+  suffix: ' ';
+}
+
 /* KaTeX 微调 */
 .katex-display {
   margin: 0.5rem 0 !important;

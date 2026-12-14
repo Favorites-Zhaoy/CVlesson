@@ -147,9 +147,9 @@ export function BenchmarksPage() {
               accent="positive"
             />
             <MetricTile
-              label="MobileSAM 框提示掩码 IoU"
-              value={ch4.exp_4fgh.sam.cases[0]?.box_mask_iou ?? '待复测'}
-              sub="样例 1 · 对照 VOC 目标类别掩码"
+              label="MobileSAM 提示分割"
+              value={`${ch4.exp_4fgh.sam.cases[1]?.prompt_comparison_ms ?? ch4.exp_4fgh.sam.cases[0]?.prompt_comparison_ms} ms`}
+              sub={ch4.exp_4fgh.sam.model}
               accent="cobalt"
             />
           </div>

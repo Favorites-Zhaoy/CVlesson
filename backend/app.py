@@ -94,7 +94,7 @@ def decode_b64_rgb(data_url: str, max_side: int = 640) -> np.ndarray:
     w, h = pil.size
     if max(w, h) > max_side:
         s = max_side / max(w, h)
-        pil = pil.resize((int(w * s), int(h * s)), Image.BILINEAR)
+        pil = pil.resize((max(1, int(w * s)), max(1, int(h * s))), Image.BILINEAR)
     return np.array(pil)
 
 

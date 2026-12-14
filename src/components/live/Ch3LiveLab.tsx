@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Eraser, Play } from 'lucide-react'
 import { expImgUrl, postJson } from '../../lib/api'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
-import { SplitComparator } from '../blueprint/SplitComparator'
+import { loadImage } from '../../lib/imageOps'
 import { HorizontalBarList, MetricTile } from '../experiments/VisualWidgets'
 import { LiveStatusBanner, type BackendProps } from './LiveStatusBanner'
-import { acceptImages, chipButton, EngineBadge, errorText, ExperimentResource, field, ModeTabs, readImageFile, StatusLine, urlToDataUrl } from './shared'
+import { acceptImages, chipButton, EngineBadge, errorText, ExperimentResource, field, labButton, ModeTabs, StatusLine, urlToDataUrl } from './shared'
 
 type Top = { label: string; prob: number }
 type MnistResult = { input_28x28: string; lenet5: { pred: number; probs: number[] }; lenet_plus: { pred: number; probs: number[] }; conv1_fmaps: string[]; time_ms: number }
@@ -13,138 +13,23 @@ type ClassifyResult = { top5: Top[]; gradcam_image: string; input_32x32: string;
 type Ch3Data = {
   exp_3c: { lenet5: { test_acc_pct: number; params: number }; lenet_plus: { test_acc_pct: number; params: number }; images: { misclassified: string; conv1_fmaps: string } }
   exp_3def: {
-    resnet18: { best_top1_pct: number; best_top5_pct: number }
-    gradcam_cases: Array<{ kind: string; true_label: string; pred_label: string; top5: Top[]; orig_image: string; cam_image: string }>
-    clip_comparison: Array<{ id: string; title: string; image: string; cam_image: string; resnet18_top5: Top[]; clip_results?: Array<{ prompt: string; prob: number }> }>
+    clip_comparison: Array<{ id: string; title: string; image: string; cam_image: string; resnet18_top5: Top[]; clip_results: Array<{ prompt: string; prob: number }> }>
   }
 }
 
 export function Ch3LiveLab(props: BackendProps) {
-  const [mode, setMode] = useState<'mnist' | 'cifar' | 'clip'>('mnist')
+  const [mode, setMode] = useState<'mnist' | 'compare'>('mnist')
   return <div className="space-y-6">
     <LiveStatusBanner {...props}
-      offline="离线时可浏览上机 3 的实测输出：LeNet Conv1 特征图、误分类样本、CIFAR-100 ResNet18 的 Grad-CAM 与 Top-5 概率，以及 CLIP 对课外图像的实测零样本结果。启动后端后可现场手写、上传图片或输入任意类别词推理。"
-      online="已连接本机后端：手写画板调用 LeNet-5 / LeNet-Plus，上传图片调用 CIFAR-100 ResNet18 并实时计算 Grad-CAM，CLIP ViT-B/32 支持任意中英文类别词的零样本分类。" />
+      offline="离线可浏览 LeNet 的特征图与误分类样本，以及 ResNet18 与 CLIP 对同一张照片的课程实测结果。"
+      online="手写画板可同时运行 LeNet-5 与 LeNet-Plus。同图对照可在一张照片上运行 ResNet18 与 CLIP，也可修改候选标签后只重算 CLIP。" />
     <ModeTabs label="第 3 章实验模式" value={mode} onChange={setMode} modes={[
       { id: 'mnist', label: '手写数字画板', hint: 'LeNet-5 vs LeNet-Plus' },
-      { id: 'cifar', label: 'CIFAR-100 ResNet18 + Grad-CAM', hint: '闭集 100 类 · 类激活图' },
-      { id: 'clip', label: 'CLIP 开放词汇零样本分类', hint: '任意类别词 · 无需训练' },
+      { id: 'compare', label: '闭集 ResNet18 vs 开放词汇 CLIP', hint: '同图对照 · Top-5、Grad-CAM 与零样本排序' },
     ]} />
     <ExperimentResource<Ch3Data> chapter="ch3">{data => mode === 'mnist' ? <MnistBoard data={data} {...props} />
-      : mode === 'cifar' ? <CifarCam data={data} {...props} /> : <ClipZeroShot data={data} {...props} />}</ExperimentResource>
+      : <ClosedOpenComparison data={data} {...props} />}</ExperimentResource>
   </div>
-}
-
-type ClipScore = { label: string; prompt_used: string; mapped: boolean; prob_pct: number; cosine: number }
-type ClipResult = { scores: ClipScore[]; model: string; logit_scale: number; time_ms: number; load_ms: number; weights_source: string }
-const CLIP_GROUPS = [
-  { id: 'safety', label: '① 安全合规', labels: ['戴安全帽', '未戴安全帽', '反光背心', '施工现场'] },
-  { id: 'waste', label: '② 垃圾分类', labels: ['塑料瓶', '果皮厨余', '废纸箱', '废旧电池'] },
-  { id: 'campus', label: '③ 校园生活', labels: ['教室上课', '操场运动', '图书馆自习', '校园建筑'] },
-] as const
-const CLIP_SAMPLES = [
-  { id: 'eiffel_tower', label: '埃菲尔铁塔', url: expImgUrl('ch3', '3f_ext_eiffel_tower.png') },
-  { id: 'portrait', label: '人物肖像', url: expImgUrl('ch3', '3f_ext_portrait.png') },
-  { id: 'bovw_sample1', label: '城市街景', url: expImgUrl('ch3', '3f_ext_bovw_sample1.png') },
-  { id: 'bovw_sample2', label: '海景', url: expImgUrl('ch3', '3f_ext_bovw_sample2.png') },
-  { id: 'cats', label: '草地上的猫', url: expImgUrl('ch5', 'scene.jpg') },
-  { id: 'voc', label: '骑车人（VOC）', url: expImgUrl('ch4', '4fg_s0_orig.png') },
-  { id: 'doc', label: '倾斜讲义页', url: expImgUrl('ch2', 'doc_sample_skewed.png') },
-]
-const splitLabels = (text: string) => [...new Set(text.split(/[,，、;；\n]+/).map(value => value.trim()).filter(Boolean))].slice(0, 20)
-
-function ClipZeroShot({ data, backend }: { data: Ch3Data } & BackendProps) {
-  const [sample, setSample] = useState<string>(CLIP_SAMPLES[0].id)
-  const [upload, setUpload] = useState<string | null>(null)
-  const [text, setText] = useState('埃菲尔铁塔，桥，高楼，森林，a photo of a bicycle')
-  const [result, setResult] = useState<ClipResult | null>(null)
-  const [busy, setBusy] = useState('')
-  const [error, setError] = useState('')
-  const ready = backend.status === 'online' && !!backend.capabilities?.ch3_clip
-  const cached = !!backend.capabilities?.ch3_clip_cached
-  const labels = splitLabels(text)
-  const current = CLIP_SAMPLES.find(row => row.id === sample) ?? CLIP_SAMPLES[0]
-  const image = upload ?? current.url
-  const offline = !upload ? data.exp_3def.clip_comparison.find(row => row.id === sample)?.clip_results : undefined
-
-  async function classify(nextLabels = labels, target = image) {
-    if (nextLabels.length < 2) { setError('请至少输入两个不同的类别词（用逗号、顿号或换行分隔）'); return }
-    setBusy(cached ? 'CLIP 编码图像与文本…' : 'CLIP 首次加载权重（约 600 MB，可能需要数十秒）…')
-    setError('')
-    try {
-      const encoded = target.startsWith('data:') ? target : await urlToDataUrl(target)
-      setResult(await postJson<ClipResult>('/api/ch3/clip_zero_shot', { image: encoded, labels: nextLabels }))
-    } catch (err) {
-      setError(errorText(err))
-    } finally {
-      setBusy('')
-    }
-  }
-  function applyGroup(group: readonly string[]) {
-    const next = group.join('，')
-    setText(next)
-    if (ready) void classify([...group])
-  }
-
-  return <BlueprintCard figNo="LIVE 03-C" tag="开放词汇 · 零样本" title="CLIP ViT-B/32：图像与任意类别词的余弦相似度 → 温度缩放 Softmax" headerRight={<EngineBadge online={ready} offlineText="离线：课程实测结果" />}>
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      <div className="space-y-3 lg:col-span-5">
-        <div className="font-mono-tech text-[11px] font-bold">1. 选择图像</div>
-        <div className="grid grid-cols-4 gap-1.5">
-          {CLIP_SAMPLES.map(row => <button key={row.id} type="button" title={row.label} aria-pressed={!upload && sample === row.id}
-            onClick={() => { setSample(row.id); setUpload(null); setResult(null) }} className="aspect-square border-2 border-transparent aria-pressed:border-[#FF4D00]">
-            <img src={row.url} alt={row.label} className="size-full object-cover" /></button>)}
-        </div>
-        <label className="block text-xs">上传任意图片（需后端）
-          <input type="file" accept={acceptImages} disabled={!ready} className="mt-1 block w-full text-xs disabled:opacity-40" onChange={async event => {
-            const file = event.currentTarget.files?.[0]
-            event.currentTarget.value = ''
-            if (!file) return
-            try { const url = await readImageFile(file); setUpload(url); setResult(null); await classify(labels, url) } catch (err) { setError(errorText(err)) }
-          }} /></label>
-        <div className="font-mono-tech text-[11px] font-bold">2. 类别词（最多 20 个，逗号 / 顿号 / 换行分隔）</div>
-        <div className="flex flex-wrap gap-1.5">
-          {CLIP_GROUPS.map(group => <button key={group.id} type="button" className={chipButton} aria-pressed={text === group.labels.join('，')} onClick={() => applyGroup(group.labels)}>{group.label}</button>)}
-        </div>
-        <textarea className={`${field} h-24 resize-y font-mono-tech text-xs`} value={text} maxLength={600} onChange={event => setText(event.target.value)}
-          aria-label="自定义类别词" placeholder="例如：猫，狗，汽车，a photo of a red apple" />
-        <div className="flex items-center gap-2">
-          <button type="button" disabled={!ready || !!busy} onClick={() => classify()} className="inline-flex flex-1 items-center justify-center gap-1.5 border border-[#161615] bg-[#FF4D00] px-3 py-2 text-xs font-bold text-white disabled:opacity-40"><Play className="size-3.5" />{busy ? '推理中…' : `零样本分类（${labels.length} 个类别）`}</button>
-        </div>
-        <StatusLine busy={busy} error={error} />
-        {!ready && <p className="text-xs text-[#52514E]">CLIP 推理需要本机后端（transformers + 用户目录缓存的 clip-vit-base-patch32 权重）。离线时右侧显示上机 3 对课外图像的实测 CLIP 结果。</p>}
-      </div>
-      <div className="space-y-3 lg:col-span-7">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <img src={image} alt="待分类图像" className="aspect-square w-full border-[1.5px] border-[#161615] bg-[#ECE8DD] object-contain" />
-          <div className="border border-[#161615] bg-[#F6F4EE] p-3">
-            <div className="mb-2 font-mono-tech text-xs font-bold">{result ? '匹配概率（本次实时，括号内为余弦相似度）' : offline ? '课程实测 CLIP 结果（上机 3）' : '匹配概率'}</div>
-            {result ? <HorizontalBarList unit="%" maxVal={100} items={result.scores.map((row, index) => ({ label: row.label, value: row.prob_pct, sub: `cos ${row.cosine.toFixed(3)}`, highlight: index === 0 }))} />
-              : offline ? <HorizontalBarList unit="%" maxVal={100} items={offline.slice(0, 6).map((row, index) => ({ label: row.prompt, value: row.prob, highlight: index === 0 }))} />
-                : <p className="text-xs text-[#52514E]">{ready ? '选择标签组或输入类别词后点击「零样本分类」。' : '后端在线后显示。'}</p>}
-          </div>
-        </div>
-        {result && <>
-          <div className="grid grid-cols-3 gap-2">
-            <MetricTile label="推理耗时" value={`${result.time_ms} ms`} sub={result.load_ms > 50 ? `含首次加载 ${(result.load_ms / 1000).toFixed(1)} s` : '模型已常驻内存'} accent="positive" />
-            <MetricTile label="温度 exp(t)" value={result.logit_scale} sub="logits = exp(t)·cos" accent="cobalt" />
-            <MetricTile label="权重来源" value={result.weights_source} sub={result.model} />
-          </div>
-          <div className="overflow-x-auto border border-[#161615]/30 bg-white">
-            <table className="w-full border-collapse text-left text-[11px]">
-              <thead><tr className="bg-[#ECE8DD] font-mono-tech"><th className="px-2 py-1">类别词</th><th className="px-2 py-1">实际送入 CLIP 的英文提示词</th><th className="px-2 py-1 text-right">概率</th></tr></thead>
-              <tbody>{result.scores.map(row => <tr key={row.label} className="border-t border-[#161615]/10">
-                <td className="px-2 py-1 font-semibold">{row.label}</td>
-                <td className={`px-2 py-1 font-mono-tech ${row.mapped ? 'text-[#52514E]' : 'text-[#B42318]'}`}>{row.prompt_used}{!row.mapped && '（未命中中文映射，效果有限，建议改用英文）'}</td>
-                <td className="px-2 py-1 text-right font-mono-tech">{row.prob_pct}%</td>
-              </tr>)}</tbody>
-            </table>
-          </div>
-        </>}
-        <p className="text-xs leading-relaxed text-[#52514E]">CLIP 把图像和文本编码到同一个 512 维空间，类别就是一句话：分类时计算图像与每个提示词的余弦相似度，乘以学习到的温度 exp(t) ≈ 100 后做 Softmax。ViT-B/32 只在英文图文对上训练，所以中文类别先经内置词表映射为英文提示词；概率只在给定的候选词之间归一化，候选词里没有正确答案时，最高概率也可能毫无意义。</p>
-      </div>
-    </div>
-  </BlueprintCard>
 }
 
 function MnistBoard({ data, backend }: { data: Ch3Data } & BackendProps) {
@@ -243,67 +128,240 @@ function MnistBoard({ data, backend }: { data: Ch3Data } & BackendProps) {
   </BlueprintCard>
 }
 
-type Preset = { id: string; title: string; image: string; cam: string; top5: Top[]; note: string }
+type ClipScore = { label: string; prompt_used: string; mapped: boolean; prob_pct: number; cosine: number }
+type ClipResult = { scores: ClipScore[]; time_ms: number }
+type ComparisonSample = Ch3Data['exp_3def']['clip_comparison'][number]
 
-function CifarCam({ data, backend }: { data: Ch3Data } & BackendProps) {
-  const presets: Preset[] = [
-    ...data.exp_3def.gradcam_cases.map((row, index) => ({
-      id: `cifar-${index}`, title: `CIFAR-100 测试样本 · ${row.true_label}`, image: row.orig_image, cam: row.cam_image, top5: row.top5,
-      note: row.kind === 'correct' ? `预测正确：${row.pred_label}` : `误分类：真值 ${row.true_label} → 预测 ${row.pred_label}`,
-    })),
-    ...data.exp_3def.clip_comparison.map(row => ({ id: row.id, title: row.title, image: row.image, cam: row.cam_image, top5: row.resnet18_top5, note: '课外图像：超出 CIFAR-100 类别时概率分散' })),
-  ]
-  const [active, setActive] = useState(presets[0].id)
-  const [upload, setUpload] = useState<string | null>(null)
-  const [result, setResult] = useState<ClassifyResult | null>(null)
+const SAMPLE_NAMES: Record<string, string> = {
+  eiffel_tower: '埃菲尔铁塔',
+  portrait: '人物肖像',
+  bovw_sample1: '城市实景',
+}
+const LABEL_GROUPS = [
+  { title: '地标 / 人像通用', labels: ['埃菲尔铁塔', 'a portrait photo of a woman wearing a hat', '城市天际线', '桥', 'forest'] },
+  { title: '安全合规', labels: ['戴安全帽', '未戴安全帽', '反光背心', '施工现场'] },
+  { title: '垃圾分类 / 校园', labels: ['塑料瓶', '果皮厨余', '废纸箱', '废旧电池', '校园建筑', '教室上课'] },
+]
+const recordedLabels = (sample: ComparisonSample) => sample.clip_results.map(row => row.prompt).join('，')
+const splitLabels = (text: string) => [...new Set(text.split(/[,，、;；\n]+/).map(value => value.trim().replace(/\s+/g, ' ')).filter(Boolean))]
+const statusLabel = (live: boolean, recorded: boolean) => live ? '本次推理' : recorded ? '课程实测' : '等待推理'
+
+async function encodePhoto(file: File) {
+  const url = URL.createObjectURL(file)
+  try {
+    const image = await loadImage(url)
+    const scale = Math.min(1, 1920 / Math.max(image.naturalWidth, image.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    const context = canvas.getContext('2d', { alpha: false })!
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/jpeg', 0.92)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+function CifarInput({ source, actual }: { source: string; actual?: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    if (actual) return
+    const context = canvas.current?.getContext('2d')
+    if (!context) return
+    let current = true
+    context.clearRect(0, 0, 32, 32)
+    context.imageSmoothingQuality = 'high'
+    void loadImage(source).then(image => {
+      if (current) context.drawImage(image, 0, 0, 32, 32)
+    }).catch(() => { /* Leave the preview blank if the image cannot be decoded. */ })
+    return () => { current = false }
+  }, [actual, source])
+
+  return actual
+    ? <img src={actual} alt="ResNet18 实际 32×32 输入" className="size-full object-contain [image-rendering:pixelated]" />
+    : <canvas ref={canvas} width={32} height={32} role="img" aria-label="浏览器生成的 32×32 缩放预览"
+        className="size-full object-contain [image-rendering:pixelated]" />
+}
+
+function ClosedOpenComparison({ data, backend }: { data: Ch3Data } & BackendProps) {
+  const samples = data.exp_3def.clip_comparison.filter(row => Object.hasOwn(SAMPLE_NAMES, row.id))
+  const [sample, setSample] = useState(samples[0])
+  const [upload, setUpload] = useState<{ image: string; name: string } | null>(null)
+  const [text, setText] = useState(() => recordedLabels(samples[0]))
+  const [resnet, setResnet] = useState<ClassifyResult | null>(null)
+  const [clip, setClip] = useState<ClipResult | null>(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
-  const ready = backend.status === 'online' && backend.capabilities?.ch3_classify !== false
-  const preset = presets.find(row => row.id === active) ?? presets[0]
+  const resnetReady = backend.status === 'online' && backend.capabilities?.ch3_classify !== false
+  const clipReady = backend.status === 'online' && !!backend.capabilities?.ch3_clip
+  const recorded = upload ? null : sample
+  const source = upload?.image ?? expImgUrl('ch3', sample.image)
+  const cam = resnet?.gradcam_image ?? (recorded && expImgUrl('ch3', recorded.cam_image))
+  const top5 = resnet?.top5 ?? recorded?.resnet18_top5 ?? []
+  const scores = clip?.scores.map(row => ({ label: row.label, probability: row.prob_pct, cosine: row.cosine, prompt: row.prompt_used, mapped: row.mapped }))
+    ?? recorded?.clip_results.map(row => ({ label: row.prompt, probability: row.prob, cosine: null, prompt: row.prompt, mapped: true }))
+    ?? []
 
-  async function classify(image: string) {
-    setBusy('ResNet18 前向 + Grad-CAM 反向传播…')
+  function selectSample(next: ComparisonSample) {
+    setSample(next)
+    setUpload(null)
+    setText(recordedLabels(next))
+    setResnet(null)
+    setClip(null)
     setError('')
-    try { setResult(await postJson<ClassifyResult>('/api/ch3/classify', { image })) }
-    catch (err) { setError(errorText(err)) }
-    finally { setBusy('') }
   }
-  const before = upload ?? expImgUrl('ch3', preset.image)
-  const after = result?.gradcam_image ?? (upload ? null : expImgUrl('ch3', preset.cam))
-  const top5 = result?.top5 ?? (upload ? [] : preset.top5)
 
-  return <BlueprintCard figNo="LIVE 03-B" tag="上机 3 · CIFAR-100" title={`ResNet18 Top-5 分类 + Grad-CAM（Top-1 ${data.exp_3def.resnet18.best_top1_pct}%）`} headerRight={<EngineBadge online={ready} offlineText="离线：预置实测结果" />}>
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      <div className="space-y-3 lg:col-span-4">
-        <div className="font-mono-tech text-[11px] font-bold">预置真实样图（离线可切换）</div>
-        <div className="grid grid-cols-4 gap-1.5">
-          {presets.map(row => <button key={row.id} type="button" aria-pressed={!upload && active === row.id} title={row.title} onClick={() => { setActive(row.id); setUpload(null); setResult(null) }}
-            className="aspect-square border-2 border-transparent aria-pressed:border-[#FF4D00]"><img src={expImgUrl('ch3', row.image)} alt={row.title} className="size-full object-cover" /></button>)}
-        </div>
-        <label className="block text-xs">上传自定义图片（需后端）
-          <input type="file" accept={acceptImages} disabled={!ready} className="mt-1 block w-full text-xs disabled:opacity-40" onChange={async event => {
-            const file = event.currentTarget.files?.[0]
-            event.currentTarget.value = ''
-            if (!file) return
-            try { const image = await readImageFile(file); setUpload(image); setResult(null); await classify(image) } catch (err) { setError(errorText(err)) }
-          }} /></label>
-        <button type="button" className={`${chipButton} w-full py-2`} disabled={!ready || !!busy || !!upload} onClick={async () => classify(await urlToDataUrl(expImgUrl('ch3', preset.image)))}>对当前样图实时重算</button>
-        <StatusLine busy={busy} error={error} />
-        {result && <MetricTile label="后端耗时" value={`${result.time_ms} ms`} sub="前向 + Grad-CAM" accent="positive" />}
-      </div>
-      <div className="space-y-3 lg:col-span-8">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {after ? <SplitComparator beforeLabel="输入" afterLabel="Grad-CAM（layer4）" heightClass="h-64"
-            beforeContent={<img src={before} alt="输入图像" className="size-full object-contain" />}
-            afterContent={<img src={after} alt="Grad-CAM 热力图" className="size-full object-contain" />} />
-            : <div className="bp-stage flex h-64 items-center justify-center text-xs text-[#52514E]">{busy || '等待推理结果…'}</div>}
-          <div className="border border-[#161615] bg-[#F6F4EE] p-3">
-            <div className="mb-2 font-mono-tech text-xs font-bold">Top-5 概率{result ? '（本次实时）' : upload ? '' : '（实测）'}</div>
-            {top5.length ? <HorizontalBarList unit="%" maxVal={100} items={top5.map((row, index) => ({ label: row.label, value: row.prob, highlight: index === 0 }))} />
-              : <p className="text-xs text-[#52514E]">上传后显示</p>}
+  function changeLabels(value: string) {
+    setText(value)
+    setClip(null)
+    setError('')
+  }
+
+  async function run(clipOnly: boolean) {
+    const labels = splitLabels(text)
+    if (labels.length < 2 || labels.length > 20 || labels.some(label => Array.from(label).length > 120)) {
+      setError('请输入 2–20 个不同的类别词，每项最多 120 字符。')
+      return
+    }
+    setBusy(backend.capabilities?.ch3_clip_cached
+      ? (clipOnly ? 'CLIP 正在重新计算图文匹配…' : '两个模型正在处理同一张图像…')
+      : 'CLIP 首次加载权重，可能需要数十秒…')
+    setError('')
+    try {
+      const image = upload?.image ?? await urlToDataUrl(source)
+      const jobs = [
+        ...(clipOnly ? [] : [postJson<ClassifyResult>('/api/ch3/classify', { image }).then(setResnet)
+          .catch(err => { throw new Error(`ResNet18 · ${errorText(err)}`) })]),
+        postJson<ClipResult>('/api/ch3/clip_zero_shot', { image, labels }).then(setClip)
+          .catch(err => { throw new Error(`CLIP · ${errorText(err)}`) }),
+      ]
+      const outcomes = await Promise.allSettled(jobs)
+      setError(outcomes.flatMap(outcome => outcome.status === 'rejected' ? [errorText(outcome.reason)] : []).join(' / '))
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy('')
+    }
+  }
+
+  return <BlueprintCard figNo="LIVE 03-B" tag="图像分类 · 同图对照" title="闭集 ResNet18 vs 开放词汇 CLIP"
+    headerRight={<EngineBadge online={resnetReady && clipReady} offlineText="课程实测可离线浏览" />}>
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section aria-label="对照图像" className="grid gap-3 border border-[#161615] bg-white p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <figure className="min-w-0">
+            <img src={source} alt={upload ? '上传的对照图像' : SAMPLE_NAMES[sample.id]} className="bp-stage h-44 w-full object-contain" />
+            <figcaption className="mt-1.5 break-all text-xs text-[#52514E]">{upload?.name ?? SAMPLE_NAMES[sample.id]}</figcaption>
+          </figure>
+          <div className="space-y-3">
+            <h3 className="font-mono-tech text-xs font-bold">对照样图</h3>
+            <div className="grid grid-cols-3 gap-1.5">
+              {samples.map(row => <button key={row.id} type="button" disabled={!!busy} aria-pressed={!upload && sample.id === row.id}
+                onClick={() => selectSample(row)} className="overflow-hidden border border-[#161615]/35 text-[11px] aria-pressed:border-[#FF4D00] aria-pressed:bg-[#F6F4EE]">
+                <img src={expImgUrl('ch3', row.image)} alt="" className="aspect-square w-full object-cover" />
+                <span className="block px-1 py-1 leading-tight">{SAMPLE_NAMES[row.id]}</span>
+              </button>)}
+            </div>
+            <label className="block text-xs font-semibold">上传自定义照片
+              <input type="file" accept={acceptImages} disabled={!!busy || !(resnetReady && clipReady)}
+                className="mt-1 block w-full text-xs disabled:opacity-50" onChange={async event => {
+                  const file = event.currentTarget.files?.[0]
+                  event.currentTarget.value = ''
+                  if (!file) return
+                  setBusy('正在读取照片…')
+                  setError('')
+                  try {
+                    const image = await encodePhoto(file)
+                    setUpload({ image, name: file.name })
+                    setResnet(null)
+                    setClip(null)
+                  } catch (err) { setError(errorText(err)) }
+                  finally { setBusy('') }
+                }} />
+            </label>
           </div>
-        </div>
-        {!upload && !result && <p className="text-xs text-[#52514E]"><strong className="text-[#161615]">{preset.title}</strong> · {preset.note}</p>}
+        </section>
+        <section aria-label="CLIP 候选标签" className="space-y-3 border border-[#161615] bg-white p-3">
+          <label htmlFor="ch3-clip-labels" className="block font-mono-tech text-xs font-bold">CLIP 候选标签</label>
+          <div className="flex flex-wrap gap-1.5">
+            {LABEL_GROUPS.map(group => <button key={group.title} type="button" className={chipButton} disabled={!!busy || !clipReady}
+              aria-pressed={text === group.labels.join('，')} onClick={() => changeLabels(group.labels.join('，'))}>{group.title}</button>)}
+          </div>
+          <textarea id="ch3-clip-labels" className={`${field} h-20 resize-y`} value={text} disabled={!!busy || !clipReady}
+            onChange={event => changeLabels(event.target.value)} aria-describedby="ch3-label-help" />
+          <p id="ch3-label-help" className="text-xs text-[#52514E]">{clipReady
+            ? '输入 2–20 个中英文类别词，用逗号、顿号或换行分隔。'
+            : '右栏显示课程实测候选词。连接后端后可编辑并重新计算。'}</p>
+        </section>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={!!busy || !(resnetReady && clipReady)} onClick={() => void run(false)}
+          className="inline-flex items-center gap-1.5 border border-[#161615] bg-[#FF4D00] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">
+          <Play className="size-3.5" /> 同时运行两个模型
+        </button>
+        <button type="button" className={labButton} disabled={!!busy || !clipReady} onClick={() => void run(true)}>仅重算 CLIP</button>
+      </div>
+      <StatusLine busy={busy} error={error} />
+
+      <div className="grid items-stretch gap-4 md:grid-cols-2">
+        <section aria-label="闭集 ResNet18 结果" className="flex min-w-0 flex-col gap-3 border border-t-4 border-[#161615] border-t-[#1D4ED8] bg-white p-3">
+          <header>
+            <h3 className="text-sm font-bold">闭集分类 · CIFAR-100 ResNet18 + Grad-CAM</h3>
+            <p className="mt-1 font-mono-tech text-[11px] text-[#52514E]">{statusLabel(!!resnet, !!recorded)}{resnet && ` · ${resnet.time_ms} ms`}</p>
+          </header>
+          <div className="grid grid-cols-2 gap-2">
+            <figure className="min-w-0">
+              <div className="bp-stage h-32"><CifarInput source={source} actual={resnet?.input_32x32} /></div>
+              <figcaption className="mt-1 text-[11px] text-[#52514E]">{resnet ? '32×32 模型输入' : '32×32 缩放预览'}</figcaption>
+            </figure>
+            <figure className="min-w-0">
+              <div className="bp-stage flex h-32 items-center justify-center text-xs text-[#52514E]">
+                {cam ? <img src={cam} alt="Grad-CAM 热力图" className="size-full object-contain" /> : '运行后显示'}
+              </div>
+              <figcaption className="mt-1 text-[11px] text-[#52514E]">Grad-CAM · layer4</figcaption>
+            </figure>
+          </div>
+          <div className="space-y-2">
+            <h4 className="font-mono-tech text-xs font-bold">Top-5 概率</h4>
+            {top5.length ? <HorizontalBarList maxVal={100} items={top5.map((row, index) => ({ label: row.label, value: row.prob, highlight: index === 0 }))} />
+              : <p className="text-xs text-[#52514E]">运行后显示闭集分类结果。</p>}
+          </div>
+          <p className="mt-auto border-t border-[#161615]/20 pt-2 text-xs leading-relaxed text-[#52514E]">固定 100 类闭集，输入为 32×32。域外类别或高清实拍中的细节丢失都可能导致语义偏移。</p>
+        </section>
+        <section aria-label="开放词汇 CLIP 结果" className="flex min-w-0 flex-col gap-3 border border-t-4 border-[#161615] border-t-[#FF4D00] bg-white p-3">
+          <header>
+            <h3 className="text-sm font-bold">开放词汇零样本 · CLIP ViT-B/32</h3>
+            <p className="mt-1 font-mono-tech text-[11px] text-[#52514E]">{statusLabel(!!clip, !!recorded)}{clip && ` · ${clip.time_ms} ms`}</p>
+          </header>
+          {scores.length ? <div className="max-h-[28rem] overflow-auto border border-[#161615]/25">
+            <table className="w-full table-fixed border-collapse text-left text-xs">
+              <thead className="sticky top-0 bg-[#ECE8DD] font-mono-tech">
+                <tr><th scope="col" className="p-2">候选词</th>
+                  {clip && <th scope="col" className="w-20 p-2 text-right">余弦相似度</th>}
+                  <th scope="col" className="w-24 p-2 text-right">Softmax</th>
+                </tr>
+              </thead>
+              <tbody>{scores.map((row, index) => <tr key={row.label} className={`border-t border-[#161615]/15 ${index === 0 ? 'bg-[#FF4D00]/8 font-bold' : ''}`}>
+                <th scope="row" className="break-words p-2 text-left" title={row.prompt}>
+                  {row.label}
+                  {!row.mapped && <span className="block text-[10px] font-normal text-[#52514E]">直接编码原文</span>}
+                </th>
+                {row.cosine !== null && <td className="p-2 text-right font-mono-tech tabular-nums">{row.cosine.toFixed(4)}</td>}
+                <td className="p-2 text-right font-mono-tech tabular-nums">
+                  {row.probability}%
+                  <div className="mt-1 h-1 bg-[#ECE8DD]" aria-hidden="true">
+                    <div className={`h-full ${index === 0 ? 'bg-[#FF4D00]' : 'bg-[#1D4ED8]'}`} style={{ width: `${row.probability}%` }} />
+                  </div>
+                </td>
+              </tr>)}</tbody>
+            </table>
+          </div> : <p className="text-xs text-[#52514E]">运行后显示候选标签的相似度与概率。</p>}
+          {!clip && recorded && <p className="text-xs text-[#52514E]">课程记录包含候选词与概率。实时推理会同时显示余弦相似度。</p>}
+          <p className="mt-auto border-t border-[#161615]/20 pt-2 text-xs leading-relaxed text-[#52514E]">直接添加新类别词即可匹配，无需重新训练。Softmax 概率随候选词改变，未映射的中文词可尝试用英文复算。</p>
+        </section>
       </div>
     </div>
   </BlueprintCard>

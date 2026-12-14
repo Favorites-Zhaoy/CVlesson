@@ -6,6 +6,7 @@ import { HorizontalBarList, LineChartSVG, MetricTile } from '../experiments/Visu
 import { expImgUrl } from '../../lib/api'
 import { Ch2LiveLab } from '../live/Ch2LiveLab'
 import type { BackendProps } from '../live/LiveStatusBanner'
+import { AnalysisNote } from './ChapterKit'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Ch2Metrics {
@@ -19,15 +20,6 @@ export interface Ch2Metrics {
 
 type SectionTab = 'basic' | 'lab' | 'upgrade' | 'live'
 
-function AnalysisNote({ title = '实验结果分析', children }: { title?: string; children: React.ReactNode }) {
-  return (
-    <div className="bg-[#F6F4EE] border-l-4 border-l-[#1D4ED8] border-y border-r border-[#161615]/40 px-4 py-3 text-xs text-[#161615] leading-relaxed">
-      <span className="font-mono-tech text-[11px] font-bold text-[#1D4ED8] mr-2">[{title}]</span>
-      <span className="text-[#52514E]">{children}</span>
-    </div>
-  )
-}
-
 function PrincipleNote({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="bg-[#ECE8DD]/65 border border-[#161615]/30 px-4 py-2.5 text-xs text-[#52514E] leading-relaxed">
@@ -38,7 +30,7 @@ function PrincipleNote({ title, children }: { title: string; children: React.Rea
 }
 
 export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Metrics } & BackendProps) {
-  const [tab, setTab] = useState<SectionTab>('lab')
+  const [tab, setTab] = useState<SectionTab>('basic')
   const [gammaIdx, setGammaIdx] = useState(2)
   const [fusionIdx, setFusionIdx] = useState(2)
   const [noiseType, setNoiseType] = useState<'gaussian_noise' | 'salt_pepper_noise'>('salt_pepper_noise')
@@ -90,7 +82,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
           { id: 'basic' as SectionTab, label: '01 / 基础原理（PPT 2.1 & 2.3）', desc: '数字图像表示与三类经典手工特征' },
           { id: 'lab' as SectionTab, label: '02 / 上机实验（上机 1 + 上机 2 全套）', desc: '读写/变换/融合、滤波梯度、SIFT 拼接' },
           { id: 'upgrade' as SectionTab, label: '03 / 改进与对比（融合改进 + XFeat）', desc: '多频段金字塔无缝拼接 & CVPR 2024 新特征对比' },
-          { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '离线滤波引擎 + SIFT/ORB 匹配' },
+          { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '滤波边缘 + 文档扫描矫正 + 全景无缝拼接' },
         ].map((item) => (
           <button
             key={item.id}
@@ -130,7 +122,8 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
                     ]}
                   />
                   <AnalysisNote>
-                    RGB 三通道同时混杂了颜色与光照亮度（肤色在 R 通道最亮、B 通道偏暗），易受光照变化干扰；而 HSV 将色相（H）与明度（V）解耦，更适合颜色分割。此外，OpenCV 读取图像默认为 BGR 顺序，用 Matplotlib 显示前须执行 BGR→RGB 转换，否则红蓝通道互换导致肤色偏蓝（对应上机 1 思考题 2）。
+                    <li>RGB 三通道同时混杂了颜色与光照亮度（肤色在 R 通道最亮、B 通道偏暗），易受光照变化干扰；而 HSV 将色相（H）与明度（V）解耦，更适合颜色分割。</li>
+                    <li>此外，OpenCV 读取图像默认为 BGR 顺序，用 Matplotlib 显示前须执行 BGR→RGB 转换，否则红蓝通道互换导致肤色偏蓝（对应上机 1 思考题 2）。</li>
                   </AnalysisNote>
                 </div>
 
@@ -241,7 +234,9 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
               </div>
 
               <AnalysisNote>
-                三类手工特征针对的视觉线索各不相同：<strong>LBP</strong> 保留了帽檐羽毛与皮肤的局部纹理，对单调光照变化不敏感；<strong>HOG</strong> 突出人物外轮廓与边缘走向，适合行人等目标检测；<strong>SIFT</strong> 自动定位在眼角、帽饰等 {data.exp_2b.sift.num_keypoints} 处稳定角点上（圆半径表尺度、射线表主方向），最适合跨视角图像匹配与拼接。
+                <li>三类手工特征针对的视觉线索各不相同：<strong>LBP</strong> 保留了帽檐羽毛与皮肤的局部纹理，对单调光照变化不敏感。</li>
+                <li><strong>HOG</strong> 突出人物外轮廓与边缘走向，适合行人等目标检测。</li>
+                <li><strong>SIFT</strong> 自动定位在眼角、帽饰等 {data.exp_2b.sift.num_keypoints} 处稳定角点上（圆半径表尺度、射线表主方向），最适合跨视角图像匹配与拼接。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -315,8 +310,8 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
               </div>
 
               <AnalysisNote>
-                ① <strong>有损与无损编码</strong>：JPEG Q=5 时文件仅 {data.exp_2c.jpeg_stats[0].size_kb} KB，但出现明显 8×8 块状伪影与色彩断层（PSNR 24.18 dB）；Q=65 时体积增至 {data.exp_2c.jpeg_stats[3].size_kb} KB 而 PSNR 已达 33.81 dB，是压缩率与画质的较佳折中；PNG 属无损压缩，级别 0→9 仅降低存储体积（{data.exp_2c.png_stats[0].size_kb} → {data.exp_2c.png_stats[3].size_kb} KB）且不损失任何像素精度。
-                ② <strong>插值算法</strong>：最近邻插值（Nearest，24.76 dB）边缘锯齿明显；双线性（Linear，26.90 dB）平滑但偏模糊；双立方（Cubic，27.91 dB）与 Lanczos4（28.00 dB）借助 4×4 / 8×8 邻域重构，米粒边缘最清晰。
+                <li><strong>有损与无损编码</strong>：JPEG Q=5 时文件仅 {data.exp_2c.jpeg_stats[0].size_kb} KB，但出现明显 8×8 块状伪影与色彩断层（PSNR 24.18 dB）；Q=65 时体积增至 {data.exp_2c.jpeg_stats[3].size_kb} KB 而 PSNR 已达 33.81 dB，是压缩率与画质的较佳折中；PNG 属无损压缩，级别 0→9 仅降低存储体积（{data.exp_2c.png_stats[0].size_kb} → {data.exp_2c.png_stats[3].size_kb} KB）且不损失任何像素精度。</li>
+                <li><strong>插值算法</strong>：最近邻插值（Nearest，24.76 dB）边缘锯齿明显；双线性（Linear，26.90 dB）平滑但偏模糊；双立方（Cubic，27.91 dB）与 Lanczos4（28.00 dB）借助 4×4 / 8×8 邻域重构，米粒边缘最清晰。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -457,8 +452,8 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
               </div>
 
               <AnalysisNote>
-                ① <strong>灰度与伽马变换</strong>：低对比度 <code>pout.tif</code> 原始灰度集中在中间带（均值 110.8）；线性拉伸（k=1.4）拉开了明暗层次；伽马变换在 <strong>γ&lt;1（如 0.4）</strong> 时重点拉伸低灰度区，均值升至 181.8、直方图明显右移、暗部衣纹清晰浮现；<strong>γ&gt;1（如 2.2）</strong> 则压缩暗部、均值降至 43.2，适用于抑制过曝画面。
-                ② <strong>融合与几何变换</strong>：不同分辨率图像直接相加会触发维度不匹配错误，统一缩放到最小公共尺寸（251×254）后随 α 线性平滑过渡；3 点仿射变换保持直线平行性，移出原画布视野的区域默认补零呈黑色。
+                <li><strong>灰度与伽马变换</strong>：低对比度 <code>pout.tif</code> 原始灰度集中在中间带（均值 110.8）；线性拉伸（k=1.4）拉开了明暗层次；伽马变换在 <strong>γ&lt;1（如 0.4）</strong> 时重点拉伸低灰度区，均值升至 181.8、直方图明显右移、暗部衣纹清晰浮现；<strong>γ&gt;1（如 2.2）</strong> 则压缩暗部、均值降至 43.2，适用于抑制过曝画面。</li>
+                <li><strong>融合与几何变换</strong>：不同分辨率图像直接相加会触发维度不匹配错误，统一缩放到最小公共尺寸（251×254）后随 α 线性平滑过渡；3 点仿射变换保持直线平行性，移出原画布视野的区域默认补零呈黑色。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -550,7 +545,8 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
                 </div>
 
                 <AnalysisNote title="去噪实验分析">
-                  滤波算法须与噪声分布特性匹配：对于连续随机扰动的<strong>高斯噪声</strong>（22.12 dB），高斯滤波 5×5 按中心加权平滑，取得最高 <strong>29.06 dB / SSIM 0.7718</strong>；而对于孤立 0/255 脉冲型的<strong>椒盐噪声</strong>（18.44 dB），线性均值/高斯滤波会把噪点向四周扩散（仅 26–27 dB），非线性<strong>中值滤波 3×3</strong> 直接滤除极端脉冲，PSNR 跃升至 <strong>33.44 dB / SSIM 0.9261</strong>（窗口扩大到 5×5 反而过度模糊纹理，回落至 30.50 dB）。
+                  <li>对于连续随机扰动的<strong>高斯噪声</strong>（22.12 dB），高斯滤波 5×5 按中心加权平滑，取得最高 <strong>29.06 dB / SSIM 0.7718</strong>。</li>
+                  <li>对于孤立 0/255 脉冲型的<strong>椒盐噪声</strong>（18.44 dB），线性均值/高斯滤波会把噪点向四周扩散（仅 26–27 dB），非线性<strong>中值滤波 3×3</strong> 直接滤除极端脉冲，PSNR 跃升至 <strong>33.44 dB / SSIM 0.9261</strong>（窗口扩大到 5×5 反而过度模糊纹理，回落至 30.50 dB）。</li>
                 </AnalysisNote>
               </div>
 
@@ -684,7 +680,9 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
                 </div>
                 <div className="lg:col-span-5 flex flex-col justify-center">
                   <AnalysisNote>
-                    随着 DoG 尺度 σ 增大，细碎纹理被平滑、建筑主干结构突出，从而实现跨尺度关键点检测。在 <code>in1/in2</code> 拼接中，经 Lowe Ratio Test 初筛后的 85 对匹配仍夹杂 <strong>36.5%（31 对）</strong> 红色几何误匹配；RANSAC 通过迭代寻找最大内点一致集，准确筛选出 <strong>54 对</strong>绿色内点并求得单应性矩阵，避免了误匹配造成的透视扭曲。但在重叠区直接求平均会在接缝边界留下轻微亮度阶跃，这将在“拓展与提升”中通过多频段金字塔融合进一步改进。
+                    <li>随着 DoG 尺度 σ 增大，细碎纹理被平滑、建筑主干结构突出，从而实现跨尺度关键点检测。</li>
+                    <li>在 <code>in1/in2</code> 拼接中，经 Lowe Ratio Test 初筛后的 85 对匹配仍夹杂 <strong>36.5%（31 对）</strong> 红色几何误匹配；RANSAC 通过迭代寻找最大内点一致集，准确筛选出 <strong>54 对</strong>绿色内点并求得单应性矩阵，避免了误匹配造成的透视扭曲。</li>
+                    <li>在重叠区直接求平均会在接缝边界留下轻微亮度阶跃，这将在“拓展与提升”中通过多频段金字塔融合进一步改进。</li>
                   </AnalysisNote>
                 </div>
               </div>
@@ -750,11 +748,14 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
                     />
                   </div>
                   <AnalysisNote>
-                    多频段拉普拉斯金字塔融合使当前场景的接缝梯度突变降低{' '}
-                    <strong>
-                      {(((blendData.seam_gradient.average - blendData.seam_gradient.multiband) / blendData.seam_gradient.average) * 100).toFixed(1)}%
-                    </strong>
-                    。相较于距离羽化（容易在微小错位处产生重影），多频段融合对低频亮度采用宽过渡带、对高频边缘采用窄过渡带，兼顾亮度无缝与细节锐利。
+                    <li>
+                      多频段拉普拉斯金字塔融合使当前场景的接缝梯度突变降低{' '}
+                      <strong>
+                        {(((blendData.seam_gradient.average - blendData.seam_gradient.multiband) / blendData.seam_gradient.average) * 100).toFixed(1)}%
+                      </strong>
+                      。
+                    </li>
+                    <li>相较于距离羽化（容易在微小错位处产生重影），多频段融合对低频亮度采用宽过渡带、对高频边缘采用窄过渡带，兼顾亮度无缝与细节锐利。</li>
                   </AnalysisNote>
                 </div>
               </div>
@@ -824,7 +825,8 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
               </div>
 
               <AnalysisNote>
-                在大视角透视畸变和暗光非线性光照剧变场景下，SIFT 依赖手工梯度幅值导致有效匹配点大幅衰减（暗光仅 171 内点），而轻量深度学习特征 <strong>XFeat</strong> 通过端到端学习上下文与抗光照表征，内点数达到 SIFT 的 <strong>1.6× 至 4.8×</strong>（暗光 823 内点），同时单对耗时更低（5.5–11.7 ms）。另一方面，在光照良好的已知单应性对上，SIFT 凭借 DoG 尺度空间亚像素插值获得了更低的重投影误差（0.24–0.54 px vs XFeat 1.50–1.56 px），说明传统几何方法在亚像素定位精度上仍有价值，而深度特征在复杂视角与极端光照下鲁棒性优势显著。
+                <li>在大视角透视畸变和暗光非线性光照剧变场景下，SIFT 依赖手工梯度幅值导致有效匹配点大幅衰减（暗光仅 171 内点），而轻量深度学习特征 <strong>XFeat</strong> 通过端到端学习上下文与抗光照表征，内点数达到 SIFT 的 <strong>1.6× 至 4.8×</strong>（暗光 823 内点），同时单对耗时更低（5.5–11.7 ms）。</li>
+                <li>在光照良好的已知单应性对上，SIFT 凭借 DoG 尺度空间亚像素插值获得了更低的重投影误差（0.24–0.54 px vs XFeat 1.50–1.56 px），说明传统几何方法在亚像素定位精度上仍有价值，而深度特征在复杂视角与极端光照下鲁棒性优势显著。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>

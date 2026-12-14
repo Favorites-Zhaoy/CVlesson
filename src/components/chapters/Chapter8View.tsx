@@ -33,7 +33,7 @@ function JointWaveforms({ replay }: { replay: JointReplay }) {
 }
 
 export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & BackendProps) {
-  const [tab, setTab] = useState<ChapterTab>('lab')
+  const [tab, setTab] = useState<ChapterTab>('basic')
   const v = data.visuals
   const { joints, openpose, yolov8_pose: yolo, alphapose } = data
   const reduction = 1 - joints.filtered_accel_rms_px_frame2 / joints.raw_accel_rms_px_frame2
@@ -94,7 +94,12 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
             {yolo && <MetricTile label="YOLOv8n-Pose" value={`${yolo.latency_ms.p50} ms`} sub={`CPU p50 · 平均 ${yolo.mean_people} 人 / 帧`} accent="positive" />}
             <MetricTile label="同帧检出人数" value={`${v.pose_3paradigms.people.alphapose} / ${v.pose_3paradigms.people.openpose} / ${v.pose_3paradigms.people.yolov8_pose}`} sub="Alpha / OpenPose / YOLOv8" />
           </div>
-          <AnalysisNote>同一帧上 AlphaPose 只给出 5 人，这是课程封装限定的人体框数量，被选中者的骨架完整、肢体比例准确；OpenPose 检出 {v.pose_3paradigms.people.openpose} 人，连远处背景中只有几十像素高的行人也被组装出局部骨架，但存在关节缺失和少量错连；YOLOv8n-Pose 检出 {v.pose_3paradigms.people.yolov8_pose} 人，介于两者之间，远处小人体容易漏检。自顶向下的精度上限取决于检测器，自底向上的召回更高但组装更易出错，单阶段方法在速度和精度间折中。</AnalysisNote>
+          <AnalysisNote>
+            <li>同一帧上 AlphaPose 只给出 5 人，这是课程封装限定的人体框数量，被选中者的骨架完整、肢体比例准确。</li>
+            <li>OpenPose 检出 {v.pose_3paradigms.people.openpose} 人，连远处背景中只有几十像素高的行人也被组装出局部骨架，但存在关节缺失和少量错连。</li>
+            <li>YOLOv8n-Pose 检出 {v.pose_3paradigms.people.yolov8_pose} 人，介于两者之间，远处小人体容易漏检。</li>
+            <li>自顶向下的精度上限取决于检测器，自底向上的召回更高但组装更易出错，单阶段方法在速度和精度间折中。</li>
+          </AnalysisNote>
         </div>
       </BlueprintCard>
 
@@ -115,7 +120,11 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
               </div>
             })}
           </div>
-          <AnalysisNote>射箭片段 Top-1 为 archery，概率 {(100 * (data.i3d.cases[0]?.top5[0].probability ?? 0)).toFixed(2)}%：拉弓、瞄准的姿态与靶场背景在 5 帧条带中都清晰可见，外观与运动线索一致。篮球片段 Top-1 为 {data.i3d.cases[1]?.top5[0].label}（{(100 * (data.i3d.cases[1]?.top5[0].probability ?? 0)).toFixed(2)}%），其余 4 个候选为 {data.i3d.cases[1]?.top5.slice(1).map(row => row.label).join('、')}，都是持球类动作，说明模型抓住了球场场景与持球姿态，而“投篮 / 运球 / 传球”这类细粒度区分依赖起跳、出手等短时运动。I3D 的 64 帧时间窗约 2.1 s，足以覆盖一次完整动作。</AnalysisNote>
+          <AnalysisNote>
+            <li>射箭片段 Top-1 为 archery，概率 {(100 * (data.i3d.cases[0]?.top5[0].probability ?? 0)).toFixed(2)}%：拉弓、瞄准的姿态与靶场背景在 5 帧条带中都清晰可见，外观与运动线索一致。</li>
+            <li>篮球片段 Top-1 为 {data.i3d.cases[1]?.top5[0].label}（{(100 * (data.i3d.cases[1]?.top5[0].probability ?? 0)).toFixed(2)}%），其余 4 个候选为 {data.i3d.cases[1]?.top5.slice(1).map(row => row.label).join('、')}，都是持球类动作，说明模型抓住了球场场景与持球姿态，而“投篮 / 运球 / 传球”这类细粒度区分依赖起跳、出手等短时运动。</li>
+            <li>I3D 的 64 帧时间窗约 2.1 s，足以覆盖一次完整动作。</li>
+          </AnalysisNote>
         </div>
       </BlueprintCard>
     </div>}
@@ -130,7 +139,11 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
             <MetricTile label="卡尔曼滤波后" value={`${joints.filtered_accel_rms_px_frame2.toFixed(2)} px/帧²`} sub={`抖动降低 ${(100 * reduction).toFixed(1)}%`} accent="positive" />
             <MetricTile label="参与统计的三元组" value={joints.matched_joint_triplets.toLocaleString()} sub="连续 3 帧均有原始观测" accent="cobalt" />
           </div>
-          <AnalysisNote>波形中橙色虚线的原始观测呈锯齿状跳动，蓝色卡尔曼曲线沿运动趋势平滑穿过；左踝、左腕等末端关节离躯干最远、遮挡最多，原始抖动最明显，滤波效果也最直观。在 {joints.matched_joint_triplets.toLocaleString()} 组连续三帧上，二阶抖动 RMS 从 {joints.raw_accel_rms_px_frame2.toFixed(2)} 降到 {joints.filtered_accel_rms_px_frame2.toFixed(2)} px/帧²，降低 {(100 * reduction).toFixed(1)}%。代价是滞后：观测噪声方差设得越大，曲线越平滑，但快速动作的峰值会被削平并延迟数帧。二阶差分只衡量平滑程度，定位精度和延迟需要逐帧标注才能评估。</AnalysisNote>
+          <AnalysisNote>
+            <li>波形中橙色虚线的原始观测呈锯齿状跳动，蓝色卡尔曼曲线沿运动趋势平滑穿过；左踝、左腕等末端关节离躯干最远、遮挡最多，原始抖动最明显，滤波效果也最直观。</li>
+            <li>在 {joints.matched_joint_triplets.toLocaleString()} 组连续三帧上，二阶抖动 RMS 从 {joints.raw_accel_rms_px_frame2.toFixed(2)} 降到 {joints.filtered_accel_rms_px_frame2.toFixed(2)} px/帧²，降低 {(100 * reduction).toFixed(1)}%。</li>
+            <li>代价是滞后：观测噪声方差设得越大，曲线越平滑，但快速动作的峰值会被削平并延迟数帧。二阶差分只衡量平滑程度，定位精度和延迟需要逐帧标注才能评估。</li>
+          </AnalysisNote>
         </div>
       </BlueprintCard>
 
@@ -161,7 +174,12 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
               ...(openpose ? [['OpenPose BODY_25', '自底向上 PAF', openpose.device, `${openpose.latency_ms.p50.toFixed(1)} ms`, `${openpose.latency_ms.p95.toFixed(1)} ms`, `${openpose.frames_with_detections}/${openpose.frames}`, `${openpose.multiperson_frames}/${openpose.frames}`, mean('openpose')]] : []),
               ...(yolo ? [['YOLOv8n-Pose', '单阶段', yolo.device, `${yolo.latency_ms.p50} ms`, `${yolo.latency_ms.p95} ms`, `${yolo.frames_with_detections}/${yolo.frames}`, `${yolo.multiperson_frames}/${yolo.frames}`, yolo.mean_people.toFixed(2)]] : []),
             ]} />
-            <AnalysisNote>同为 CPU 推理，YOLOv8n-Pose 单帧 p50 约 {yolo?.latency_ms.p50} ms，比 OpenPose BODY_25 的 {openpose?.latency_ms.p50.toFixed(0)} ms 快约 {yolo && openpose ? (openpose.latency_ms.p50 / yolo.latency_ms.p50).toFixed(1) : '—'} 倍；OpenPose 平均每帧组装出 {mean('openpose')} 人，覆盖远处小人体最多，但其中不少只有局部骨架。AlphaPose 受课程封装的 5 框上限约束，人数固定为 5，单人质量最高。实时多人应用通常选单阶段模型，需要精细单人姿态（如动作计数、康复评估）时选自顶向下，拥挤场景的全体姿态统计则更适合自底向上。</AnalysisNote>
+            <AnalysisNote>
+              <li>同为 CPU 推理，YOLOv8n-Pose 单帧 p50 约 {yolo?.latency_ms.p50} ms，比 OpenPose BODY_25 的 {openpose?.latency_ms.p50.toFixed(0)} ms 快约 {yolo && openpose ? (openpose.latency_ms.p50 / yolo.latency_ms.p50).toFixed(1) : '—'} 倍。</li>
+              <li>OpenPose 平均每帧组装出 {mean('openpose')} 人，覆盖远处小人体最多，但其中不少只有局部骨架。</li>
+              <li>AlphaPose 受课程封装的 5 框上限约束，人数固定为 5，单人质量最高。</li>
+              <li>实时多人应用通常选单阶段模型，需要精细单人姿态（如动作计数、康复评估）时选自顶向下，拥挤场景的全体姿态统计则更适合自底向上。</li>
+            </AnalysisNote>
           </div>
         }}</ExperimentResource>
       </BlueprintCard>

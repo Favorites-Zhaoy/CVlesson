@@ -18,7 +18,7 @@ const BIOMETRICS: Array<[string, ...Array<'高' | '中' | '低'>]> = [
 const LEVEL_STYLE = { '高': 'bg-[#059669] text-white', '中': 'bg-[#D97706]/80 text-white', '低': 'bg-[#E11D48]/80 text-white' }
 
 export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & BackendProps) {
-  const [tab, setTab] = useState<ChapterTab>('lab')
+  const [tab, setTab] = useState<ChapterTab>('basic')
   const v = data.visuals
   const lfw = data.lfw
   const box = lfw?.results.box_crop
@@ -67,7 +67,11 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
           {v && <>
             <PrincipleNote title="LBP 局部二值模式">以每个像素为中心，与 8 邻域逐一比较：邻域 ≥ 中心记 1，否则记 0，按固定顺序拼成 8 位二进制码（0–255）。统计时常只保留 0/1 跳变不超过 2 次的 58 种“均匀模式”，其余合并为 1 个 bin；再把人脸分成 4×4 块分别做直方图并拼接，得到既有局部纹理、又保留空间布局的描述子。</PrincipleNote>
             <Figure chapter="ch6" file={v.lbp_demo.image} alt="LBP 三联原理图：灰度人脸、LBP 编码图、4×4 分块直方图" title={`LBP 纹理编码三联图（${v.lbp_demo.source}）`} />
-            <AnalysisNote>LBP 编码图中眼睛、鼻翼、嘴角和皱纹处的码值变化最剧烈，额头与脸颊平滑区域则集中在少数均匀模式上。眼部所在的第 2 行分块直方图峰更多、更分散，而第 4 行两侧（手部与衣领）分块中橙色的非均匀 bin 明显更高。LBP 只依赖局部明暗大小关系，对单调光照变化不敏感，但对姿态和尺度变化敏感，因此深度特征时代仍需先做人脸对齐。</AnalysisNote>
+            <AnalysisNote>
+              <li>LBP 编码图中眼睛、鼻翼、嘴角和皱纹处的码值变化最剧烈，额头与脸颊平滑区域则集中在少数均匀模式上。</li>
+              <li>眼部所在的第 2 行分块直方图峰更多、更分散，而第 4 行两侧（手部与衣领）分块中橙色的非均匀 bin 明显更高。</li>
+              <li>LBP 只依赖局部明暗大小关系，对单调光照变化不敏感，但对姿态和尺度变化敏感，因此深度特征时代仍需先做人脸对齐。</li>
+            </AnalysisNote>
           </>}
         </div>
       </BlueprintCard>
@@ -89,7 +93,11 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
             <MetricTile label="关键点" value="5 点 / 脸" sub={v.landmarks.order.join(' · ')} />
             <MetricTile label="对齐模板" value="112×112" sub="相似变换（旋转 + 缩放 + 平移）" accent="signal" />
           </div>
-          <AnalysisNote>合照中 3 张脸的置信度都在 0.9 以上，5 个关键点准确落在眼角、鼻尖和嘴角，即使中间人物做出夸张表情也未偏移。密集人群图在 0.6 阈值下检出 {v.landmarks.dense.faces} 张，对比第 5 章同图 Viola–Jones 最多 25 个框（含误检），YuNet 对墨镜、帽檐和侧脸更稳健；漏检集中在被手臂遮挡和背对镜头的人。关键点在小脸上偶有 1–2 像素偏移，这会直接传导到对齐后的特征质量。</AnalysisNote>
+          <AnalysisNote>
+            <li>合照中 3 张脸的置信度都在 0.9 以上，5 个关键点准确落在眼角、鼻尖和嘴角，即使中间人物做出夸张表情也未偏移。</li>
+            <li>密集人群图在 0.6 阈值下检出 {v.landmarks.dense.faces} 张，对比第 5 章同图 Viola–Jones 最多 25 个框（含误检），YuNet 对墨镜、帽檐和侧脸更稳健；漏检集中在被手臂遮挡和背对镜头的人。</li>
+            <li>关键点在小脸上偶有 1–2 像素偏移，这会直接传导到对齐后的特征质量。</li>
+          </AnalysisNote>
         </div>
       </BlueprintCard>
 
@@ -105,7 +113,11 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
                 label: sample.pair.map(name => name.replace('A', '宇航员').replace('B', 'Grace Hopper').replace('-adjusted', '（变换）')).join(' / '),
                 value: Number(sample.score.toFixed(3)), sub: sample.truth === 'same' ? '同人' : '异人', highlight: sample.truth === 'same' }))} />
             </div>
-            <AnalysisNote>矩阵主对角线恒为 cos = 1、d = 0，且严格对称（cos(i, j) = cos(j, i)），因为相似度只取决于两向量夹角。Hopkins 两张不同年份、不同光照的照片 cos = <strong>{v.face_gallery.cosine[0][1].toFixed(3)}</strong>（d = {v.face_gallery.euclidean[0][1].toFixed(3)}），而所有跨身份配对 cos ≤ {Math.max(...[0, 1, 2, 3, 4].flatMap(i => [0, 1, 2, 3, 4].filter(j => j > i && !(i === 0 && j === 1)).map(j => v.face_gallery.cosine[i][j]))).toFixed(3)}。以 0.363 为阈值，同人对全部接受、异人对全部拒绝；开集场景下合照人物 3 与底库其余人的最高相似度不到 0.19，会被判为陌生人而不是被强行指认。</AnalysisNote>
+            <AnalysisNote>
+              <li>矩阵主对角线恒为 cos = 1、d = 0，且严格对称（cos(i, j) = cos(j, i)），因为相似度只取决于两向量夹角。</li>
+              <li>Hopkins 两张不同年份、不同光照的照片 cos = <strong>{v.face_gallery.cosine[0][1].toFixed(3)}</strong>（d = {v.face_gallery.euclidean[0][1].toFixed(3)}），而所有跨身份配对 cos ≤ {Math.max(...[0, 1, 2, 3, 4].flatMap(i => [0, 1, 2, 3, 4].filter(j => j > i && !(i === 0 && j === 1)).map(j => v.face_gallery.cosine[i][j]))).toFixed(3)}。</li>
+              <li>以 0.363 为阈值，同人对全部接受、异人对全部拒绝；开集场景下合照人物 3 与底库其余人的最高相似度不到 0.19，会被判为陌生人而不是被强行指认。</li>
+            </AnalysisNote>
           </div>
         </div>
       </BlueprintCard>
@@ -138,7 +150,12 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
             rows={([['直接裁框', box], ['五点对齐', aligned]] as const).map(([name, row]) => [name, pct(row.accuracy),
               `${pct(Math.min(...row.folds.map(f => f.accuracy)))} / ${pct(Math.max(...row.folds.map(f => f.accuracy)))}`,
               row.auc.toFixed(4), pct(row.tar), pct(row.false_accepts / row.negative_count, 2), `${row.false_accepts} / ${row.negative_count}`])} highlight={1} />
-          <AnalysisNote>对齐使十折准确率提升 {gain(aligned.accuracy, box.accuracy)}，十折全部高于 98.8%，而直接裁框各折在 80.5%–87.7% 之间波动。差距在低误识工作点上最显著：TAR@0.1%FAR 从 <strong>{pct(box.tar)}</strong> 跃升到 <strong>{pct(aligned.tar)}</strong>。原因是 SFace 在对齐模板上训练，特征在超球面上的方向编码了“标准姿态下的身份”；未对齐输入引入的旋转、平移和尺度变化会让同人特征的夹角变大（上图{v.align_ablation.pairs[2]?.pair}，直接裁框 cos 仅 {v.align_ablation.pairs[2]?.cos_box_crop.toFixed(3)}，对齐后为 {v.align_ablation.pairs[2]?.cos_aligned.toFixed(3)}），同人分布整体左移并与异人分布重叠。FAR 0.1% 只允许 3000 个负对中误接受约 3 个，阈值被异人分布的最右尾决定，同人分布稍一左移，大量真实配对就落到阈值以下。检测阶段 {lfw.images} 张图全部检出，失败对为 0，保证两组对比只差在对齐一步。</AnalysisNote>
+          <AnalysisNote>
+            <li>对齐使十折准确率提升 {gain(aligned.accuracy, box.accuracy)}，十折全部高于 98.8%，而直接裁框各折在 80.5%–87.7% 之间波动。差距在低误识工作点上最显著：TAR@0.1%FAR 从 <strong>{pct(box.tar)}</strong> 跃升到 <strong>{pct(aligned.tar)}</strong>。</li>
+            <li>原因是 SFace 在对齐模板上训练，特征在超球面上的方向编码了“标准姿态下的身份”；未对齐输入引入的旋转、平移和尺度变化会让同人特征的夹角变大（上图{v.align_ablation.pairs[2]?.pair}，直接裁框 cos 仅 {v.align_ablation.pairs[2]?.cos_box_crop.toFixed(3)}，对齐后为 {v.align_ablation.pairs[2]?.cos_aligned.toFixed(3)}），同人分布整体左移并与异人分布重叠。</li>
+            <li>FAR 0.1% 只允许 3000 个负对中误接受约 3 个，阈值被异人分布的最右尾决定，同人分布稍一左移，大量真实配对就落到阈值以下。</li>
+            <li>检测阶段 {lfw.images} 张图全部检出，失败对为 0，保证两组对比只差在对齐一步。</li>
+          </AnalysisNote>
         </div>
       </BlueprintCard>
     </div>}

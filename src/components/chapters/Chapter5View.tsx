@@ -104,7 +104,7 @@ function DetectionPrimer() {
 }
 
 export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & BackendProps) {
-  const [tab, setTab] = useState<ChapterTab>('lab')
+  const [tab, setTab] = useState<ChapterTab>('basic')
   const v = data.visuals
   const coco = data.coco
   const twostage = data.twostage?.results ?? []
@@ -145,7 +145,11 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
               points={['YOLOv1：S×S 网格每格预测 B 个框 + 一组类别概率', 'YOLOv3：Darknet-53 + 13/26/52 三尺度预测，每尺度 3 个 anchor', 'YOLOv8：无 anchor 解耦头，分类与回归分支分离', '一次前向完成检测，速度快、小目标较弱']}
               footer={yolo ? `COCO 300 张：AP50 ${pct(yolo.ap50)} · p50 ${yolo.p50_ms} ms` : '上机 5-3 / 5-4'} />
           </div>
-          {yolo && faster && <AnalysisNote title="范式对比结论">同一 RTX 4090、同一批 300 张 COCO val2017 图像上，两阶段 Faster R-CNN 的 AP50 为 <strong>{pct(faster.ap50)}</strong>，比 YOLOv8n 高 {gain(faster.ap50, yolo.ap50)}，小目标 AP 高 {gain(faster.ap_small, yolo.ap_small)}；代价是单图 p50 延迟从 <strong>{yolo.p50_ms} ms</strong> 增至 <strong>{faster.p50_ms} ms</strong>（约 {(faster.p50_ms / yolo.p50_ms).toFixed(1)} 倍）。两阶段的候选区域重采样带来更精细的定位，单阶段则以密集预测换取吞吐。</AnalysisNote>}
+          {yolo && faster && <AnalysisNote title="范式对比结论">
+            <li>同一 RTX 4090、同一批 300 张 COCO val2017 图像上，两阶段 Faster R-CNN 的 AP50 为 <strong>{pct(faster.ap50)}</strong>，比 YOLOv8n 高 {gain(faster.ap50, yolo.ap50)}，小目标 AP 高 {gain(faster.ap_small, yolo.ap_small)}。</li>
+            <li>代价是单图 p50 延迟从 <strong>{yolo.p50_ms} ms</strong> 增至 <strong>{faster.p50_ms} ms</strong>（约 {(faster.p50_ms / yolo.p50_ms).toFixed(1)} 倍）。</li>
+            <li>两阶段的候选区域重采样带来更精细的定位，单阶段则以密集预测换取吞吐。</li>
+          </AnalysisNote>}
         </div>
       </BlueprintCard>
     </div>}
@@ -161,7 +165,10 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
             <MetricTile label="合并候选区域" value={v.hog_pipeline.merged_regions} sub="票数 ≥ 2 的连通域" accent="signal" />
             <MetricTile label="真实车辆命中" value="2 / 2" sub="区域 3、5 覆盖两辆车" accent="positive" />
           </div>
-          <AnalysisNote>线性 SVM 在按来源留出的 500 个图块上平衡准确率为 <strong>{pct(v.hog_pipeline.balanced_accuracy, 1)}</strong>，但整帧 {v.hog_pipeline.windows} 个窗口逐一判别后，6 个候选区域中只有区域 3、5 对应真实车辆，其余落在护栏和路面阴影上。块级约 19% 的错误率在数百个窗口上累积，正是滑窗范式误检多的根源；提高票数阈值、加入难例挖掘或改用 CNN 特征可以缓解。</AnalysisNote>
+          <AnalysisNote>
+            <li>线性 SVM 在按来源留出的 500 个图块上平衡准确率为 <strong>{pct(v.hog_pipeline.balanced_accuracy, 1)}</strong>，但整帧 {v.hog_pipeline.windows} 个窗口逐一判别后，6 个候选区域中只有区域 3、5 对应真实车辆，其余落在护栏和路面阴影上。</li>
+            <li>块级约 19% 的错误率在数百个窗口上累积，正是滑窗范式误检多的根源；提高票数阈值、加入难例挖掘或改用 CNN 特征可以缓解。</li>
+          </AnalysisNote>
 
           <div className="space-y-4 border-t border-[#161615]/15 pt-5">
             <PrincipleNote title="上机 6-2 原理要点">Viola–Jones 用积分图在常数时间内计算矩形 Haar 特征，AdaBoost 从海量特征中挑选弱分类器，再串成级联：前几级用很少的特征快速拒绝大部分背景窗口。<code>scaleFactor</code> 决定图像金字塔相邻层的缩放比，<code>minNeighbors</code> 要求一个位置至少被多少个相邻窗口同时判为人脸。</PrincipleNote>
@@ -171,7 +178,12 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
                 const [group, dense] = runs.filter(r => `${r.scale_factor},${r.min_neighbors}` === key)
                 return [`(${key.replace(',', ', ')})`, `${group.boxes} 个`, `${group.elapsed_ms} ms`, `${dense.boxes} 个`, `${dense.elapsed_ms} ms`]
               })} highlight={1} />
-            <AnalysisNote>合照中真实人脸为 3 张：(1.05, 3) 检出 {runs[0]?.boxes} 个，多出的一个落在衬衫纹理上；(1.1, 5) 恰好检出 3 张且无误检；(1.3, 8) 只剩 1 张。密集人群中检出数随参数收紧从 {runs[1]?.boxes} 降到 {runs[5]?.boxes}，耗时从 {runs[1]?.elapsed_ms} ms 降到 {runs[5]?.elapsed_ms} ms。scaleFactor 越小金字塔层数越多、越慢也越容易召回小脸；minNeighbors 越大误检越少但漏检增加。同一张人群图上 YuNet 在 0.6 阈值下检出 27 张（见第 6 章），说明级联 Haar 对侧脸、墨镜和帽檐遮挡的鲁棒性有限。</AnalysisNote>
+            <AnalysisNote>
+              <li>合照中真实人脸为 3 张：(1.05, 3) 检出 {runs[0]?.boxes} 个，多出的一个落在衬衫纹理上；(1.1, 5) 恰好检出 3 张且无误检；(1.3, 8) 只剩 1 张。</li>
+              <li>密集人群中检出数随参数收紧从 {runs[1]?.boxes} 降到 {runs[5]?.boxes}，耗时从 {runs[1]?.elapsed_ms} ms 降到 {runs[5]?.elapsed_ms} ms。</li>
+              <li>scaleFactor 越小金字塔层数越多、越慢也越容易召回小脸；minNeighbors 越大误检越少但漏检增加。</li>
+              <li>同一张人群图上 YuNet 在 0.6 阈值下检出 27 张（见第 6 章），说明级联 Haar 对侧脸、墨镜和帽檐遮挡的鲁棒性有限。</li>
+            </AnalysisNote>
           </div>
         </div>
       </BlueprintCard>
@@ -204,7 +216,11 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
               </div>
             </div>
           </div>
-          {faster && mask && <AnalysisNote>COCO 固定 300 张子集上两者的框 AP 几乎相同（{pct(faster.ap)} vs {pct(mask.ap)}），说明掩码分支不损害检测；Mask AP 为 <strong>{pct(mask.mask_ap ?? 0)}</strong>，低于框 AP，因为像素级 IoU 对边界误差更敏感。掩码分支让 4090 p50 延迟从 {faster.p50_ms} ms 增至 {mask.p50_ms} ms。拖动对比可见：检测框把车手与自行车的背景一并框入，而实例掩码沿车轮、车架和人体轮廓分割，车轮辐条之间的赛道背景被排除在外。</AnalysisNote>}
+          {faster && mask && <AnalysisNote>
+            <li>COCO 固定 300 张子集上两者的框 AP 几乎相同（{pct(faster.ap)} vs {pct(mask.ap)}），说明掩码分支不损害检测；Mask AP 为 <strong>{pct(mask.mask_ap ?? 0)}</strong>，低于框 AP，因为像素级 IoU 对边界误差更敏感。</li>
+            <li>掩码分支让 4090 p50 延迟从 {faster.p50_ms} ms 增至 {mask.p50_ms} ms。</li>
+            <li>拖动对比可见：检测框把车手与自行车的背景一并框入，而实例掩码沿车轮、车架和人体轮廓分割，车轮辐条之间的赛道背景被排除在外。</li>
+          </AnalysisNote>}
         </div>
       </BlueprintCard>
 
@@ -222,7 +238,10 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
                 caption={`原版 Darknet 权重推理，NMS 后保留 ${data.classroom.yolov3.detections.map(d => `${d.label} ${d.score.toFixed(2)}`).join('、')}。`} />
             </div>
           </div>
-          <AnalysisNote>YOLOv1 每格只有一组类别概率、最多输出 2 个框，因此多个小目标中心落进同一格时只能保留一个，这就是“同格限制”，也是 YOLOv1 小目标与密集目标召回差的直接原因。YOLOv3 用三尺度 + 每尺度 3 个 anchor 共 9 个先验框，52×52 的细网格专门负责小目标，在本样例中两只猫都以 0.93 以上的置信度检出。</AnalysisNote>
+          <AnalysisNote>
+            <li>YOLOv1 每格只有一组类别概率、最多输出 2 个框，因此多个小目标中心落进同一格时只能保留一个，这就是“同格限制”，也是 YOLOv1 小目标与密集目标召回差的直接原因。</li>
+            <li>YOLOv3 用三尺度 + 每尺度 3 个 anchor 共 9 个先验框，52×52 的细网格专门负责小目标，在本样例中两只猫都以 0.93 以上的置信度检出。</li>
+          </AnalysisNote>
         </div>
       </BlueprintCard>}
     </div>}
@@ -243,7 +262,11 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
             <MetricTile label="找回小目标（IoU 0.5）" value={`+${coco.small_recovered.toLocaleString()}`} sub={`同时丢失 ${coco.small_lost} 个`} accent="signal" />
             <MetricTile label="单图 p50 延迟" value={`${coco.results.full.p50_ms} → ${coco.results.tiles.p50_ms} ms`} sub={`约 ${(coco.results.tiles.p50_ms / coco.results.full.p50_ms).toFixed(1)} 倍 · ${coco.device}`} accent="cobalt" />
           </div>
-          <AnalysisNote>在 COCO val2017 全部 {coco.image_count} 张图上（同一权重、score 阈值 0.001、NMS 0.45），切片使 AP_small 提升 {gain(coco.results.tiles.ap_small, coco.results.full.ap_small)}、AR_small 提升 {gain(coco.results.tiles.ar_small, coco.results.full.ar_small)}，净找回 {coco.small_recovered - coco.small_lost} 个小目标。但整体 AP 从 {pct(coco.results.full.ap)} 降到 {pct(coco.results.tiles.ap)}：切片边界会把大目标截断成多个局部框，小目标误检也从 {coco.results.full.small_fp_iou50?.toLocaleString()} 增至 {coco.results.tiles.small_fp_iou50?.toLocaleString()}。因此切片适合遥感、监控远景等小目标占主导的场景，实际部署常与全图结果融合，或只在全图漏检区域补切片。</AnalysisNote>
+          <AnalysisNote>
+            <li>在 COCO val2017 全部 {coco.image_count} 张图上（同一权重、score 阈值 0.001、NMS 0.45），切片使 AP_small 提升 {gain(coco.results.tiles.ap_small, coco.results.full.ap_small)}、AR_small 提升 {gain(coco.results.tiles.ar_small, coco.results.full.ar_small)}，净找回 {coco.small_recovered - coco.small_lost} 个小目标。</li>
+            <li>整体 AP 从 {pct(coco.results.full.ap)} 降到 {pct(coco.results.tiles.ap)}：切片边界会把大目标截断成多个局部框，小目标误检也从 {coco.results.full.small_fp_iou50?.toLocaleString()} 增至 {coco.results.tiles.small_fp_iou50?.toLocaleString()}。</li>
+            <li>切片适合遥感、监控远景等小目标占主导的场景，实际部署常与全图结果融合，或只在全图漏检区域补切片。</li>
+          </AnalysisNote>
         </div>
       </BlueprintCard>
 
@@ -265,7 +288,11 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
           <DataTable label="单阶段与两阶段检测器对照" columns={['模型', 'AP50:95', 'AP50', 'AP_small', 'AR_small', 'p50', 'p95', '参数量', '掩码 AP']}
             rows={twostage.map(r => [r.model, pct(r.ap), pct(r.ap50), pct(r.ap_small), pct(r.ar_small), `${r.p50_ms} ms`, `${r.p95_ms} ms`,
               r.parameters ? `${(r.parameters / 1e6).toFixed(1)} M` : '3.2 M', r.mask_ap !== undefined ? pct(r.mask_ap) : '—'])} />
-          <AnalysisNote>两阶段模型的 AP50 比 YOLOv8n 高 13–14 个百分点，小目标 AP 高 13 个百分点以上，主要得益于 FPN 多尺度特征 + RoI Align 的二次精细定位；YOLOv8n 只有约 3.2 M 参数，p50 延迟 {yolo.p50_ms} ms，比 Faster R-CNN 快约 {(faster.p50_ms / yolo.p50_ms).toFixed(0)} 倍。YOLOv8n 的 p95（{yolo.p95_ms} ms）明显高于 p50，来自少数大图的预处理与 NMS 开销。实时视频、边缘设备优先单阶段；离线分析或对小目标、实例轮廓要求高时选两阶段。</AnalysisNote>
+          <AnalysisNote>
+            <li>两阶段模型的 AP50 比 YOLOv8n 高 13–14 个百分点，小目标 AP 高 13 个百分点以上，主要得益于 FPN 多尺度特征 + RoI Align 的二次精细定位。</li>
+            <li>YOLOv8n 只有约 3.2 M 参数，p50 延迟 {yolo.p50_ms} ms，比 Faster R-CNN 快约 {(faster.p50_ms / yolo.p50_ms).toFixed(0)} 倍。YOLOv8n 的 p95（{yolo.p95_ms} ms）明显高于 p50，来自少数大图的预处理与 NMS 开销。</li>
+            <li>实时视频、边缘设备优先单阶段；离线分析或对小目标、实例轮廓要求高时选两阶段。</li>
+          </AnalysisNote>
         </div>
       </BlueprintCard>}
     </div>}

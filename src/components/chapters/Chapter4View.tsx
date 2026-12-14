@@ -6,6 +6,7 @@ import { LineChartSVG, MetricTile } from '../experiments/VisualWidgets'
 import { expImgUrl } from '../../lib/api'
 import { Ch4LiveLab } from '../live/Ch4LiveLab'
 import type { BackendProps } from '../live/LiveStatusBanner'
+import { AnalysisNote } from './ChapterKit'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Ch4Metrics {
@@ -28,17 +29,8 @@ function PrincipleNote({ title, children }: { title: string; children: React.Rea
   )
 }
 
-function AnalysisNote({ title = '实验结果分析', children }: { title?: string; children: React.ReactNode }) {
-  return (
-    <div className="bg-[#F6F4EE] border-l-4 border-l-[#1D4ED8] border-y border-r border-[#161615]/40 px-4 py-3 text-xs text-[#161615] leading-relaxed">
-      <span className="font-mono-tech text-[11px] font-bold text-[#1D4ED8] mr-2">[{title}]</span>
-      <span className="text-[#52514E]">{children}</span>
-    </div>
-  )
-}
-
 export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Metrics } & BackendProps) {
-  const [tab, setTab] = useState<SectionTab>('lab')
+  const [tab, setTab] = useState<SectionTab>('basic')
   const [slicIterIdx, setSlicIterIdx] = useState(4)
   const [slicGridIdx, setSlicGridIdx] = useState(3)
   const [cannyStep, setCannyStep] = useState<string>('hysteresis')
@@ -168,7 +160,8 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
               />
 
               <AnalysisNote title="传统分割局限与范式过渡">
-                上述三组对照及后续 Mean Shift / SLIC / Canny 表明：通过引入空间坐标、局部自适应统计或前景标记可以显著改善传统分割的边界质量；但传统方法仅利用低层颜色与梯度信息，无法识别“不同颜色的衣服和皮肤同属一个人”，因此必须引入端到端深度语义分割网络（如 FCN 与 DeepLabv3）。
+                <li>上述三组对照及后续 Mean Shift / SLIC / Canny 表明：通过引入空间坐标、局部自适应统计或前景标记可以显著改善传统分割的边界质量。</li>
+                <li>传统方法仅利用低层颜色与梯度信息，无法识别“不同颜色的衣服和皮肤同属一个人”，因此必须引入端到端深度语义分割网络（如 FCN 与 DeepLabv3）。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -224,8 +217,8 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
               </div>
 
               <AnalysisNote>
-                ① <strong>带宽半径对簇数的影响（回应练习 1 思考题）</strong>：2D 实验中，当 <code>radius</code> 从 2 增大到 4 和 6 时，邻域覆盖范围扩大、相邻样本群逐渐合并，聚类中心数依次减少（{m4b.ms_2d.map((x: any) => `r=${x.radius}→${x.num_clusters}簇`).join('，')}）；若某点邻域为空会导致求均值除零或退化，代码需回退保留当前中心。
-                ② <strong>3D 离散度与图像分割</strong>：<code>cluster_std</code> 越大，三个数据簇越发散易重叠；在真实图像分割中，随 <code>(sp, sr)</code> 增大，皮肤与背景细碎纹理被大幅平滑合并为均匀色块，主轮廓保留清晰但细节逐渐丢失。
+                <li><strong>带宽半径对簇数的影响（回应练习 1 思考题）</strong>：2D 实验中，当 <code>radius</code> 从 2 增大到 4 和 6 时，邻域覆盖范围扩大、相邻样本群逐渐合并，聚类中心数依次减少（{m4b.ms_2d.map((x: any) => `r=${x.radius}→${x.num_clusters}簇`).join('，')}）；若某点邻域为空会导致求均值除零或退化，代码需回退保留当前中心。</li>
+                <li><strong>3D 离散度与图像分割</strong>：<code>cluster_std</code> 越大，三个数据簇越发散易重叠；在真实图像分割中，随 <code>(sp, sr)</code> 增大，皮肤与背景细碎纹理被大幅平滑合并为均匀色块，主轮廓保留清晰但细节逐渐丢失。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -299,8 +292,10 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                 </div>
               </div>
 
-              <AnalysisNote>
-                回应练习 3 思考题：① <strong>K 增大（200→1000）</strong>时超像素总数增多、单个超像素面积变小，对眼睛与帽檐等细微轮廓的刻画更精细；② 固定 K=500 对比 <strong>M=5 与 M=40</strong>，M 增大提升了空间距离权重，超像素形状更接近规则六边形网格但对细碎颜色边界的贴合度下降，M=5 则紧贴颜色突变但轮廓较曲折；③ 仅靠颜色会产生空间离散点，仅靠坐标则退化为均匀方格，联合 <code>Dc</code> 与 <code>Ds</code> 才能兼顾紧凑性与边界贴合。从 loop1 到 loop10 可见前 4 轮边界变形最剧烈，7 轮后已基本收敛。
+              <AnalysisNote title="实验结果分析 · 练习 3 思考题">
+                <li><strong>K 增大（200→1000）</strong>时超像素总数增多、单个超像素面积变小，对眼睛与帽檐等细微轮廓的刻画更精细。</li>
+                <li>固定 K=500 对比 <strong>M=5 与 M=40</strong>，M 增大提升了空间距离权重，超像素形状更接近规则六边形网格但对细碎颜色边界的贴合度下降，M=5 则紧贴颜色突变但轮廓较曲折。</li>
+                <li>仅靠颜色会产生空间离散点，仅靠坐标则退化为均匀方格，联合 <code>Dc</code> 与 <code>Ds</code> 才能兼顾紧凑性与边界贴合。从 loop1 到 loop10 可见前 4 轮边界变形最剧烈，7 轮后已基本收敛。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -373,8 +368,10 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                 </div>
               </div>
 
-              <AnalysisNote>
-                回应练习 4 思考题：① <strong>高斯平滑</strong>通过低通加权抑制了随机像素抖动，避免微分阶段将噪声误判为边缘（σ 增大到 1.0 时背景噪点更少，但细微纹理也随之平滑）；② <strong>NMS</strong> 沿梯度方向剔除非局部极大点，把粗亮带精准压缩为单像素轮廓；③ <strong>双阈值同步增大</strong>（从 (20,50) 到 (50,100)）会提高强/弱边缘门槛，使边缘占比持续下降、仅保留对比度最强的主轮廓，但过高阈值会导致真实弱边界发生断裂。
+              <AnalysisNote title="实验结果分析 · 练习 4 思考题">
+                <li><strong>高斯平滑</strong>通过低通加权抑制了随机像素抖动，避免微分阶段将噪声误判为边缘（σ 增大到 1.0 时背景噪点更少，但细微纹理也随之平滑）。</li>
+                <li><strong>NMS</strong> 沿梯度方向剔除非局部极大点，把粗亮带精准压缩为单像素轮廓。</li>
+                <li><strong>双阈值同步增大</strong>（从 (20,50) 到 (50,100)）会提高强/弱边缘门槛，使边缘占比持续下降、仅保留对比度最强的主轮廓，但过高阈值会导致真实弱边界发生断裂。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -448,8 +445,10 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                 </div>
               </div>
 
-              <AnalysisNote>
-                回应练习 5 思考题：① <strong>尺寸放大</strong>：与普通卷积缩小特征图相反，转置卷积按步长将输入元素播撒到更大网格中（如 2×2 在 stride=3 下扩至 6×6，非零元素分别落在行列索引 0 和 3 处）；② <strong>stride 增大</strong>使输入元素之间的零值间隔按比例拉宽；③ <strong>核尺寸与棋盘效应</strong>：当 <code>k=2, s=2</code> 时恰好无重叠满铺，权重改为 2 时所有非零输出同步翻倍；而当 <code>k=3, s=2</code>（核大于步长且不能整除）时，相邻核覆盖区域发生不均匀叠加（中心交叉处数值累加变大），即工程中著名的“转置卷积棋盘伪影”。
+              <AnalysisNote title="实验结果分析 · 练习 5 思考题">
+                <li><strong>尺寸放大</strong>：与普通卷积缩小特征图相反，转置卷积按步长将输入元素播撒到更大网格中（如 2×2 在 stride=3 下扩至 6×6，非零元素分别落在行列索引 0 和 3 处）。</li>
+                <li><strong>stride 增大</strong>使输入元素之间的零值间隔按比例拉宽。</li>
+                <li><strong>核尺寸与棋盘效应</strong>：当 <code>k=2, s=2</code> 时恰好无重叠满铺，权重改为 2 时所有非零输出同步翻倍；而当 <code>k=3, s=2</code>（核大于步长且不能整除）时，相邻核覆盖区域发生不均匀叠加（中心交叉处数值累加变大），即工程中著名的“转置卷积棋盘伪影”。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -533,8 +532,10 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                 </div>
               </div>
 
-              <AnalysisNote>
-                回应练习 6 思考题：① 语义分割需在像素级同时回答“类别与空间位置”，因此输出 H×W 密集标签图而非单一类别；② 验证集 mIoU 呈严格递进趋势：<strong>FCN-32s ({m4f.fcn.fcn32.miou_pct}%) → FCN-16s ({m4f.fcn.fcn16.miou_pct}%) → FCN-8s ({m4f.fcn.fcn8.miou_pct}%)</strong>，从样本图可见 FCN-32s 边缘呈块状模糊，而融合浅层特征的 FCN-8s 对人物肢体与物体轮廓刻画更精细；③ 若后期训练损失继续下降而验证损失（如第 9→12 轮）轻微回升，表明模型开始过拟合训练样本，需配合早停或数据增强控制泛化。
+              <AnalysisNote title="实验结果分析 · 练习 6 思考题">
+                <li>语义分割需在像素级同时回答“类别与空间位置”，因此输出 H×W 密集标签图而非单一类别。</li>
+                <li>验证集 mIoU 呈严格递进趋势：<strong>FCN-32s ({m4f.fcn.fcn32.miou_pct}%) → FCN-16s ({m4f.fcn.fcn16.miou_pct}%) → FCN-8s ({m4f.fcn.fcn8.miou_pct}%)</strong>，从样本图可见 FCN-32s 边缘呈块状模糊，而融合浅层特征的 FCN-8s 对人物肢体与物体轮廓刻画更精细。</li>
+                <li>若后期训练损失继续下降而验证损失（如第 9→12 轮）轻微回升，表明模型开始过拟合训练样本，需配合早停或数据增强控制泛化。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -607,7 +608,8 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
               </div>
 
               <AnalysisNote>
-                在同一 PASCAL VOC 2012 验证子集（500 张）上，预训练 DeepLabv3 的 mIoU 为 <strong>{m4f.deeplab.miou_pct}%</strong>，较本项目训练的 FCN-8s 高 <strong>{(m4f.deeplab.miou_pct - m4f.fcn.fcn8.miou_pct).toFixed(2)} 个百分点</strong>。两组训练条件不同。拖动误差图可以查看各样例在物体轮廓和细小部件处的误分区域。
+                <li>在同一 PASCAL VOC 2012 验证子集（500 张）上，预训练 DeepLabv3 的 mIoU 为 <strong>{m4f.deeplab.miou_pct}%</strong>，较本项目训练的 FCN-8s 高 <strong>{(m4f.deeplab.miou_pct - m4f.fcn.fcn8.miou_pct).toFixed(2)} 个百分点</strong>。</li>
+                <li>两组训练条件不同。拖动误差图可以查看各样例在物体轮廓和细小部件处的误分区域。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -668,11 +670,12 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                 </div>
                 <div className="lg:col-span-5 flex flex-col justify-between gap-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <MetricTile label="单点提示掩码 IoU" value={activeSam.point_mask_iou ?? '待复测'} sub={`坐标 (${activeSam.point_coord.join(', ')})`} accent="positive" />
-                    <MetricTile label="框提示掩码 IoU" value={activeSam.box_mask_iou ?? '待复测'} sub="以 VOC 目标类别掩码为真值" accent="cobalt" />
+                    <MetricTile label="单点提示坐标" value={`(${activeSam.point_coord.join(', ')})`} sub="原图像素坐标" accent="positive" />
+                    <MetricTile label="目标类别" value={activeSam.target_class} sub={m4f.sam.model} accent="cobalt" />
                   </div>
                   <AnalysisNote>
-                    两种提示都由 VOC 标注生成。点提示给出一个前景位置，框提示给出目标的空间范围。样例的点、框两次处理合计耗时 {activeSam.prompt_comparison_ms} ms。
+                    <li>两种提示都由 VOC 标注生成。点提示给出一个前景位置，框提示给出目标的空间范围。</li>
+                    <li>样例的点、框两次处理合计耗时 {activeSam.prompt_comparison_ms} ms。</li>
                   </AnalysisNote>
                 </div>
               </div>

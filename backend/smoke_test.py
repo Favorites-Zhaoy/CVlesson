@@ -28,6 +28,54 @@ def data_url(path, width=None):
     return "data:image/jpeg;base64," + base64.b64encode(cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 80])[1]).decode()
 
 
+def occluded_document():
+    image = np.full((720, 960, 3), 212, np.uint8)
+    corners = np.int32([[174, 90], [768, 130], [811, 624], [121, 601]])
+    cv2.fillConvexPoly(image, corners, (235, 235, 235))
+    for y in range(185, 570, 34):
+        cv2.putText(image, "CV ATLAS  PERSPECTIVE TRANSFORM", (225, y), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.66, (85, 85, 85), 2, cv2.LINE_AA)
+    cv2.rectangle(image, (724, 65), (856, 230), (123, 154, 190), -1)
+    url = "data:image/jpeg;base64," + base64.b64encode(cv2.imencode(".jpg", image)[1]).decode()
+    return url, corners / np.array([image.shape[1], image.shape[0]])
+
+
+def doc_ok(data):
+    return (data["auto_detected"] is True and len(data["corners"]) == 4 and data["edge_preview"]
+            and data["strategy"] != "默认兜底框" and data["candidates_scored"] > 0 and 0 < data["score"] <= 100)
+
+
+def note_detect_ok(data):
+    lower = np.array([[0.08, 0.01], [0.85, 0.01], [0.92, 0.90], [0.00, 0.90]])
+    upper = np.array([[0.18, 0.08], [0.95, 0.09], [1.00, 1.00], [0.08, 1.00]])
+    corners = np.asarray(data["corners"])
+    return doc_ok(data) and corners.shape == (4, 2) and np.all((corners >= lower) & (corners <= upper))
+
+
+def note_warp_ok(data):
+    expected_shape = (data["height"], data["width"])
+    for key in ("warped_raw", "warped_image"):
+        encoded = base64.b64decode(data[key].split(",", 1)[1], validate=True)
+        image = cv2.imdecode(np.frombuffer(encoded, np.uint8), cv2.IMREAD_UNCHANGED)
+        if image is None or image.shape[:2] != expected_shape:
+            return False
+    homography = np.asarray(data["homography"])
+    return (data["enhance"] == "adaptive_bw" and min(expected_shape) > 500
+            and homography.shape == (3, 3) and np.isfinite(homography).all()
+            and data["illumination_std_after"] < data["illumination_std_before"])
+
+
+def stitch_ok(data):
+    expected = tuple(reversed(data["panorama_size"]))
+    for key in ("panorama_image", "panorama_direct"):
+        jpeg = base64.b64decode(data[key].split(",", 1)[1], validate=True)
+        image = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
+        if image is None or image.shape[:2] != expected:
+            return False
+    return (data["inliers"] >= 20 and data["fov_gain_pct"] > 0 and data["match_image"]
+            and np.asarray(data["homography"]).shape == (3, 3))
+
+
 def frames(folder, count, step=1):
     return [data_url(path) for path in sorted(folder.glob("f_*.jpg"))[:count * step:step]]
 
@@ -38,6 +86,18 @@ def main():
     lena, rice, voc = PUBLIC / "ch2/2a_lena_orig.png", PUBLIC / "ch4/4a_rice_orig.png", PUBLIC / "ch4/4fg_s0_orig.png"
     scene, group = PUBLIC / "ch5/scene.jpg", PUBLIC / "ch6/6_group_probe.jpg"
     doc = data_url(PUBLIC / "ch2/doc_sample_skewed.png")
+    note_jpeg = (PUBLIC / "ch2/doc_sample_note.jpg").read_bytes()
+    note = "data:image/jpeg;base64," + base64.b64encode(note_jpeg).decode()
+    occluded, expected_corners = occluded_document()
+    stitch_checks = []
+    for preset in ("boat", "exposure", "building"):
+        pair = ["data:image/jpeg;base64," + base64.b64encode(
+            (PUBLIC / "ch2" / "stitch_presets" / f"{preset}_{side}.jpg").read_bytes()).decode() for side in ("left", "right")]
+        for reverse in (False, True):
+            first, second = pair[::-1] if reverse else pair
+            stitch_checks.append(("POST", "/api/ch2/stitch", {"image1": first, "image2": second,
+                                  "detector": "sift", "blend": "multiband", "case": f"{preset}{' 反序' if reverse else ''}"},
+                                  lambda r, improve=preset != "building": stitch_ok(r) and (not improve or r["seam_reduction_pct"] > 0)))
     pose_frames = [data_url(path, 480) for path in sorted((PUBLIC / "ch8/pose_cmp_frames").glob("f_*.jpg"))[:3]]
     pose_session = "smoke-" + uuid.uuid4().hex[:8]
     digit = np.zeros((224, 224, 3), np.uint8)
@@ -60,13 +120,18 @@ def main():
         ("POST", "/api/ch2/process", {"image": data_url(lena), "op": "canny", "param": 100}, lambda r: r["result_image"]),
         ("POST", "/api/ch2/match", {"image1": data_url(PUBLIC / "ch2/2e_in1.png", 480), "image2": data_url(PUBLIC / "ch2/2e_in2.png", 480),
                                     "method": "orb"}, lambda r: r["inliers"] >= 0),
-        ("POST", "/api/ch2/doc_detect", {"image": doc},
-         keep("doc", lambda r: r["auto_detected"] and len(r["corners"]) == 4 and r["edge_preview"])),
+        ("POST", "/api/ch2/doc_detect", {"image": doc, "case": "倾斜讲义"}, keep("doc", doc_ok)),
+        ("POST", "/api/ch2/doc_detect", {"image": occluded, "case": "浅灰桌面 · 遮挡"},
+         lambda r: doc_ok(r) and np.max(np.linalg.norm(np.asarray(r["corners"]) - expected_corners, axis=1)) < 0.04),
         ("POST", "/api/ch2/doc_warp", lambda: {"image": doc, "corners": state["doc"]["corners"], "enhance": "adaptive_bw"},
          lambda r: r["warped_image"] and r["illumination_std_after"] < r["illumination_std_before"]),
+        ("POST", "/api/ch2/doc_detect", {"image": note, "case": "实拍手写笔记"}, keep("note", note_detect_ok)),
+        ("POST", "/api/ch2/doc_warp", lambda: {"image": note, "corners": state.get("note", {}).get("corners", []),
+                                             "enhance": "adaptive_bw", "case": "实拍手写笔记"}, note_warp_ok),
         ("POST", "/api/ch2/stitch", {"image1": data_url(PUBLIC / "ch2/2e_in1.png"), "image2": data_url(PUBLIC / "ch2/2e_in2.png"),
-                                     "detector": "sift", "blend": "multiband"},
-         lambda r: r["inliers"] >= 20 and len(r["homography"]) == 3 and r["seam_gradient_blend"] < r["seam_gradient_direct"]),
+                                     "detector": "sift", "blend": "multiband", "case": "课程图对"},
+         lambda r: stitch_ok(r) and r["seam_reduction_pct"] > 0),
+        *stitch_checks,
         ("POST", "/api/ch3/mnist", {"image": digit_url}, lambda r: r["lenet5"]["pred"] in range(10)),
         ("POST", "/api/ch3/classify", {"image": data_url(PUBLIC / "ch3/3e_cifar_0_orig.png")}, lambda r: len(r["top5"]) == 5),
         ("POST", "/api/ch3/clip_zero_shot", {"image": data_url(scene), "labels": ["猫", "狗", "汽车", "a photo of a bird"]},
@@ -113,6 +178,7 @@ def main():
             continue
         path = path() if callable(path) else path
         body = body() if callable(body) else (None if body == "class" else body)
+        case = body.pop("case", "") if body else ""
         started = time.perf_counter()
         response = client.get(path) if method == "GET" else client.post(path, json=body)
         elapsed = (time.perf_counter() - started) * 1000
@@ -122,7 +188,7 @@ def main():
         except Exception as error:  # report the failing check and keep going
             data, ok = {"error": repr(error)}, False
         failures += not ok
-        label = path + (f" [{body.get('method') or body.get('model') or body.get('mode') or body.get('enhance') or body.get('detector') or ''}]" if body else "")
+        label = path + (f" [{case or body.get('method') or body.get('model') or body.get('mode') or body.get('enhance') or body.get('detector') or ''}]" if body else "")
         if path == "/api/ch5/detect" and body:
             label = f"{path} [{body.get('model', 'yolov8n')}/{body.get('mode', 'full')}]"
         if path == "/api/ch8/pose_frame":
@@ -130,10 +196,11 @@ def main():
         summary = {
             "/api/health": lambda d: f"ch3_clip={d['capabilities'].get('ch3_clip_cached')} ch6_class={d['capabilities'].get('ch6_class')}"
                                      f" engine={d.get('engines', {}).get('ch7_track')}",
-            "/api/ch2/doc_detect": lambda d: f"auto={d['auto_detected']} corners={d['corners'][0]}…",
+            "/api/ch2/doc_detect": lambda d: f"{d['strategy']}，评估 {d['candidates_scored']} 个，置信分 {d['score']}，检测 {d['time_ms']} ms"
+                                               + (f"，角点 {d['corners']}" if case == "实拍手写笔记" else ""),
             "/api/ch2/doc_warp": lambda d: f"{d['width']}×{d['height']} 光照不均 {d['illumination_std_before']}→{d['illumination_std_after']}",
-            "/api/ch2/stitch": lambda d: f"内点 {d['inliers']}/{d['matches']} 接缝梯度 {d['seam_gradient_direct']}→{d['seam_gradient_blend']}"
-                                         f"（-{d['seam_reduction_pct']}%）",
+            "/api/ch2/stitch": lambda d: f"视野 {d['fov_gain_pct']:+.1f}% 内点 {d['inliers']}/{d['matches']}（{d['inlier_ratio_pct']}%）"
+                                         f" 接缝梯度 {d['seam_gradient_direct']}→{d['seam_gradient_blend']}（{-d['seam_reduction_pct']:+.1f}%）",
             "/api/ch3/clip_zero_shot": lambda d: " ".join(f"{s['label']}:{s['prob_pct']}%" for s in d["scores"][:3]) + f" · {d['weights_source']}",
             "/api/ch5/detect": lambda d: f"{d.get('detector')} counts={d.get('class_counts')} new={d.get('new_count', '-')}",
             "/api/ch6/embeddings": lambda d: f"faces={len(d['faces'])} landmarks={len(d['faces'][0]['landmarks']) if d['faces'] else 0}",

@@ -16,7 +16,7 @@ const KALMAN_STEPS = [
 ]
 
 export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & BackendProps) {
-  const [tab, setTab] = useState<ChapterTab>('lab')
+  const [tab, setTab] = useState<ChapterTab>('basic')
   const v = data.visuals
   const { kalman, flow, mot } = data
   const gap = kalman.gap_frames
@@ -97,7 +97,11 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
             <MetricTile label="Farneback p95 均值" value={`${(p95.reduce((a, b) => a + b, 0) / p95.length).toFixed(2)} px`} sub={`峰值 ${Math.max(...p95).toFixed(2)} px`} accent="cobalt" />
             <MetricTile label="10 帧运动轨迹" value={v.lk_vs_farneback.rows.map(r => r.moving_trails).join(' / ')} sub="第 25 / 50 / 75 帧" accent="positive" />
           </div>
-          <AnalysisNote>LK 在全部 {flow.frame_pairs} 个帧对上都返回 140 个成功状态（status = 1），但第 25 / 50 / 75 帧前 10 帧内真正移动的轨迹只有 {v.lk_vs_farneback.rows.map(r => r.moving_trails).join(' / ')} 条，其余角点落在建筑、路灯等静止纹理上；运动轨迹集中在行人的头肩和腿部。status = 1 只说明迭代收敛，不保证对应关系正确，因此实际系统常加前后向一致性检查。Farneback 给出每个像素的位移，行人呈现成块的彩色区域，静止背景接近黑色；p95 位移均值 {(p95.reduce((a, b) => a + b, 0) / p95.length).toFixed(2)} px/帧，九成帧对在 0.3–1.0 px 之间，第 {p95.indexOf(Math.max(...p95)) + 1} 个帧对出现 {Math.max(...p95).toFixed(2)} px 的单帧尖峰。稀疏法适合特征点跟踪与运动估计，稠密法适合运动分割和异常行为分析，但计算量大得多。</AnalysisNote>
+          <AnalysisNote>
+            <li>LK 在全部 {flow.frame_pairs} 个帧对上都返回 140 个成功状态（status = 1），但第 25 / 50 / 75 帧前 10 帧内真正移动的轨迹只有 {v.lk_vs_farneback.rows.map(r => r.moving_trails).join(' / ')} 条，其余角点落在建筑、路灯等静止纹理上；运动轨迹集中在行人的头肩和腿部。status = 1 只说明迭代收敛，不保证对应关系正确，因此实际系统常加前后向一致性检查。</li>
+            <li>Farneback 给出每个像素的位移，行人呈现成块的彩色区域，静止背景接近黑色；p95 位移均值 {(p95.reduce((a, b) => a + b, 0) / p95.length).toFixed(2)} px/帧，九成帧对在 0.3–1.0 px 之间，第 {p95.indexOf(Math.max(...p95)) + 1} 个帧对出现 {Math.max(...p95).toFixed(2)} px 的单帧尖峰。</li>
+            <li>稀疏法适合特征点跟踪与运动估计，稠密法适合运动分割和异常行为分析，但计算量大得多。</li>
+          </AnalysisNote>
         </div>
       </BlueprintCard>
 
@@ -113,7 +117,11 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
             <MetricTile label="滤波 RMSE（可见帧）" value={`${kalman.filter_rmse.toFixed(2)} px`} sub={`误差降低 ${(100 * (1 - kalman.filter_rmse / kalman.observation_rmse)).toFixed(1)}%`} accent="positive" />
             <MetricTile label="遮挡段纯预测 RMSE" value={`${kalman.gap_rmse.toFixed(2)} px`} sub={`${gap.length} 帧无观测`} accent="cobalt" />
           </div>
-          <AnalysisNote>可见帧上滤波把 RMSE 从 {kalman.observation_rmse.toFixed(2)} px 降到 {kalman.filter_rmse.toFixed(2)} px，橙色散点的抖动被蓝线平滑。灰色阴影的 {gap.length} 帧内没有观测，蓝线完全靠恒速模型外推，RMSE 仅 {kalman.gap_rmse.toFixed(2)} px，甚至低于可见帧——因为仿真目标严格恒速、遮挡前速度已收敛，模型预测本身就很准。真实行人会变速转向，遮挡越长预测误差越大，这正是多目标跟踪中需要外观特征或低分框二次关联的原因。</AnalysisNote>
+          <AnalysisNote>
+            <li>可见帧上滤波把 RMSE 从 {kalman.observation_rmse.toFixed(2)} px 降到 {kalman.filter_rmse.toFixed(2)} px，橙色散点的抖动被蓝线平滑。</li>
+            <li>灰色阴影的 {gap.length} 帧内没有观测，蓝线完全靠恒速模型外推，RMSE 仅 {kalman.gap_rmse.toFixed(2)} px，甚至低于可见帧——因为仿真目标严格恒速、遮挡前速度已收敛，模型预测本身就很准。</li>
+            <li>真实行人会变速转向，遮挡越长预测误差越大，这正是多目标跟踪中需要外观特征或低分框二次关联的原因。</li>
+          </AnalysisNote>
         </div>
       </BlueprintCard>
 
@@ -127,7 +135,11 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
             <MetricTile label="越过计数线" value={`${v.traffic_counting.line_crossings} 辆`} sub="对向车道竖直计数线" accent="signal" />
             <MetricTile label="单帧 CPU p50" value={`${v.traffic_counting.cpu_p50_ms} ms`} sub={`处理 ${v.traffic_counting.processed_frames} 帧`} accent="positive" />
           </div>
-          <AnalysisNote>课程原版 YOLOv5s + Deep SORT 在 vtest 前 {data.classroom?.frames} 帧输出 {data.classroom?.unique_ids} 个独立 ID。道路演示中，车载视角下同向车辆相对静止，而对向来车以很高的相对速度从右向左掠过画面，在左侧计数线处 20 s 内统计到 {v.traffic_counting.line_crossings} 次越线。对向车辆在 12.5 FPS 下每帧移动数十像素，IoU 关联依赖较宽松的匹配阈值（0.2）。{v.traffic_counting.test_video_check.note}（{v.traffic_counting.test_video_check.frames} 帧内 {v.traffic_counting.test_video_check.tracks} 条轨迹、{v.traffic_counting.test_video_check.line_crossings} 次越线）。</AnalysisNote>
+          <AnalysisNote>
+            <li>课程原版 YOLOv5s + Deep SORT 在 vtest 前 {data.classroom?.frames} 帧输出 {data.classroom?.unique_ids} 个独立 ID。</li>
+            <li>道路演示中，车载视角下同向车辆相对静止，而对向来车以很高的相对速度从右向左掠过画面，在左侧计数线处 20 s 内统计到 {v.traffic_counting.line_crossings} 次越线。对向车辆在 12.5 FPS 下每帧移动数十像素，IoU 关联依赖较宽松的匹配阈值（0.2）。</li>
+            <li>{v.traffic_counting.test_video_check.note}（{v.traffic_counting.test_video_check.frames} 帧内 {v.traffic_counting.test_video_check.tracks} 条轨迹、{v.traffic_counting.test_video_check.line_crossings} 次越线）。</li>
+          </AnalysisNote>
         </div>
       </BlueprintCard>
     </div>}
@@ -150,7 +162,11 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
                 <HorizontalBarList unit="" maxVal={max} items={[{ label: 'Deep SORT', value: Number(a.toFixed(2)), color: '#7C7A74' }, { label: 'ByteTrack', value: Number(b.toFixed(2)), color: '#FF4D00' }]} />
               </div>)}
           </div>
-          <AnalysisNote>在 {mot.dataset} 训练序列的 {mot.frames} 帧上（{mot.fps} FPS，同一批 {mot.detector} 检测框，置信度下限 0.1，TrackEval 计算），ByteTrack 的 IDSW 从 {ds.idsw} 降到 <strong>{bt.idsw}</strong>，MOTA 提升 {(100 * (bt.mota - ds.mota)).toFixed(2)} 个百分点。该序列行人密集、互相部分遮挡频繁，被遮挡者的检测分数常落在 0.1–0.25 之间：Deep SORT 丢弃这些框，轨迹中断后重新出现时被赋予新 ID；ByteTrack 第二轮关联把它们接回原轨迹。关键帧图按“框数 + 重叠对数”自动选出 vtest 中行人交叉最密集的 4 秒，结果显示另一面：该区间 ByteTrack 新出现 {v.mot_keyframes.summary.byte_track.new_ids} 个 ID，Deep SORT 只有 {v.mot_keyframes.summary.deep_sort.new_ids} 个（新 ID 也包含刚进入画面的人）。行人在路灯柱与他人身后被完全遮住时，ByteTrack 只能依靠 IoU 运动预测，重新出现时常接不回原轨迹；Deep SORT 的外观 ReID 能把其中一部分重新关联。整段 vtest 两者的独立 ID 数为 {data.tracking.unique_ids.deep_sort} 与 {data.tracking.unique_ids.byte_track}，基本持平。结论：低分框二次关联擅长处理短时部分遮挡，长时完全遮挡仍需要外观特征，BoT-SORT 等方法正是把两者结合。vtest 无身份真值，ID 层面的定量结论以 MOT17 评测为准。</AnalysisNote>
+          <AnalysisNote>
+            <li>在 {mot.dataset} 训练序列的 {mot.frames} 帧上（{mot.fps} FPS，同一批 {mot.detector} 检测框，置信度下限 0.1，TrackEval 计算），ByteTrack 的 IDSW 从 {ds.idsw} 降到 <strong>{bt.idsw}</strong>，MOTA 提升 {(100 * (bt.mota - ds.mota)).toFixed(2)} 个百分点。该序列行人密集、互相部分遮挡频繁，被遮挡者的检测分数常落在 0.1–0.25 之间：Deep SORT 丢弃这些框，轨迹中断后重新出现时被赋予新 ID；ByteTrack 第二轮关联把它们接回原轨迹。</li>
+            <li>关键帧图按“框数 + 重叠对数”自动选出 vtest 中行人交叉最密集的 4 秒，结果显示另一面：该区间 ByteTrack 新出现 {v.mot_keyframes.summary.byte_track.new_ids} 个 ID，Deep SORT 只有 {v.mot_keyframes.summary.deep_sort.new_ids} 个（新 ID 也包含刚进入画面的人）。行人在路灯柱与他人身后被完全遮住时，ByteTrack 只能依靠 IoU 运动预测，重新出现时常接不回原轨迹；Deep SORT 的外观 ReID 能把其中一部分重新关联。整段 vtest 两者的独立 ID 数为 {data.tracking.unique_ids.deep_sort} 与 {data.tracking.unique_ids.byte_track}，基本持平。</li>
+            <li>结论：低分框二次关联擅长处理短时部分遮挡，长时完全遮挡仍需要外观特征，BoT-SORT 等方法正是把两者结合。vtest 无身份真值，ID 层面的定量结论以 MOT17 评测为准。</li>
+          </AnalysisNote>
         </div>
       </BlueprintCard>
     </div>}
