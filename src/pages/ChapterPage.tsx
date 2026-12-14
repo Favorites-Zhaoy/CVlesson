@@ -3,20 +3,24 @@ import { Link, useParams } from 'react-router-dom'
 import { Chapter2View, type Ch2Metrics } from '../components/chapters/Chapter2View'
 import { Chapter3View, type Ch3Metrics } from '../components/chapters/Chapter3View'
 import { Chapter4View, type Ch4Metrics } from '../components/chapters/Chapter4View'
-import { fetchExperimentJson } from '../lib/api'
+import { AdvancedChapterView } from '../components/chapters/AdvancedChapterView'
+import { ADVANCED_CHAPTERS, ADVANCED_IDS, isAdvancedChapter } from '../data/advancedChapters'
+import { fetchExperimentJson, type AdvancedChapter, type BackendHealth } from '../lib/api'
 
 const CHAPTER_META = [
   { id: 'ch2', no: 'Ch.02', title: '视觉基础与图像拼接', hw: '上机 1 + 上机 2' },
   { id: 'ch3', no: 'Ch.03', title: '图像分类', hw: '上机 3（BoVW / LeNet / ResNet18）' },
   { id: 'ch4', no: 'Ch.04', title: '图像语义分割', hw: '上机 4（聚类 / 边缘 / FCN）' },
+  ...ADVANCED_IDS.map(id => ({ id, ...ADVANCED_CHAPTERS[id] })),
 ] as const
 
-type ValidCh = 'ch2' | 'ch3' | 'ch4'
+type ValidCh = 'ch2' | 'ch3' | 'ch4' | AdvancedChapter
 
-export function ChapterPage() {
+export function ChapterPage({ backend, onRecheckBackend }: { backend: BackendHealth; onRecheckBackend: () => void }) {
   const { chapterId } = useParams()
   const activeId: ValidCh =
-    chapterId === 'ch3' || chapterId === 'ch4' ? chapterId : 'ch2'
+    chapterId && (chapterId === 'ch3' || chapterId === 'ch4' || isAdvancedChapter(chapterId)) ? chapterId : 'ch2'
+  const advanced = isAdvancedChapter(activeId)
 
   const [dataMap, setDataMap] = useState<{
     ch2?: Ch2Metrics
@@ -27,10 +31,12 @@ export function ChapterPage() {
 
   useEffect(() => {
     setError(null)
-    if (dataMap[activeId]) return
-    fetchExperimentJson<any>(activeId)
+    if (isAdvancedChapter(activeId) || dataMap[activeId]) return
+    const request = new AbortController()
+    fetchExperimentJson<Ch2Metrics | Ch3Metrics | Ch4Metrics>(activeId, undefined, request.signal)
       .then((res) => setDataMap((prev) => ({ ...prev, [activeId]: res })))
-      .catch((err) => setError(String(err)))
+      .catch((err) => { if (!request.signal.aborted) setError(String(err)) })
+    return () => request.abort()
   }, [activeId, dataMap])
 
   const currentMeta = CHAPTER_META.find((c) => c.id === activeId)!
@@ -65,13 +71,13 @@ export function ChapterPage() {
         </div>
       </div>
 
-      {error && (
+      {!advanced && error && (
         <div className="bp-card p-5 bg-[#FFFFFF] border-[#F43F5E] text-sm text-[#E11D48]">
           实验数据尚未同步或加载失败：{error}
         </div>
       )}
 
-      {!error && !dataMap[activeId] && (
+      {!advanced && !error && !dataMap[activeId] && (
         <div className="bp-card p-10 bg-[#FFFFFF] text-center font-mono-tech text-xs text-[#52514E]">
           正在加载 {currentMeta.no} 真实实验指标与图像资产...
         </div>
@@ -80,6 +86,7 @@ export function ChapterPage() {
       {activeId === 'ch2' && dataMap.ch2 && <Chapter2View data={dataMap.ch2} />}
       {activeId === 'ch3' && dataMap.ch3 && <Chapter3View data={dataMap.ch3} />}
       {activeId === 'ch4' && dataMap.ch4 && <Chapter4View data={dataMap.ch4} />}
+      {advanced && <AdvancedChapterView key={activeId} chapter={activeId} backend={backend} onRecheckBackend={onRecheckBackend} />}
     </div>
   )
 }

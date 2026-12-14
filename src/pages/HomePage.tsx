@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, Cpu, Layers } from 'lucide-react'
 import { BlueprintCard } from '../components/blueprint/BlueprintCard'
 import { VisionTaskMap, type Ch1Metrics } from '../components/map/VisionTaskMap'
 import { HISTORY_STAGES, PARADIGM_COMPARISON } from '../data/taskMap'
+import { ADVANCED_CHAPTERS, ADVANCED_IDS } from '../data/advancedChapters'
 import { fetchExperimentJson } from '../lib/api'
 
 const CHAPTER_CARDS = [
@@ -34,6 +35,10 @@ const CHAPTER_CARDS = [
     upgrade: 'K-Means/自适应阈值/标记分水岭补齐 + DeepLabv3+ (ASPP) + MobileSAM',
     accent: 'signal',
   },
+  ...ADVANCED_IDS.map(id => {
+    const chapter = ADVANCED_CHAPTERS[id]
+    return { id, no: chapter.no, title: chapter.title, hw: chapter.hw, flow: chapter.summary, upgrade: chapter.lab, accent: 'cobalt' }
+  }),
 ]
 
 export function HomePage() {
@@ -65,7 +70,7 @@ export function HomePage() {
             <p className="text-sm text-[#52514E] leading-relaxed">
               依据课程课件逻辑与上机实验任务，按
               <strong className="text-[#161615]">“基础原理 + 上机实验 + 拓展提升”</strong>
-              三部分系统呈现第 1–4 章学习成果。所有实验图表与定量指标均来自真实代码与权威数据集（MNIST、CIFAR-100、PASCAL VOC 2012 及课程原图）运行产出，并支持连接本地轻量 Python 后端进行实时交互验证。
+              呈现第 1–8 章学习内容。实验图表标明样例、指标或评测范围，后半章另附检测、识别、跟踪与动作识别实验台。
             </p>
           </div>
 
@@ -75,7 +80,7 @@ export function HomePage() {
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#161615] text-[#F6F4EE] text-xs sm:text-sm font-semibold border border-[#161615] shadow-[3px_3px_0_0_#FF4D00] hover:bg-[#FF4D00] transition-colors"
             >
               <Layers className="w-4 h-4" />
-              进入第 2–4 章实验
+              进入章节实验
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
@@ -97,7 +102,7 @@ export function HomePage() {
         <div className="flex items-end justify-between gap-4">
           <div>
             <div className="font-mono-tech text-[11px] text-[#52514E] uppercase tracking-wider">
-              IMPLEMENTED CHAPTERS // 当前已完成章节（Ch.02 – Ch.04）
+              第 2–8 章
             </div>
             <h2 className="font-serif-title text-xl font-bold text-[#161615] mt-0.5">
               分章知识主线与真实实验入口
@@ -149,7 +154,7 @@ export function HomePage() {
                   </div>
                 </div>
                 <div className="pt-3 border-t border-[#161615]/15 flex items-center justify-between font-mono-tech text-xs font-semibold text-[#161615]">
-                  <span>进入三段式实验页</span>
+                  <span>进入章节</span>
                   <ArrowRight className="w-4 h-4 text-[#FF4D00] group-hover:translate-x-1 transition-transform" />
                 </div>
               </div>

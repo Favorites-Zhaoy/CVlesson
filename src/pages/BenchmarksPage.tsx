@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { BlueprintCard } from '../components/blueprint/BlueprintCard'
+import { AdvancedBenchmark } from '../components/chapters/AdvancedChapterView'
 import { MetricTile } from '../components/experiments/VisualWidgets'
 import { fetchExperimentJson } from '../lib/api'
+import { ADVANCED_IDS } from '../data/advancedChapters'
 import type { Ch2Metrics } from '../components/chapters/Chapter2View'
 import type { Ch3Metrics } from '../components/chapters/Chapter3View'
 import type { Ch4Metrics } from '../components/chapters/Chapter4View'
@@ -23,7 +25,7 @@ export function BenchmarksPage() {
     <div className="space-y-6">
       <div className="pb-4 border-b-[1.5px] border-[#161615]">
         <div className="font-mono-tech text-[11px] text-[#52514E]">
-          BENCHMARKS SUMMARY // 第 1–4 章全量真实实验定量评测总表
+          第 2–8 章实验数据
         </div>
         <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-[#161615] mt-0.5">
           实验定量结果总览（基础 + 上机 + 提升）
@@ -148,6 +150,7 @@ export function BenchmarksPage() {
           <div className="font-mono-tech text-xs text-[#52514E]">第 4 章实验训练完成后自动填充真实指标...</div>
         )}
       </BlueprintCard>
+      {ADVANCED_IDS.map(chapter => <AdvancedBenchmark key={chapter} chapter={chapter} />)}
     </div>
   )
 }

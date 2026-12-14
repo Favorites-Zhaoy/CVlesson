@@ -27,7 +27,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/chapter" element={<Navigate to="/chapter/ch2" replace />} />
-            <Route path="/chapter/:chapterId" element={<ChapterPage />} />
+            <Route path="/chapter/:chapterId" element={<ChapterPage backend={backend} onRecheckBackend={refreshBackend} />} />
             <Route
               path="/live"
               element={<LiveLabPage backend={backend} onRecheckBackend={refreshBackend} />}

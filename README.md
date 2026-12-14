@@ -1,10 +1,11 @@
 # CV ATLAS · 计算机视觉课程知识与实验可视化平台
 
-中国石油大学（华东）计算机视觉课程可视化展示网站（当前已完成第 1–4 章，预留第 5–9 章扩展接口）。
+中国石油大学（华东）计算机视觉课程可视化网站，包含第 1–8 章与第 9 章扩展入口。
 
 - **在线预览（GitHub Pages）**：https://favorites-zhaoy.github.io/CVlesson/
 - **内容组织**：按基础原理、上机实验和拓展提升组织课程内容。评测使用课程素材、MNIST、CIFAR-100 和 PASCAL VOC 2012 等数据。
 - **后续实施**：[第 1–8 章与 8 个实战应用的实施与验收方案](docs/CV_ATLAS_实施与验收方案.md)。
+- **第 5–8 章实测**。COCO val2017 全量检测、LFW View 2 十折核验、MOT17 单序列追踪，以及 AlphaPose 和 OpenPose 课程短片回放。 [实验队列与复现方法](experiments/ch5_8/README.md)
 
 ## 章节与核心内容（第 1–4 章）
 
@@ -27,3 +28,13 @@ cd backend
 pip install -r requirements.txt
 python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
+
+### 3. 浏览离线答辩包
+
+在解压后包含 `index.html` 的目录启动静态服务，再访问 [本机离线页](http://127.0.0.1:4173/)。
+
+```bash
+python -m http.server 4173 --bind 127.0.0.1
+```
+
+预录实验、评测表及骨架与轨迹回放可离线使用。上传推理需要已配置模型的本机后端。 [模型与后端设置](experiments/ch5_8/README.md)

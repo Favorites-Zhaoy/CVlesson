@@ -7,7 +7,10 @@ __pycache__/
 
 # Raw unpacked course assets & large model weights (kept locally)
 experiments/assets/
+experiments/runs/
 backend/weights/*.pth
 backend/weights/*.pt
 backend/weights/*.keras
 backend/weights/*.h5
+backend/weights/*.onnx
+backend/weights/*.caffemodel

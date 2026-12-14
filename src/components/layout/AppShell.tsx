@@ -13,7 +13,7 @@ export function AppShell({ backend, children }: AppShellProps) {
 
   const navItems = [
     { to: '/', label: '课程全景', en: 'CH.01 MAP', icon: Map, end: true },
-    { to: '/chapter/ch2', label: '章节实验', en: 'CH.02–04', icon: BookOpen, matchPrefix: '/chapter' },
+    { to: '/chapter/ch2', label: '章节实验', en: 'CH.02–08', icon: BookOpen, matchPrefix: '/chapter' },
     { to: '/live', label: '实时实验台', en: 'LIVE LAB', icon: Cpu, end: false },
     { to: '/benchmarks', label: '实验数据总览', en: 'METRICS', icon: BarChart3, end: false },
   ]
@@ -96,7 +96,7 @@ export function AppShell({ backend, children }: AppShellProps) {
       {/* 工程制图页脚 */}
       <footer className="border-t-[1.5px] border-[#161615] bg-[#FFFFFF]/80 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] text-[#52514E]">
-          <span>CV ATLAS · 中国石油大学（华东）计算机视觉课程可视化平台（第 1–4 章）</span>
+          <span>CV ATLAS · 中国石油大学（华东）计算机视觉课程可视化平台（第 1–8 章）</span>
           <span>基础理论 + 上机实验 + 拓展提升 · 静态数据兜底 + 轻量 FastAPI 推理</span>
         </div>
       </footer>

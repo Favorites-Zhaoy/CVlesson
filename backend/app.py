@@ -22,12 +22,16 @@ from PIL import Image
 from pydantic import BaseModel
 
 from models import LeNet5, LeNetPlus, make_cifar_resnet18
+from advanced import inference_capabilities, router as advanced_router
+from sequence_labs import router as sequence_router, sequence_capabilities
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEIGHTS_DIR = os.path.join(BASE_DIR, "weights")
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 app = FastAPI(title="CV Atlas Lightweight Local Backend", version="1.0.0")
+app.include_router(advanced_router)
+app.include_router(sequence_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -135,6 +139,7 @@ def health():
         "status": "online",
         "device": str(DEVICE),
         "models": avail,
+        "capabilities": {**inference_capabilities(), **sequence_capabilities()},
     }
 
 

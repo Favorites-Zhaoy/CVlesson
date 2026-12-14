@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Eraser, Play, RefreshCw, Upload } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { BlueprintCard } from '../components/blueprint/BlueprintCard'
+import { AdvancedLabPanel } from '../components/chapters/AdvancedChapterView'
+import { labButton } from '../components/chapters/AdvancedImageLabs'
 import { HorizontalBarList, MetricTile } from '../components/experiments/VisualWidgets'
+import { ADVANCED_CHAPTERS, ADVANCED_IDS, isAdvancedChapter } from '../data/advancedChapters'
 import { expImgUrl, postJson, type BackendHealth } from '../lib/api'
 
 type LabTab = 'mnist' | 'ch2' | 'cifar' | 'seg'
@@ -17,13 +21,24 @@ async function urlToDataUrl(url: string): Promise<string> {
   })
 }
 
-export function LiveLabPage({
+type BackendProps = { backend: BackendHealth; onRecheckBackend: () => void }
+
+export function LiveLabPage(props: BackendProps) {
+  const [query] = useSearchParams()
+  const chapter = query.get('chapter') ?? ''
+  return <div className="space-y-5">
+    <nav aria-label="实验台选择" className="flex flex-wrap gap-2">
+      <Link className={labButton} to="/live" aria-current={!isAdvancedChapter(chapter) ? 'page' : undefined}>图像处理、分类与分割</Link>
+      {ADVANCED_IDS.map(id => <Link key={id} className={labButton} aria-current={id === chapter ? 'page' : undefined} to={`/live?chapter=${id}`}>{ADVANCED_CHAPTERS[id].lab}</Link>)}
+    </nav>
+    {isAdvancedChapter(chapter) ? <AdvancedLabPanel chapter={chapter} key={chapter} {...props} /> : <LegacyLiveLab {...props} />}
+  </div>
+}
+
+function LegacyLiveLab({
   backend,
   onRecheckBackend,
-}: {
-  backend: BackendHealth
-  onRecheckBackend: () => void
-}) {
+}: BackendProps) {
   const [tab, setTab] = useState<LabTab>('mnist')
   const isOnline = backend.status === 'online'
 
