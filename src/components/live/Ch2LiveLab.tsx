@@ -6,7 +6,7 @@ import { BlueprintCard } from '../blueprint/BlueprintCard'
 import { MetricTile } from '../experiments/VisualWidgets'
 import { LiveStatusBanner, type BackendProps } from './LiveStatusBanner'
 import type { Point } from '../../types/advancedExperiments'
-import { acceptImages, chipButton, downloadUrl, EngineBadge, errorText, labButton, ModeTabs, readImageFile, StatusLine, urlToDataUrl } from './shared'
+import { acceptImages, chipButton, downloadUrl, EngineBadge, errorText, ExperimentResource, labButton, ModeTabs, readImageFile, StatusLine, urlToDataUrl } from './shared'
 
 const SAMPLES = [
   { id: 'lena', label: 'Lena（彩色）', url: expImgUrl('ch2', '2a_lena_orig.png') },
@@ -79,17 +79,18 @@ function runOp(input: ImageData, op: Op, param: number) {
   return { output, note, ms: performance.now() - started }
 }
 
-type MatchResult = { kp1: number; kp2: number; matches: number; inliers: number; inlier_ratio_pct: number; time_ms: number; match_image: string }
 type Mode = 'filter' | 'doc' | 'stitch'
 
-export function Ch2LiveLab({ backend, onRecheckBackend }: BackendProps) {
+export function Ch2LiveLab({ backend, onRecheckBackend, matchBenchmark }: BackendProps & { matchBenchmark?: MatchBenchmark }) {
   const [mode, setMode] = useState<Mode>('filter')
   const online = backend.status === 'online'
   const caps = backend.capabilities ?? {}
+  const matchPanel = (benchmark: MatchBenchmark) =>
+    <Ch2MatchPanel online={online && caps.ch2_match !== false} xfeatReady={caps.ch2_xfeat === true} benchmark={benchmark} />
   return <div className="space-y-6">
     <LiveStatusBanner backend={backend} onRecheckBackend={onRecheckBackend}
-      offline="滤波与边缘处理可在浏览器运行，三组全景预设可离线查看融合对比。启动后端后可上传图像，运行文档扫描矫正、特征匹配与全景拼接。"
-      online="浏览器引擎照常可用；双图特征匹配、文档四角检测 + 透视矫正、SIFT / ORB 单应性全景拼接已解锁（OpenCV）。" />
+      offline="滤波与边缘处理可在浏览器运行，特征匹配与全景拼接可离线查看预设实测。连接后端后可实时匹配、矫正文档与拼接全景。"
+      online="后端提供双图特征匹配、文档四角检测与透视矫正，以及全景拼接。" />
     <ModeTabs label="第 2 章实验模式" value={mode} onChange={setMode} modes={[
       { id: 'filter', label: '实时滤波与边缘处理', hint: '浏览器离线引擎 + 后端特征匹配' },
       { id: 'doc', label: '智能文档扫描矫正仪', hint: '四角拖拽 · 透视变换 · 去阴影' },
@@ -97,7 +98,9 @@ export function Ch2LiveLab({ backend, onRecheckBackend }: BackendProps) {
     ]} />
     {mode === 'filter' && <>
       <FilterPanel />
-      <Ch2MatchPanel online={online && caps.ch2_match !== false} />
+      {matchBenchmark ? matchPanel(matchBenchmark) : <ExperimentResource<{ exp_2g: MatchBenchmark }> chapter="ch2">
+        {data => matchPanel(data.exp_2g)}
+      </ExperimentResource>}
     </>}
     {mode === 'doc' && <DocScanPanel online={online && caps.ch2_docscan !== false} />}
     {mode === 'stitch' && <StitchPanel online={online && caps.ch2_stitch !== false} />}
@@ -494,20 +497,97 @@ function FilterPanel() {
   )
 }
 
-function Ch2MatchPanel({ online }: { online: boolean }) {
+const MATCH_METHODS = { sift: 'SIFT', orb: 'ORB', xfeat: 'XFeat (CVPR 2024)' }
+const MATCH_PRESETS = [
+  { id: 'pair3_lowlight', label: '暗光非线性剧变', images: ['match_presets/lowlight_1.jpg', 'match_presets/lowlight_2.jpg'] },
+  { id: 'pair2_perspective', label: '大视角透视畸变', images: ['match_presets/perspective_1.jpg', 'match_presets/perspective_2.jpg'] },
+  { id: 'pair1_eiffel', label: 'Eiffel 视角变化', images: ['match_presets/eiffel_1.jpg', 'match_presets/eiffel_2.jpg'] },
+  { id: 'boat', label: '海港帆船广角', images: ['stitch_presets/boat_left.jpg', 'stitch_presets/boat_right.jpg'] },
+]
+type MatchMethod = keyof typeof MATCH_METHODS
+type MatchStats = { matches: number; inliers: number; inlier_ratio_pct: number; time_ms: number }
+type MatchResult = MatchStats & { kp1: number; kp2: number; match_image: string }
+type MatchFigureData = MatchStats & { kp1?: number; kp2?: number; match_image: string }
+type MatchCompare<T = MatchResult> = {
+  sift: T; xfeat: T; device: string; inlier_gain: number; inlier_ratio_x: number; speed_ratio_x: number
+}
+type MatchRun = { compare: MatchCompare } | { single: MatchResult }
+type BenchmarkStats = MatchStats & { image: string; reproj_err_px: number | null }
+export type MatchBenchmark = {
+  device: string
+  pairs: Array<{ id: string; title: string; sift: BenchmarkStats; xfeat: BenchmarkStats }>
+}
+
+function MatchFigure({ method, result }: { method: MatchMethod; result: MatchFigureData }) {
+  return <figure className={`min-w-0 space-y-2 border-[1.5px] bg-white p-3 ${method === 'xfeat' ? 'border-[#FF4D00]' : 'border-[#1D4ED8]'}`}>
+    <figcaption className="font-mono-tech text-xs font-bold">{MATCH_METHODS[method]}</figcaption>
+    <img src={result.match_image} alt={`${MATCH_METHODS[method]} 匹配连线`} className="block aspect-[2/1] w-full border border-[#161615]/35 bg-[#F6F4EE] object-contain" />
+    <dl className="grid grid-cols-3 gap-x-3 gap-y-2 text-xs sm:grid-cols-5">
+      <div><dt className="text-[#52514E]">关键点 1 / 2</dt><dd className="font-mono-tech font-bold">{result.kp1 === undefined ? '未记录' : `${result.kp1} / ${result.kp2}`}</dd></div>
+      <div><dt className="text-[#52514E]">匹配数</dt><dd className="font-mono-tech font-bold">{result.matches}</dd></div>
+      <div><dt className="text-[#52514E]">RANSAC 内点</dt><dd className="font-mono-tech font-bold text-[#047857]">{result.inliers}</dd></div>
+      <div><dt className="text-[#52514E]">内点率</dt><dd className="font-mono-tech font-bold">{result.inlier_ratio_pct}%</dd></div>
+      <div><dt className="text-[#52514E]">耗时</dt><dd className="font-mono-tech font-bold">{result.time_ms} ms</dd></div>
+    </dl>
+  </figure>
+}
+
+function MatchComparison({ data, single, source, deviceNote }: {
+  data: MatchCompare<MatchFigureData>; single?: 'sift' | 'xfeat'; source: string; deviceNote: string
+}) {
+  if (single) return <div className="space-y-2">
+    <p className="text-xs text-[#52514E]">{source} · {data.device}（{deviceNote}）</p>
+    <MatchFigure method={single} result={data[single]} />
+  </div>
+  return <div className="space-y-3">
+    <p className="text-xs font-semibold text-[#52514E]">{source}</p>
+    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <MetricTile label="RANSAC 内点" value={`${data.sift.inliers} → ${data.xfeat.inliers}`} sub="SIFT → XFeat" accent="positive" />
+      <MetricTile label="XFeat 内点倍数" value={`${data.inlier_ratio_x.toFixed(2)}×`} sub={`增量 ${data.inlier_gain > 0 ? '+' : ''}${data.inlier_gain} 个`} accent="cobalt" />
+      <MetricTile label="SIFT → XFeat 耗时" value={`${data.sift.time_ms} → ${data.xfeat.time_ms} ms`} sub={`SIFT / XFeat = ${data.speed_ratio_x.toFixed(2)}×`} accent="signal" />
+      <MetricTile label="运行设备" value={data.device} sub={deviceNote} />
+    </div>
+    <div className="grid gap-3 md:grid-cols-2">
+      <MatchFigure method="sift" result={data.sift} />
+      <MatchFigure method="xfeat" result={data.xfeat} />
+    </div>
+  </div>
+}
+
+function Ch2MatchPanel({ online, xfeatReady, benchmark }: { online: boolean; xfeatReady: boolean; benchmark: MatchBenchmark }) {
+  const [preset, setPreset] = useState(MATCH_PRESETS[0])
   const [images, setImages] = useState<[string | null, string | null]>([null, null])
-  const [method, setMethod] = useState<'sift' | 'orb'>('sift')
+  const [compare, setCompare] = useState(true)
+  const [method, setMethod] = useState<MatchMethod>('sift')
   const [ratio, setRatio] = useState(0.75)
-  const [result, setResult] = useState<MatchResult | null>(null)
+  const [result, setResult] = useState<MatchRun | null>(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
 
-  async function run() {
-    setBusy('OpenCV 正在提取特征并做 RANSAC…')
+  const needsXFeat = compare || method === 'xfeat'
+  const canRun = online && (!needsXFeat || xfeatReady)
+  const custom = images.some(Boolean)
+  const inputUrls = preset.images.map((image, index) => images[index] ?? expImgUrl('ch2', image))
+  const offlinePair = benchmark.pairs.find(pair => pair.id === preset.id)
+  const offlineMethod = compare || method === 'orb' ? undefined : method
+
+  function clearResult() {
+    setResult(null)
+    setError('')
+  }
+
+  function restorePreset() {
+    setImages([null, null])
+    clearResult()
+  }
+
+  async function upload(index: number, file: File) {
+    setBusy('正在读取图像…')
     setError('')
     try {
-      const pair = await Promise.all([images[0] ?? urlToDataUrl(expImgUrl('ch2', '2e_in1.png')), images[1] ?? urlToDataUrl(expImgUrl('ch2', '2e_in2.png'))])
-      setResult(await postJson<MatchResult>('/api/ch2/match', { image1: pair[0], image2: pair[1], method, ratio }))
+      const url = await readImageFile(file)
+      setImages(previous => index === 0 ? [url, previous[1]] : [previous[0], url])
+      clearResult()
     } catch (err) {
       setError(errorText(err))
     } finally {
@@ -515,40 +595,96 @@ function Ch2MatchPanel({ online }: { online: boolean }) {
     }
   }
 
-  return <BlueprintCard figNo="LIVE 02-B" tag="上机 2 · 图像拼接" title="双图 SIFT / ORB 特征匹配 + RANSAC 内点筛选" headerRight={<EngineBadge online={online} offlineText="需本机后端" />}>
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      <div className="space-y-3 lg:col-span-4">
-        <div className="flex gap-1.5">
-          {(['sift', 'orb'] as const).map(value => <button key={value} type="button" className={chipButton} aria-pressed={method === value} onClick={() => setMethod(value)}>{value.toUpperCase()}</button>)}
+  async function run() {
+    setBusy(needsXFeat ? '正在运行匹配与 RANSAC，首次运行可能需要加载 XFeat 模型…' : '正在运行匹配与 RANSAC…')
+    setError('')
+    try {
+      const [image1, image2] = await Promise.all(inputUrls.map((url, index) => images[index] ?? urlToDataUrl(url)))
+      const body = { image1, image2, ratio }
+      if (compare) setResult({ compare: await postJson<MatchCompare>('/api/ch2/match_compare', body) })
+      else setResult({ single: await postJson<MatchResult>('/api/ch2/match', { ...body, method }) })
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const offlineSource = `离线预设实测 · ${preset.label}${custom ? '（当前输入含自定义图像）' : ''}`
+  const onlineDevice = (device: string) => device === 'cuda' ? 'CUDA' : 'CPU'
+  return <BlueprintCard figNo="LIVE 02-B" tag="上机 2 · 局部特征对比" title="双图特征匹配（SIFT / ORB / XFeat）+ RANSAC 内点筛选" headerRight={<EngineBadge online={online} offlineText="离线预设实测" />}>
+    <div className="space-y-4">
+      <fieldset disabled={!!busy} className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="预设图对" role="group">
+            {MATCH_PRESETS.map(option => <button key={option.id} type="button" className={chipButton} aria-pressed={option.id === preset.id} onClick={() => {
+              setPreset(option)
+              restorePreset()
+            }}>{option.label}</button>)}
+            <button type="button" className={chipButton} disabled={!custom} onClick={restorePreset}>恢复预设</button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {inputUrls.map((url, index) => <label key={index} className="min-w-0 space-y-1 border border-[#161615]/35 bg-[#F6F4EE] p-2 text-xs">
+              <img src={url} alt={`图像 ${index + 1}输入预览`} className="h-24 w-full object-contain sm:h-28" />
+              <span className="block font-semibold">图像 {index + 1} · {images[index] ? '自定义' : '预设'}</span>
+              <input type="file" accept={acceptImages} className="block w-full text-xs" onChange={event => {
+                const file = event.currentTarget.files?.[0]
+                event.currentTarget.value = ''
+                if (file) void upload(index, file)
+              }} />
+            </label>)}
+          </div>
         </div>
-        <label className="block text-xs"><span className="font-mono-tech">Lowe 比值阈值 = {ratio.toFixed(2)}</span>
-          <input type="range" className="bp-slider mt-2" min={0.5} max={0.9} step={0.05} value={ratio} onChange={event => setRatio(Number(event.target.value))} /></label>
-        {[0, 1].map(index => <label key={index} className="block text-xs">图像 {index + 1}（默认课程拼接样例 2e_in{index + 1}.png）
-          <input type="file" accept={acceptImages} disabled={!online} className="mt-1 block w-full text-xs disabled:opacity-40" onChange={async event => {
-            const file = event.currentTarget.files?.[0]
-            event.currentTarget.value = ''
-            if (!file) return
-            try {
-              const url = await readImageFile(file)
-              setImages(previous => index === 0 ? [url, previous[1]] : [previous[0], url])
-            } catch (err) { setError(errorText(err)) }
-          }} /></label>)}
-        <button type="button" className={`${labButton} w-full`} disabled={!online || !!busy} onClick={run}>{busy ? '匹配中…' : '运行特征匹配'}</button>
-        {result && <div className="grid grid-cols-2 gap-2">
-          <MetricTile label="关键点" value={`${result.kp1} / ${result.kp2}`} />
-          <MetricTile label="比值检验后匹配" value={result.matches} accent="cobalt" />
-          <MetricTile label="RANSAC 内点" value={result.inliers} sub={`内点率 ${result.inlier_ratio_pct}%`} accent="positive" />
-          <MetricTile label="后端耗时" value={`${result.time_ms} ms`} />
-        </div>}
-        <StatusLine busy={busy} error={error} />
-      </div>
-      <div className="lg:col-span-8">
-        {result ? <img src={result.match_image} alt="特征匹配连线" className="w-full border border-[#161615] bg-[#F6F4EE]" />
-          : <figure className="space-y-1.5">
-            <img src={expImgUrl('ch2', '2e_stitch_matches.png')} alt="课程拼接样例的 SIFT 匹配实测图" className="w-full border border-[#161615]" />
-            <figcaption className="text-xs text-[#52514E]">{online ? '点击“运行特征匹配”实时计算；当前显示上机 2 拼接实验的 SIFT 匹配实测结果。' : '后端未连接：当前显示上机 2 拼接实验的 SIFT 匹配实测结果。绿线为 RANSAC 内点，红线为外点。'}</figcaption>
-          </figure>}
-      </div>
+        <div className="space-y-2 border border-[#161615]/35 bg-[#F6F4EE] p-3">
+          <button type="button" role="switch" aria-checked={compare} onClick={() => { setCompare(!compare); clearResult() }}
+            className={`${labButton} flex w-full flex-wrap items-center justify-between gap-2 aria-checked:bg-[#161615] aria-checked:text-white`}>
+            <span>SIFT vs XFeat 同图并排对比</span>
+            <span aria-hidden="true" className="font-mono-tech">{compare ? '开启' : '关闭'}</span>
+          </button>
+          {!compare && <div className="flex flex-wrap gap-1.5" role="group" aria-label="匹配算子">
+            {(Object.keys(MATCH_METHODS) as MatchMethod[]).map(value => <button key={value} type="button" className={chipButton} aria-pressed={method === value} onClick={() => {
+              setMethod(value)
+              clearResult()
+            }}>{MATCH_METHODS[value]}</button>)}
+          </div>}
+          {(compare || method !== 'xfeat') && <label className="block text-xs">
+            <span className="font-mono-tech">{compare ? 'SIFT 的 ' : ''}Lowe 比值阈值 = {ratio.toFixed(2)}</span>
+            <input type="range" className="bp-slider mt-2" min={0.5} max={0.9} step={0.05} value={ratio} onChange={event => {
+              setRatio(Number(event.target.value))
+              clearResult()
+            }} />
+          </label>}
+          {needsXFeat && <p className="text-xs text-[#52514E]">XFeat 提取深度特征并进行互为最近邻匹配，无需 Lowe 比值阈值。</p>}
+          <button type="button" className={`${labButton} w-full border-[#1D4ED8]`} disabled={!canRun} onClick={run}>
+            {compare ? '一键实时对比 SIFT vs XFeat' : '运行特征匹配'}
+          </button>
+          {online && !canRun && <p className="text-xs text-[#52514E]">当前后端尚未提供 XFeat。</p>}
+        </div>
+      </fieldset>
+      <StatusLine busy={busy} error={error} />
+      {!result && !compare && method === 'orb' && <p className="text-xs text-[#52514E]">ORB 结果通过实时运行生成。下方显示预设的 SIFT 与 XFeat 对比。</p>}
+      {result && 'compare' in result
+        ? <MatchComparison data={{ ...result.compare, device: onlineDevice(result.compare.device) }} source="现场实测" deviceNote={result.compare.device === 'cuda' ? 'SIFT 使用 CPU' : '两种方法均使用 CPU'} />
+        : result && 'single' in result
+          ? <div className="space-y-2"><p className="text-xs font-semibold text-[#52514E]">现场实测</p><MatchFigure method={method} result={result.single} /></div>
+          : preset.id === 'boat'
+            ? <ExperimentResource<MatchCompare> chapter="ch2" filename="match_presets/boat_metrics.json">
+                {data => <MatchComparison data={{
+                  ...data, device: onlineDevice(data.device),
+                  sift: { ...data.sift, match_image: expImgUrl('ch2', data.sift.match_image) },
+                  xfeat: { ...data.xfeat, match_image: expImgUrl('ch2', data.xfeat.match_image) },
+                }} single={offlineMethod} source={offlineSource} deviceNote="两种方法均使用 CPU" />}
+              </ExperimentResource>
+            : offlinePair && <MatchComparison data={{
+                device: benchmark.device === 'cuda' ? 'RTX 4090' : 'CPU',
+                sift: { ...offlinePair.sift, match_image: expImgUrl('ch2', offlinePair.sift.image) },
+                xfeat: { ...offlinePair.xfeat, match_image: expImgUrl('ch2', offlinePair.xfeat.image) },
+                inlier_gain: offlinePair.xfeat.inliers - offlinePair.sift.inliers,
+                inlier_ratio_x: offlinePair.xfeat.inliers / Math.max(offlinePair.sift.inliers, 1),
+                speed_ratio_x: offlinePair.sift.time_ms / Math.max(offlinePair.xfeat.time_ms, 0.1),
+              }} single={offlineMethod} source={`${offlineSource} · EXP. 2-G（Lowe 0.75，沿用原实验计时）`}
+                deviceNote={benchmark.device === 'cuda' ? 'XFeat 用 GPU，SIFT 用 CPU' : '两种方法均使用 CPU'} />}
+      <p className="text-xs text-[#52514E]"><span className="font-semibold text-[#047857]">绿线</span>为 RANSAC 内点，<span className="font-semibold text-[#B42318]">红线</span>为外点。实时耗时包含特征提取、匹配与 RANSAC，绘图和编码在计时结束后进行。</p>
     </div>
   </BlueprintCard>
 }

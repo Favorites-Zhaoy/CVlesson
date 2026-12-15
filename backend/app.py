@@ -26,12 +26,12 @@ from models import LeNet5, LeNetPlus, make_cifar_resnet18
 from advanced import cached_torch_weight, inference_capabilities, router as advanced_router
 from sequence_labs import router as sequence_router, sequence_capabilities, tracker_engine
 from ch2_apps import router as ch2_apps_router
+from ch2_xfeat import DEVICE, TOP_K, load_xfeat, xfeat_cached, xfeat_correspondences
 from ch3_clip import clip_capabilities, router as clip_router, warm_up as clip_warm_up
 from class_attendance import class_ready, router as class_router
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEIGHTS_DIR = os.path.join(BASE_DIR, "weights")
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 @asynccontextmanager
@@ -173,6 +173,8 @@ def health():
     capabilities = {
         "ch2_process": True,
         "ch2_match": True,
+        "ch2_xfeat": True,
+        "ch2_xfeat_cached": xfeat_cached(),
         "ch2_docscan": True,
         "ch2_stitch": True,
         "ch3_mnist": mnist,
@@ -184,7 +186,8 @@ def health():
         **sequence_capabilities(),
     }
     capabilities["ch6_class"] = capabilities["ch6_embed"] and class_ready()
-    avail = ["OpenCV（Ch.2 处理、匹配、文档扫描与全景拼接；Ch.4 Otsu/自适应/Canny/K-Means）"]
+    avail = ["OpenCV（Ch.2 处理、匹配、文档扫描与全景拼接；Ch.4 Otsu/自适应/Canny/K-Means）",
+             "XFeat (CVPR 2024) 轻量深度特征"]
     if mnist:
         avail.append("LeNet-5 & LeNet-Plus (MNIST)")
     if cifar:
@@ -267,42 +270,58 @@ def ch2_process(req: Ch2ProcessReq):
 
 
 # ---------------- Ch.2 实时双图特征匹配 ----------------
-class Ch2MatchReq(BaseModel):
+class Ch2MatchCompareReq(BaseModel):
     image1: str
     image2: str
-    method: str = "sift"  # sift | orb
     ratio: float = 0.75
 
 
-@app.post("/api/ch2/match")
-def ch2_match(req: Ch2MatchReq):
-    t0 = time.perf_counter()
-    im1 = decode_b64_rgb(req.image1, max_side=520)
-    im2 = decode_b64_rgb(req.image2, max_side=520)
-    g1 = cv2.cvtColor(im1, cv2.COLOR_RGB2GRAY)
-    g2 = cv2.cvtColor(im2, cv2.COLOR_RGB2GRAY)
+class Ch2MatchReq(Ch2MatchCompareReq):
+    method: str = "sift"  # sift | orb | xfeat
 
-    if req.method == "orb":
-        det = cv2.ORB_create(nfeatures=1500)
+
+def run_match_pair(im1, im2, method, ratio, *, top_k=TOP_K):
+    if method == "xfeat":
+        return match_xfeat_pair(im1, im2, top_k)
+
+    started = time.perf_counter()
+    if method == "orb":
+        det = cv2.ORB_create(nfeatures=top_k)
         bf = cv2.BFMatcher(cv2.NORM_HAMMING)
     else:
-        det = cv2.SIFT_create(nfeatures=1500)
+        det = cv2.SIFT_create(nfeatures=top_k)
         bf = cv2.BFMatcher(cv2.NORM_L2)
 
+    g1 = cv2.cvtColor(im1, cv2.COLOR_RGB2GRAY)
+    g2 = cv2.cvtColor(im2, cv2.COLOR_RGB2GRAY)
     kp1, d1 = det.detectAndCompute(g1, None)
     kp2, d2 = det.detectAndCompute(g2, None)
-    if d1 is None or d2 is None or len(d1) < 4 or len(d2) < 4:
-        return {"matches": 0, "inliers": 0, "inlier_ratio_pct": 0.0, "time_ms": round((time.perf_counter() - t0) * 1000, 1), "match_image": encode_rgb_b64(im1)}
-
-    knn = bf.knnMatch(d1, d2, k=2)
-    good = [m for pair in knn if len(pair) == 2 for m, n in [pair] if m.distance < req.ratio * n.distance]
+    good = []
+    if d1 is not None and d2 is not None and min(len(d1), len(d2)) >= 4:
+        good = [m for m, n in bf.knnMatch(d1, d2, k=2) if m.distance < ratio * n.distance]
     p1 = np.float32([kp1[m.queryIdx].pt for m in good])
     p2 = np.float32([kp2[m.trainIdx].pt for m in good])
-    inliers = np.zeros(len(good), dtype=bool)
-    if len(good) >= 4:
+    return finish_match_pair(im1, im2, len(kp1), len(kp2), p1, p2, started)
+
+
+def match_xfeat_pair(im1_rgb, im2_rgb, top_k=TOP_K):
+    try:
+        model = load_xfeat()
+    except Exception as exc:
+        raise HTTPException(503, "XFeat 加载失败，请检查 Torch Hub 缓存或网络后重试。") from exc
+    started = time.perf_counter()
+    kp1, kp2, p1, p2 = xfeat_correspondences(model, im1_rgb, im2_rgb, top_k)
+    return finish_match_pair(im1_rgb, im2_rgb, kp1, kp2, p1, p2, started)
+
+
+def finish_match_pair(im1, im2, kp1, kp2, p1, p2, started):
+    matches = len(p1)
+    inliers = np.zeros(matches, dtype=bool)
+    if matches >= 4:
         _, mask = cv2.findHomography(p1, p2, cv2.RANSAC, 4.0)
         if mask is not None:
             inliers = mask.ravel().astype(bool)
+    dt = (time.perf_counter() - started) * 1000.0
 
     h1, w1 = im1.shape[:2]
     h2, w2 = im2.shape[:2]
@@ -314,15 +333,39 @@ def ch2_match(req: Ch2MatchReq):
     for idx in np.where(inliers)[0][:100]:
         cv2.line(canvas, tuple(p1[idx].astype(int)), (int(p2[idx][0]) + w1, int(p2[idx][1])), (16, 185, 129), 2, cv2.LINE_AA)
 
-    dt = (time.perf_counter() - t0) * 1000.0
+    count = int(inliers.sum())
     return {
-        "kp1": len(kp1),
-        "kp2": len(kp2),
-        "matches": len(good),
-        "inliers": int(inliers.sum()),
-        "inlier_ratio_pct": round(100.0 * float(inliers.sum()) / max(len(good), 1), 1),
+        "kp1": kp1,
+        "kp2": kp2,
+        "matches": matches,
+        "inliers": count,
+        "inlier_ratio_pct": round(100.0 * count / max(matches, 1), 1),
         "time_ms": round(dt, 1),
         "match_image": encode_rgb_b64(canvas),
+    }
+
+
+@app.post("/api/ch2/match")
+def ch2_match(req: Ch2MatchReq):
+    max_side, top_k = (640, TOP_K) if req.method == "xfeat" else (520, 1500)
+    im1 = decode_b64_rgb(req.image1, max_side=max_side)
+    im2 = decode_b64_rgb(req.image2, max_side=max_side)
+    return run_match_pair(im1, im2, req.method, req.ratio, top_k=top_k)
+
+
+@app.post("/api/ch2/match_compare")
+def ch2_match_compare(req: Ch2MatchCompareReq):
+    im1 = decode_b64_rgb(req.image1, max_side=640)
+    im2 = decode_b64_rgb(req.image2, max_side=640)
+    sift = run_match_pair(im1, im2, "sift", req.ratio)
+    xfeat = run_match_pair(im1, im2, "xfeat", req.ratio)
+    return {
+        "sift": sift,
+        "xfeat": xfeat,
+        "device": DEVICE.type,
+        "inlier_gain": xfeat["inliers"] - sift["inliers"],
+        "inlier_ratio_x": round(xfeat["inliers"] / max(sift["inliers"], 1), 2),
+        "speed_ratio_x": round(sift["time_ms"] / max(xfeat["time_ms"], 0.1), 2),
     }
 
 

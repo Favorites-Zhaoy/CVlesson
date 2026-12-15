@@ -76,6 +76,23 @@ def stitch_ok(data):
             and np.asarray(data["homography"]).shape == (3, 3))
 
 
+def match_ok(data):
+    png = base64.b64decode(data["match_image"].split(",", 1)[1], validate=True)
+    image = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_COLOR)
+    return (image is not None and image.shape[:2] == (480, 1280)
+            and 0 < data["inliers"] <= data["matches"] <= data["kp1"]
+            and data["kp2"] >= data["inliers"] and data["time_ms"] > 0
+            and data["inlier_ratio_pct"] == round(100 * data["inliers"] / data["matches"], 1))
+
+
+def match_compare_ok(data):
+    sift, xfeat = data["sift"], data["xfeat"]
+    return (match_ok(sift) and match_ok(xfeat) and data["device"] in ("cpu", "cuda")
+            and data["inlier_gain"] == xfeat["inliers"] - sift["inliers"] > 0
+            and data["inlier_ratio_x"] == round(xfeat["inliers"] / max(sift["inliers"], 1), 2)
+            and data["speed_ratio_x"] == round(sift["time_ms"] / max(xfeat["time_ms"], 0.1), 2))
+
+
 def frames(folder, count, step=1):
     return [data_url(path) for path in sorted(folder.glob("f_*.jpg"))[:count * step:step]]
 
@@ -89,6 +106,11 @@ def main():
     note_jpeg = (PUBLIC / "ch2/doc_sample_note.jpg").read_bytes()
     note = "data:image/jpeg;base64," + base64.b64encode(note_jpeg).decode()
     occluded, expected_corners = occluded_document()
+    lowlight = {
+        f"image{i}": "data:image/jpeg;base64," + base64.b64encode(
+            (PUBLIC / "ch2" / "match_presets" / f"lowlight_{i}.jpg").read_bytes()).decode()
+        for i in (1, 2)
+    }
     stitch_checks = []
     for preset in ("boat", "exposure", "building"):
         pair = ["data:image/jpeg;base64," + base64.b64encode(
@@ -116,10 +138,13 @@ def main():
         return max(photos, key=lambda photo: photo["faces"])["index"]
 
     checks = [
-        ("GET", "/api/health", None, lambda r: r["capabilities"]["ch7_track"] is True and r["capabilities"]["ch8_pose"] is True),
+        ("GET", "/api/health", None, lambda r: r["capabilities"]["ch7_track"] is True
+         and r["capabilities"]["ch8_pose"] is True and r["capabilities"]["ch2_xfeat"] is True),
         ("POST", "/api/ch2/process", {"image": data_url(lena), "op": "canny", "param": 100}, lambda r: r["result_image"]),
         ("POST", "/api/ch2/match", {"image1": data_url(PUBLIC / "ch2/2e_in1.png", 480), "image2": data_url(PUBLIC / "ch2/2e_in2.png", 480),
                                     "method": "orb"}, lambda r: r["inliers"] >= 0),
+        ("POST", "/api/ch2/match", {**lowlight, "method": "xfeat"}, match_ok),
+        ("POST", "/api/ch2/match_compare", lowlight, match_compare_ok),
         ("POST", "/api/ch2/doc_detect", {"image": doc, "case": "倾斜讲义"}, keep("doc", doc_ok)),
         ("POST", "/api/ch2/doc_detect", {"image": occluded, "case": "浅灰桌面 · 遮挡"},
          lambda r: doc_ok(r) and np.max(np.linalg.norm(np.asarray(r["corners"]) - expected_corners, axis=1)) < 0.04),
@@ -196,6 +221,8 @@ def main():
         summary = {
             "/api/health": lambda d: f"ch3_clip={d['capabilities'].get('ch3_clip_cached')} ch6_class={d['capabilities'].get('ch6_class')}"
                                      f" engine={d.get('engines', {}).get('ch7_track')}",
+            "/api/ch2/match_compare": lambda d: f"{d['device']} · SIFT {d['sift']['inliers']} 内点 / {d['sift']['time_ms']} ms"
+                                                f" · XFeat {d['xfeat']['inliers']} 内点 / {d['xfeat']['time_ms']} ms",
             "/api/ch2/doc_detect": lambda d: f"{d['strategy']}，评估 {d['candidates_scored']} 个，置信分 {d['score']}，检测 {d['time_ms']} ms"
                                                + (f"，角点 {d['corners']}" if case == "实拍手写笔记" else ""),
             "/api/ch2/doc_warp": lambda d: f"{d['width']}×{d['height']} 光照不均 {d['illumination_std_before']}→{d['illumination_std_after']}",

@@ -4,7 +4,7 @@ import { ColorMath } from '../blueprint/ColorMath'
 import { SplitComparator } from '../blueprint/SplitComparator'
 import { HorizontalBarList, LineChartSVG, MetricTile } from '../experiments/VisualWidgets'
 import { expImgUrl } from '../../lib/api'
-import { Ch2LiveLab } from '../live/Ch2LiveLab'
+import { Ch2LiveLab, type MatchBenchmark } from '../live/Ch2LiveLab'
 import type { BackendProps } from '../live/LiveStatusBanner'
 import { AnalysisNote } from './ChapterKit'
 
@@ -15,7 +15,7 @@ export interface Ch2Metrics {
   exp_2c: any
   exp_2d: any
   exp_2ef: any
-  exp_2g: any
+  exp_2g: MatchBenchmark
 }
 
 type SectionTab = 'basic' | 'lab' | 'upgrade' | 'live'
@@ -82,7 +82,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
           { id: 'basic' as SectionTab, label: '01 / 基础原理（PPT 2.1 & 2.3）', desc: '数字图像表示与三类经典手工特征' },
           { id: 'lab' as SectionTab, label: '02 / 上机实验（上机 1 + 上机 2 全套）', desc: '读写/变换/融合、滤波梯度、SIFT 拼接' },
           { id: 'upgrade' as SectionTab, label: '03 / 改进与对比（融合改进 + XFeat）', desc: '多频段金字塔无缝拼接 & CVPR 2024 新特征对比' },
-          { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '滤波边缘 + 文档扫描矫正 + 全景无缝拼接' },
+          { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '滤波边缘 + XFeat 实时匹配 + 文档扫描与全景拼接' },
         ].map((item) => (
           <button
             key={item.id}
@@ -766,7 +766,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
           <BlueprintCard figNo="UPG. 2-G" tag="前沿特征对比 · CVPR 2024" title="传统手工特征（SIFT）与轻量深度学习特征（XFeat）实测对照">
             <div className="space-y-4">
               <div className="flex flex-wrap gap-2">
-                {data.exp_2g.pairs.map((p: any, idx: number) => (
+                {data.exp_2g.pairs.map((p, idx) => (
                   <button
                     key={p.id}
                     type="button"
@@ -832,7 +832,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
           </BlueprintCard>
         </div>
       )}
-      {tab === 'live' && <Ch2LiveLab backend={backend} onRecheckBackend={onRecheckBackend} />}
+      {tab === 'live' && <Ch2LiveLab backend={backend} onRecheckBackend={onRecheckBackend} matchBenchmark={data.exp_2g} />}
     </div>
   )
 }
