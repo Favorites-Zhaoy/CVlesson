@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from advanced import decode_upload, encode_jpeg
+from ch2_xfeat import TOP_K as XFEAT_TOP_K, load_xfeat, xfeat_correspondences
 
 router = APIRouter(prefix="/api/ch2")
 
@@ -341,7 +342,7 @@ def doc_warp(request: DocWarpRequest):
 class StitchRequest(BaseModel):
     image1: str = Field(max_length=12_000_000)
     image2: str = Field(max_length=12_000_000)
-    detector: str = Field("sift", pattern=r"^(sift|orb)$")
+    detector: str = Field("sift", pattern=r"^(sift|orb|xfeat)$")
     blend: str = Field("multiband", pattern=r"^(direct|feather|multiband)$")
     ratio: float = Field(0.75, ge=0.4, le=0.95)
 
@@ -419,21 +420,36 @@ def seam_gradient(image, seam):
 def stitch(request: StitchRequest):
     started = time.perf_counter()
     first, second = shrink(decode_upload(request.image1)), shrink(decode_upload(request.image2))
-    gray1, gray2 = cv2.cvtColor(first, cv2.COLOR_BGR2GRAY), cv2.cvtColor(second, cv2.COLOR_BGR2GRAY)
-    if request.detector == "orb":
-        detector, norm = cv2.ORB_create(nfeatures=3000), cv2.NORM_HAMMING
+    if request.detector == "xfeat":
+        try:
+            model = load_xfeat()
+        except Exception as exc:
+            raise HTTPException(503, "XFeat 加载失败，请检查 Torch Hub 缓存或网络后重试。") from exc
+        rgb1 = cv2.cvtColor(first, cv2.COLOR_BGR2RGB)
+        rgb2 = cv2.cvtColor(second, cv2.COLOR_BGR2RGB)
+        kp1_count, kp2_count, points1, points2 = xfeat_correspondences(model, rgb1, rgb2, XFEAT_TOP_K)
+        if kp1_count < 8 or kp2_count < 8:
+            raise HTTPException(422, "XFeat 提取的关键点过少，无法估计单应性：请换用纹理更丰富、重叠更多的图像")
+        match_count = len(points1)
+        if match_count < 8:
+            raise HTTPException(422, f"XFeat 互为最近邻仅匹配到 {match_count} 对特征，两图重叠不足")
     else:
-        detector, norm = cv2.SIFT_create(nfeatures=3000), cv2.NORM_L2
-    kp1, d1 = detector.detectAndCompute(gray1, None)
-    kp2, d2 = detector.detectAndCompute(gray2, None)
-    if d1 is None or d2 is None or len(kp1) < 8 or len(kp2) < 8:
-        raise HTTPException(422, "特征点过少，无法估计单应性：请换用纹理更丰富、重叠更多的图像")
-    knn = cv2.BFMatcher(norm).knnMatch(d2, d1, k=2)
-    good = [pair[0] for pair in knn if len(pair) == 2 and pair[0].distance < request.ratio * pair[1].distance]
-    if len(good) < 8:
-        raise HTTPException(422, f"比值检验后只剩 {len(good)} 对匹配，两图重叠不足或比值阈值过严")
-    points2 = np.float32([kp2[m.queryIdx].pt for m in good])
-    points1 = np.float32([kp1[m.trainIdx].pt for m in good])
+        gray1, gray2 = cv2.cvtColor(first, cv2.COLOR_BGR2GRAY), cv2.cvtColor(second, cv2.COLOR_BGR2GRAY)
+        if request.detector == "orb":
+            detector, norm = cv2.ORB_create(nfeatures=3000), cv2.NORM_HAMMING
+        else:
+            detector, norm = cv2.SIFT_create(nfeatures=3000), cv2.NORM_L2
+        kp1, d1 = detector.detectAndCompute(gray1, None)
+        kp2, d2 = detector.detectAndCompute(gray2, None)
+        if d1 is None or d2 is None or len(kp1) < 8 or len(kp2) < 8:
+            raise HTTPException(422, "特征点过少，无法估计单应性：请换用纹理更丰富、重叠更多的图像")
+        knn = cv2.BFMatcher(norm).knnMatch(d2, d1, k=2)
+        good = [pair[0] for pair in knn if len(pair) == 2 and pair[0].distance < request.ratio * pair[1].distance]
+        if len(good) < 8:
+            raise HTTPException(422, f"比值检验后只剩 {len(good)} 对匹配，两图重叠不足或比值阈值过严")
+        kp1_count, kp2_count, match_count = len(kp1), len(kp2), len(good)
+        points2 = np.float32([kp2[m.queryIdx].pt for m in good])
+        points1 = np.float32([kp1[m.trainIdx].pt for m in good])
     homography, inlier_mask = cv2.findHomography(points2, points1, cv2.RANSAC, 4.0)
     if homography is None or not np.isfinite(homography).all():
         raise HTTPException(422, "RANSAC 未能估计出单应性矩阵")
@@ -503,7 +519,7 @@ def stitch(request: StitchRequest):
         "match_image": encode_jpeg(canvas, 85), "panorama_image": panorama_direct if request.blend == "direct" else encode_jpeg(cropped, 90),
         "panorama_direct": panorama_direct, "fov_gain_pct": round(100 * (crop_width / w1 - 1), 1),
         "homography": [[round(float(v), 6) for v in row] for row in homography],
-        "kp1": len(kp1), "kp2": len(kp2), "matches": len(good), "inliers": int(inliers.sum()),
+        "kp1": kp1_count, "kp2": kp2_count, "matches": match_count, "inliers": int(inliers.sum()),
         "inlier_ratio_pct": round(100 * float(inliers.mean()), 1),
         "overlap_pct": round(100 * float(overlap.sum()) / max(1, int(mask1.sum())), 1),
         "seam_gradient_direct": round(seam_direct, 2), "seam_gradient_blend": round(seam_blend, 2),
