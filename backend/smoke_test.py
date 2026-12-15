@@ -102,12 +102,14 @@ def frames(folder, count, step=1):
     return [data_url(path) for path in sorted(folder.glob("f_*.jpg"))[:count * step:step]]
 
 
-def mobilesam_ok(data, *, cached, cutout=False):
+def mobilesam_ok(data, *, expected_shape, cached, cutout=False):
     header, payload = data["result_image"].split(",", 1)
     image = cv2.imdecode(np.frombuffer(base64.b64decode(payload, validate=True), np.uint8), cv2.IMREAD_UNCHANGED)
     return (header == "data:image/png;base64" and image is not None
-            and image.shape == (data["height"], data["width"], 4 if cutout else 3)
+            and (data["height"], data["width"]) == expected_shape
+            and image.shape == (*expected_shape, 4 if cutout else 3)
             and (not cutout or (image[:, :, 3].min() == 0 and image[:, :, 3].max() == 255
+                               and np.any((image[:, :, 3] > 0) & (image[:, :, 3] < 255))
                                and not image[image[:, :, 3] == 0, :3].any()))
             and data["encoder_cached"] is cached and (data["encoder_ms"] == 0 if cached else data["encoder_ms"] > 0)
             and 0 < data["decoder_ms"] < 250 and data["total_ms"] >= data["decoder_ms"]
@@ -121,6 +123,7 @@ def main():
     group = PUBLIC / "ch6/6_group_probe.jpg"
     traffic, street = PUBLIC / "ch5/sample_dense_traffic.jpg", PUBLIC / "ch5/sample_street_occluded.jpg"
     sam = original_url(voc)
+    sam_shape = cv2.imdecode(np.fromfile(str(voc), np.uint8), cv2.IMREAD_COLOR).shape[:2]
     positive = {"x": .55, "y": .45, "label": 1}
     negative = {"x": .05, "y": .05, "label": 0}
     doc = data_url(PUBLIC / "ch2/doc_sample_skewed.png")
@@ -189,11 +192,17 @@ def main():
         ("POST", "/api/ch4/segment", {"image": data_url(rice), "method": "adaptive", "param": 7}, lambda r: r["result_image"]),
         ("POST", "/api/ch4/segment", {"image": data_url(voc), "method": "deeplabv3"}, lambda r: r["info"]["detected_classes"]),
         ("POST", "/api/ch4/mobilesam", {"image": sam, "points": [positive], "view": "overlay"},
-         lambda r: mobilesam_ok(r, cached=False)),
+         lambda r: mobilesam_ok(r, expected_shape=sam_shape, cached=False)),
         ("POST", "/api/ch4/mobilesam", {"image": sam, "points": [positive, negative], "view": "cutout"},
-         lambda r: mobilesam_ok(r, cached=True, cutout=True)),
+         lambda r: mobilesam_ok(r, expected_shape=sam_shape, cached=True, cutout=True)),
         ("POST", "/api/ch4/mobilesam", {"image": sam, "box": [.18, .13, .85, .92], "view": "blur"},
-         lambda r: mobilesam_ok(r, cached=True)),
+         lambda r: mobilesam_ok(r, expected_shape=sam_shape, cached=True)),
+        ("POST", "/api/ch4/mobilesam", {"image": sam, "points": [positive], "view": "bg_blue", "feather": 4},
+         lambda r: mobilesam_ok(r, expected_shape=sam_shape, cached=True)),
+        ("POST", "/api/ch4/mobilesam", {"image": sam, "points": [positive], "view": "color_pop"},
+         lambda r: mobilesam_ok(r, expected_shape=sam_shape, cached=True)),
+        ("POST", "/api/ch4/mobilesam", {"image": sam, "points": [positive], "view": "inpaint"},
+         lambda r: mobilesam_ok(r, expected_shape=sam_shape, cached=True)),
         ("POST", "/api/ch5/detect", {"image": original_url(traffic), "mode": "full", "nms_iou": .45}, lambda r: r["class_counts"].get("car", 0) >= 1),
         ("POST", "/api/ch5/detect", {"image": original_url(traffic), "mode": "tiles", "nms_iou": .45},
          lambda r: r["tiles"] > 1 and r["new_count"] > 0 and all("new_from_tiles" in b for b in r["boxes"])),

@@ -29,6 +29,8 @@ export interface CocoScores {
   small_tp_iou50?: number; small_fp_iou50?: number; predictions?: number; parameters?: number
 }
 
+export interface CocoDetectorScores extends CocoScores { model: string; mask_ap?: number }
+
 interface ImageRender { image: string; detections: Array<{ label: string; score: number }>; cpu_latency_ms: number }
 
 export type SahiScene = 'dense_traffic' | 'dense_herd'
@@ -45,7 +47,10 @@ export interface DetectionVisuals {
       full: string; tiles: string; full_count: number; tile_count: number; new_count: number
       rtx4090_small_matches?: Record<DetectionMode, number>
     }>
-    street: SampleComparison & { yolo: string; faster: string; yolo_count: number; faster_count: number }
+    street: SampleComparison & {
+      yolo: string; faster: string; yolo_count: number; faster_count: number
+      rtdetr?: string; rtdetr_count?: number; rtdetr_classes?: Record<string, number>
+    }
   }
 }
 
@@ -56,8 +61,11 @@ export interface DetectionMetrics {
   confidence_threshold: number
   results: Record<DetectionMode, DetectionResult & { tp: number; fp: number; fn: number; p50_ms: number; p95_ms: number }>
   coco?: { dataset: string; image_count: number; device: string; small_recovered: number; small_lost: number; tile_size: number; tile_stride: number;
-    results: Record<DetectionMode, CocoScores> } | null
-  twostage?: { image_count: number; device: string; results: Array<CocoScores & { model: string; mask_ap?: number }> } | null
+    model?: string;
+    results: Record<DetectionMode, CocoScores> & {
+      fused?: CocoScores & { small_recovered?: number; small_lost?: number; tile_max_px_area?: number }
+    } } | null
+  twostage?: { image_count: number; device: string; seed?: number; results: CocoDetectorScores[] } | null
   classroom?: {
     yolov1?: { output_shape: number[]; initialized_loss: number; image: string } | null
     yolov3?: { scales: number[]; detections: Array<{ label: string; score: number }>; image: string } | null

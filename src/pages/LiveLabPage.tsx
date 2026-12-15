@@ -11,7 +11,7 @@ import type { BackendProps } from '../components/live/LiveStatusBanner'
 const LABS = [
   { id: 'ch2', no: 'Ch.02', title: '滤波 · 文档扫描 · 全景拼接', offline: true, Lab: Ch2LiveLab },
   { id: 'ch3', no: 'Ch.03', title: '手写数字 · Grad-CAM · CLIP', offline: false, Lab: Ch3LiveLab },
-  { id: 'ch4', no: 'Ch.04', title: '阈值 · 聚类 · DeepLabv3', offline: true, Lab: Ch4LiveLab },
+  { id: 'ch4', no: 'Ch.04', title: '智能抠图工坊', offline: false, Lab: Ch4LiveLab },
   { id: 'ch5', no: 'Ch.05', title: 'NMS · SAHI · 摄像头检测', offline: true, Lab: Ch5LiveLab },
   { id: 'ch6', no: 'Ch.06', title: '班级合照点名', offline: false, Lab: Ch6LiveLab },
   { id: 'ch7', no: 'Ch.07', title: '越线与电子围栏', offline: true, Lab: Ch7LiveLab },

@@ -84,7 +84,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
           { id: 'basic' as SectionTab, label: '01 / 基础原理（PPT 4.1–4.4 补充对照）', desc: 'K-Means 坐标特征、光照不均局部阈值、标记分水岭' },
           { id: 'lab' as SectionTab, label: '02 / 上机实验（上机 4 全套 6 练习）', desc: 'Mean Shift、SLIC、Canny 从零、反卷积、FCN 32/16/8' },
           { id: 'upgrade' as SectionTab, label: '03 / 改进与对比', desc: 'DeepLabv3 消融、SegFormer-B2 与 MobileSAM' },
-          { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '经典离线分割、MobileSAM 点框提示与 DeepLabv3' },
+          { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '智能抠图工坊：点击框选抠图、换底、虚化与擦除' },
         ].map((item) => (
           <button
             key={item.id}

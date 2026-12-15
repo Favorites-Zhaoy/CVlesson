@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { expImgUrl } from '../../lib/api'
 import { iou } from '../../lib/detection'
-import type { Box, CocoScores, DetectionMetrics, SahiScene } from '../../types/advancedExperiments'
+import type { Box, CocoDetectorScores, DetectionMetrics, SahiScene } from '../../types/advancedExperiments'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
 import { ColorMath } from '../blueprint/ColorMath'
 import { SplitComparator } from '../blueprint/SplitComparator'
@@ -105,38 +105,62 @@ function DetectionPrimer() {
 
 const SAHI_SCENES: Record<SahiScene, string> = { dense_traffic: '十字路口密集车流 / 行人', dense_herd: '远景草场密集目标' }
 
-function SpeedAccuracyPlot({ models, yoloParameters }: { models: CocoScores[]; yoloParameters?: number }) {
-  const names = ['YOLOv8n', 'Faster R-CNN', 'Mask R-CNN']
-  const colors = ['#FF4D00', '#1D4ED8', '#7340A9']
-  const maxMs = Math.ceil(Math.max(...models.map(model => model.p50_ms)) / 15) * 15
-  const x = (ms: number) => 52 + (ms / maxMs) * 484
-  const y = (ap: number) => 234 - (ap - 50) / 30 * 194
+interface DetectorStyle {
+  name: string
+  paradigm: string
+  color: string
+  labelPosition: 'left' | 'right' | 'below'
+}
+
+const DETECTOR_STYLES: Partial<Record<string, DetectorStyle>> = {
+  YOLOv8n: { name: 'YOLOv8n', paradigm: '轻量单阶段', color: '#FF4D00', labelPosition: 'right' },
+  'Faster R-CNN R50-FPN v2': { name: 'Faster R-CNN', paradigm: '经典两阶段', color: '#1D4ED8', labelPosition: 'below' },
+  'Mask R-CNN R50-FPN v2': { name: 'Mask R-CNN', paradigm: '两阶段+掩码', color: '#7340A9', labelPosition: 'left' },
+  YOLOv8l: { name: 'YOLOv8l', paradigm: '同量级单阶段', color: '#D97706', labelPosition: 'left' },
+  'RT-DETR-L': { name: 'RT-DETR-L', paradigm: '端到端免 NMS', color: '#047857', labelPosition: 'right' },
+}
+
+type DetectorResult = CocoDetectorScores & DetectorStyle
+
+const parameterLabel = (count?: number) => count === undefined ? '—' : `${(count / 1e6).toFixed(2)} M`
+
+function SpeedAccuracyPlot({ models, device }: { models: DetectorResult[]; device: string }) {
+  const left = 46, right = 552, top = 42, bottom = 243
+  const maxMs = Math.ceil(Math.max(20, ...models.map(model => model.p50_ms)) / 20) * 20
+  const apTicks = [38, 44, 50, 56, 62]
+  const x = (ms: number) => left + (ms / maxMs) * (right - left)
+  const y = (ap: number) => bottom - (ap - apTicks[0]) / (apTicks[4] - apTicks[0]) * (bottom - top)
   return <figure className="border border-[#161615] bg-white p-3 sm:p-4">
     <figcaption className="flex flex-wrap items-baseline justify-between gap-1 text-xs">
       <strong>精度与速度权衡</strong><span className="text-[#52514E]">气泡面积表示参数量</span>
     </figcaption>
-    <svg viewBox="0 0 560 278" className="mx-auto block w-full max-w-3xl font-mono-tech" role="img" aria-label="三种检测器的 COCO AP50 与 RTX 4090 p50 延迟散点图">
-      <text x="13" y="22" fontSize="12" fill="#161615">AP50 (%)</text>
-      {[50, 60, 70, 80].map(value => <g key={value}>
-        <line x1={52} x2={536} y1={y(value)} y2={y(value)} stroke="#CFC9B8" strokeDasharray="4 3" />
-        <text x="43" y={y(value) + 4} textAnchor="end" fill="#52514E" fontSize="12">{value}</text>
+    <svg viewBox="0 0 580 284" className="mx-auto block w-full max-w-3xl font-mono-tech" role="img" aria-label={`COCO AP50:95 与 ${device} 单图 p50 延迟散点图`}>
+      <text x="13" y="22" fontSize="12" fill="#161615">AP50:95 (%)</text>
+      {apTicks.map(value => <g key={value}>
+        <line x1={left} x2={right} y1={y(value)} y2={y(value)} stroke="#CFC9B8" strokeDasharray="4 3" />
+        <text x={left - 9} y={y(value) + 4} textAnchor="end" fill="#52514E" fontSize="12">{value}</text>
       </g>)}
       {[0, .25, .5, .75, 1].map(fraction => <g key={fraction}>
-        <line x1={x(fraction * maxMs)} x2={x(fraction * maxMs)} y1={40} y2={234} stroke="#CFC9B8" strokeDasharray="4 3" />
-        <text x={x(fraction * maxMs)} y="251" textAnchor="middle" fontSize="12" fill="#52514E">{fraction * maxMs}</text>
+        <line x1={x(fraction * maxMs)} x2={x(fraction * maxMs)} y1={top} y2={bottom} stroke="#CFC9B8" strokeDasharray="4 3" />
+        <text x={x(fraction * maxMs)} y={bottom + 17} textAnchor="middle" fontSize="12" fill="#52514E">{fraction * maxMs}</text>
       </g>)}
-      <path d="M52 40V234H536" fill="none" stroke="#161615" strokeWidth="1.4" />
-      <text x="294" y="273" textAnchor="middle" fontSize="12" fill="#161615">RTX 4090 · p50 延迟 (ms)</text>
-      {models.map((model, index) => {
-        const params = model.parameters ?? yoloParameters
-        const radius = params ? 3 * Math.sqrt(params / 1e6) : 6
-        const right = index !== 2
-        const labelX = right ? radius + 8 : -radius - 8
-        return <g key={names[index]} transform={`translate(${x(model.p50_ms)} ${y(model.ap50 * 100)})`}>
-          <circle r={radius} fill={colors[index]} fillOpacity=".2" stroke={colors[index]} strokeWidth="1.7" />
-          <circle r="2.5" fill={colors[index]} />
-          <text x={labelX} y="-3" textAnchor={right ? 'start' : 'end'} fill="#161615" fontSize="13" fontWeight="700">{names[index]}</text>
-          <text x={labelX} y="13" textAnchor={right ? 'start' : 'end'} fill="#52514E" fontSize="11">{pct(model.ap50)} · {model.p50_ms} ms{params && ` · ${(params / 1e6).toFixed(2)} M`}</text>
+      <path d={`M${left} ${top}V${bottom}H${right}`} fill="none" stroke="#161615" strokeWidth="1.4" />
+      <text x={(left + right) / 2} y="278" textAnchor="middle" fontSize="12" fill="#161615">单图 p50 延迟 (ms)</text>
+      {models.map(model => {
+        const radius = model.parameters === undefined ? 0 : 3 * Math.sqrt(model.parameters / 1e6)
+        const offset = radius + 8
+        const labels = {
+          left: { x: -offset, y: -11, anchor: 'end' },
+          right: { x: offset, y: -3, anchor: 'start' },
+          below: { x: 0, y: offset + 7, anchor: 'middle' },
+        } as const
+        const label = labels[model.labelPosition]
+        return <g key={model.model} transform={`translate(${x(model.p50_ms)} ${y(model.ap * 100)})`}>
+          <title>{`${model.model}，AP50:95 ${pct(model.ap)}，p50 ${model.p50_ms} ms，参数量 ${parameterLabel(model.parameters)}`}</title>
+          <circle r={radius} fill={model.color} fillOpacity=".2" stroke={model.color} strokeWidth="1.7" />
+          <circle r="2.5" fill={model.color} />
+          <text x={label.x} y={label.y} textAnchor={label.anchor} fill="#161615" fontSize="13" fontWeight="700">{model.name}</text>
+          <text x={label.x} y={label.y + 19} textAnchor={label.anchor} fill="#52514E" fontSize="11">{pct(model.ap)} / {model.p50_ms} ms</text>
         </g>
       })}
     </svg>
@@ -146,19 +170,40 @@ function SpeedAccuracyPlot({ models, yoloParameters }: { models: CocoScores[]; y
 export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & BackendProps) {
   const [tab, setTab] = useState<ChapterTab>('basic')
   const [scene, setScene] = useState<SahiScene>('dense_traffic')
+  const [streetModel, setStreetModel] = useState<'rtdetr' | 'faster'>('rtdetr')
   const v = data.visuals
   const coco = data.coco
+  const { full, tiles, fused } = coco?.results ?? {}
+  const sahiResult = fused ?? tiles
+  const tileArea = fused?.tile_max_px_area
+  const tileSide = tileArea === undefined ? undefined : Math.sqrt(tileArea)
+  const recovered = fused ? fused.small_recovered : coco?.small_recovered
+  const lost = fused ? fused.small_lost : coco?.small_lost
+  const netRecovered = recovered !== undefined && lost !== undefined ? recovered - lost : undefined
   const samples = v?.coco_samples
   const sahi = samples?.sahi[scene]
   const street = samples?.street
-  const twostage = data.twostage?.results ?? []
-  const [yolo, faster, mask] = [twostage.find(r => r.model.startsWith('YOLO')), twostage.find(r => r.model.startsWith('Faster')), twostage.find(r => r.model.startsWith('Mask'))]
+  const streetRtdetr = streetModel === 'rtdetr' ? street?.rtdetr : undefined
+  const streetRightName = streetRtdetr ? 'RT-DETR-L' : 'Faster R-CNN'
+  const streetRightCount = streetRtdetr ? street?.rtdetr_count : street?.faster_count
+  const benchmark = data.twostage
+  const benchmarkScope = benchmark ? `COCO val2017 固定 ${benchmark.image_count} 张图像` : undefined
+  const detectors: DetectorResult[] = (benchmark?.results ?? []).map(result => ({
+    ...result,
+    parameters: result.parameters ?? (result.model === 'YOLOv8n' ? samples?.yolo_parameters : undefined),
+    ...(DETECTOR_STYLES[result.model] ?? { name: result.model, paradigm: '—', color: '#52514E', labelPosition: 'right' }),
+  }))
+  const yolo = detectors.find(model => model.model === 'YOLOv8n')
+  const faster = detectors.find(model => model.name === 'Faster R-CNN')
+  const mask = detectors.find(model => model.name === 'Mask R-CNN')
+  const yoloLarge = detectors.find(model => model.model === 'YOLOv8l')
+  const rtdetr = detectors.find(model => model.model === 'RT-DETR-L')
   const runs = v?.viola_jones_ablation.runs ?? []
   return <div className="space-y-6">
     <ChapterTabs tab={tab} onChange={setTab} items={[
       { id: 'basic', label: '01 / 基础原理（PPT 5.1–5.4）', desc: 'IoU · NMS · Anchor 交互图解与三代检测范式' },
       { id: 'lab', label: '02 / 上机实验（上机 5 全套 + 6-1/6-2）', desc: 'HOG+SVM、Viola–Jones、Faster/Mask R-CNN、YOLOv1/v3' },
-      { id: 'upgrade', label: '03 / 改进与对比（SAHI 切片 · 精度-速度）', desc: 'COCO val2017 5000 张全量评测与两阶段对照' },
+      { id: 'upgrade', label: '03 / 改进与对比', desc: fused && rtdetr ? '尺度门控 SAHI 融合与五种检测器对比' : 'SAHI 切片推理与检测器对比' },
       { id: 'live', label: '04 / 实时实验台', desc: '内置样图与上传检测、实时摄像头' },
     ]} />
 
@@ -176,7 +221,7 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
             ]} />
         </div>
       </BlueprintCard>
-      <BlueprintCard figNo="EXP. 5-B" tag="PPT 5.2 / 5.3 范式演进" title="手工特征 → 两阶段 → 单阶段：三代检测器结构对照">
+      <BlueprintCard figNo="EXP. 5-B" tag="PPT 5.2 / 5.3 范式演进" title="从手工特征到两阶段和单阶段检测器">
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <ParadigmCard tone="ink" title="① 传统手工特征 + 滑窗" subtitle="HOG + SVM / Haar + AdaBoost 级联"
@@ -184,15 +229,15 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
               footer="上机 6-1 车辆检测 · 上机 6-2 人脸检测" />
             <ParadigmCard tone="cobalt" title="② 两阶段：区域提议 + 分类回归" subtitle="R-CNN → Fast R-CNN → Faster R-CNN → Mask R-CNN"
               points={['RPN 在共享特征图上生成候选框（替代选择性搜索）', 'RoI Pooling / RoI Align 把候选区域对齐成固定尺寸', '第二阶段精分类并回归框偏移', 'Mask R-CNN 增加并行的逐 RoI 掩码分支']}
-              footer={faster ? `COCO 300 张：AP50 ${pct(faster.ap50)} · p50 ${faster.p50_ms} ms` : '上机 5-1 / 5-2'} />
+              footer={faster ? `AP50 ${pct(faster.ap50)}，p50 ${faster.p50_ms} ms` : '上机 5-1 / 5-2'} />
             <ParadigmCard tone="signal" title="③ 单阶段：密集网格直接回归" subtitle="YOLOv1 → YOLOv3 → YOLOv8"
-              points={['YOLOv1：S×S 网格每格预测 B 个框 + 一组类别概率', 'YOLOv3：Darknet-53 + 13/26/52 三尺度预测，每尺度 3 个 anchor', 'YOLOv8：无 anchor 解耦头，分类与回归分支分离', '一次前向完成检测，速度快、小目标较弱']}
-              footer={yolo ? `COCO 300 张：AP50 ${pct(yolo.ap50)} · p50 ${yolo.p50_ms} ms` : '上机 5-3 / 5-4'} />
+              points={['YOLOv1：S×S 网格每格预测 B 个框 + 一组类别概率', 'YOLOv3：Darknet-53 + 13/26/52 三尺度预测，每尺度 3 个 anchor', 'YOLOv8：无 anchor 解耦头，分类与回归分支分离', '一次前向直接预测类别和边界框']}
+              footer={yolo ? `AP50 ${pct(yolo.ap50)}，p50 ${yolo.p50_ms} ms` : '上机 5-3 / 5-4'} />
           </div>
-          {yolo && faster && <AnalysisNote title="范式对比结论">
-            <li>同一 RTX 4090、同一批 300 张 COCO val2017 图像上，两阶段 Faster R-CNN 的 AP50 为 <strong>{pct(faster.ap50)}</strong>，比 YOLOv8n 高 {gain(faster.ap50, yolo.ap50)}，小目标 AP 高 {gain(faster.ap_small, yolo.ap_small)}。</li>
-            <li>代价是单图 p50 延迟从 <strong>{yolo.p50_ms} ms</strong> 增至 <strong>{faster.p50_ms} ms</strong>（约 {(faster.p50_ms / yolo.p50_ms).toFixed(1)} 倍）。</li>
-            <li>两阶段的候选区域重采样带来更精细的定位，单阶段则以密集预测换取吞吐。</li>
+          {benchmark && yolo && faster && <AnalysisNote title="范式对比结论">
+            <li>用 {benchmark.device} 在同一批 {benchmarkScope}上评测时，YOLOv8n 单图 p50 为 <strong>{yolo.p50_ms} ms</strong>。Faster R-CNN 的 p50 为 {faster.p50_ms} ms，框 AP50:95 从 YOLOv8n 的 {pct(yolo.ap)} 提高到 {pct(faster.ap)}。</li>
+            {yoloLarge && <li>换成参数量与 Faster R-CNN 接近的 YOLOv8l，框 AP50:95 达到 <strong>{pct(yoloLarge.ap)}</strong>，小目标 AP 也从 {pct(faster.ap_small)} 提高到 {pct(yoloLarge.ap_small)}。比较检测范式时，应把模型规模和延迟一起考虑。</li>}
+            {rtdetr && <li>端到端的 RT-DETR-L 无需 NMS，在本组模型中框 AP50:95 最高（<strong>{pct(rtdetr.ap)}</strong>）。{mask && '遇到需要像素级实例轮廓的任务，可以选用带掩码分支的 Mask R-CNN。'}</li>}
           </AnalysisNote>}
         </div>
       </BlueprintCard>
@@ -290,63 +335,78 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
       </BlueprintCard>}
     </div>}
 
-    {tab === 'upgrade' && coco && <div className="space-y-6">
-      <BlueprintCard figNo="UPG. 5-A" tag="改进：SAHI 切片推理" title="全图直接推理 vs 切片推理：找回小目标的视觉对照与 COCO 全量评测">
+    {tab === 'upgrade' && <div className="space-y-6">
+      {coco && full && tiles && sahiResult && <BlueprintCard figNo="UPG. 5-A" tag="SAHI 切片推理" title={fused ? 'SAHI 切片推理与尺度门控融合' : '全图推理与 SAHI 切片对比'}>
         <div className="space-y-5">
           <PrincipleNote title="切片推理">SAHI 将原图切成 {coco.tile_size}×{coco.tile_size} 的重叠窗口，步长 {coco.tile_stride} px。每片单独缩放后推理，小目标在网络输入中占比增大。检测框映射回原图后，按类别做 NMS。</PrincipleNote>
           {sahi && <div className="mx-auto max-w-3xl space-y-3">
             <div className="flex flex-wrap gap-1.5" aria-label="SAHI 实景样图">
               {(Object.keys(SAHI_SCENES) as SahiScene[]).map(id => <button key={id} type="button" className={chipButton} aria-pressed={scene === id} onClick={() => setScene(id)}>{SAHI_SCENES[id]}</button>)}
             </div>
-              <SplitComparator beforeLabel={`YOLOv8n 全图 · ${sahi.full_count} 框`} afterLabel={`SAHI 切片 · ${sahi.tile_count} 框`} heightClass="h-auto" aspectRatio={sahi.width / sahi.height} initialPercent={50}
+              <SplitComparator beforeLabel={`原生全图（${sahi.full_count} 框）`} afterLabel={`纯切片（${sahi.tile_count} 框）`} heightClass="h-auto" aspectRatio={sahi.width / sahi.height} initialPercent={50}
                 beforeContent={<img src={expImgUrl('ch5', sahi.full)} alt={`${SAHI_SCENES[scene]}全图推理结果`} className="size-full object-contain" />}
                 afterContent={<img src={expImgUrl('ch5', sahi.tiles)} alt={`${SAHI_SCENES[scene]}切片推理结果`} className="size-full object-contain" />} />
-            <p className="text-xs text-[#52514E]"><strong className="text-[#047857]">+{sahi.new_count} 个亮绿框</strong> · 切片中与全图同类框 IoU 均低于 0.5 的预测。本机可视化工作点 Conf {samples?.confidence} / NMS {samples?.nms_iou}。</p>
-            {sahi.rtx4090_small_matches && <p className="text-xs text-[#52514E]">原 RTX 4090 预测在 Conf 0.25 下与 COCO 标注匹配，小目标真阳性为 <strong>{sahi.rtx4090_small_matches.full} → {sahi.rtx4090_small_matches.tiles}</strong>（同类 IoU ≥ 0.5）。</p>}
+            <p className="text-xs text-[#52514E]"><strong className="text-[#047857]">{sahi.new_count} 个亮绿框</strong>标出纯切片中与全图同类框 IoU 均低于 0.5 的预测。样图使用置信度阈值 {samples?.confidence}、NMS 阈值 {samples?.nms_iou}。</p>
+            {sahi.rtx4090_small_matches && <p className="text-xs text-[#52514E]">{coco.device} 的预测与 COCO 标注匹配后，这张图的小目标真阳性从全图的 <strong>{sahi.rtx4090_small_matches.full}</strong> 个增至纯切片的 <strong>{sahi.rtx4090_small_matches.tiles}</strong> 个（置信度 ≥ {samples?.confidence}，同类 IoU ≥ 0.5）。</p>}
           </div>}
+          <p className="text-xs text-[#52514E]">{coco.dataset} 全量 {coco.image_count.toLocaleString()} 张图像，使用相同的 {coco.model ?? 'YOLOv8n'} 权重和 {coco.device}。指标卡对比原生全图与{fused ? '尺度门控融合' : '纯切片'}。</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <MetricTile label="小目标 AP_small" value={`${pct(coco.results.full.ap_small)} → ${pct(coco.results.tiles.ap_small)}`} sub={pp(coco.results.tiles.ap_small, coco.results.full.ap_small)} accent="positive" />
-            <MetricTile label="小目标召回 AR_small" value={`${pct(coco.results.full.ar_small)} → ${pct(coco.results.tiles.ar_small)}`} sub={pp(coco.results.tiles.ar_small, coco.results.full.ar_small)} accent="positive" />
-            <MetricTile label="找回小目标（IoU 0.5）" value={`+${coco.small_recovered.toLocaleString()}`} sub={`同时丢失 ${coco.small_lost} 个`} accent="signal" />
-            <MetricTile label="单图 p50 延迟" value={`${coco.results.full.p50_ms} → ${coco.results.tiles.p50_ms} ms`} sub={`约 ${(coco.results.tiles.p50_ms / coco.results.full.p50_ms).toFixed(1)} 倍 · ${coco.device}`} accent="cobalt" />
+            <MetricTile label="总 AP50:95" value={`${pct(full.ap)} → ${pct(sahiResult.ap)}`} sub={pp(sahiResult.ap, full.ap)} accent={fused ? 'positive' : 'ink'} />
+            <MetricTile label="总 AP50" value={`${pct(full.ap50)} → ${pct(sahiResult.ap50)}`} sub={pp(sahiResult.ap50, full.ap50)} accent={fused ? 'positive' : 'ink'} />
+            <MetricTile label="小目标 AP_small" value={`${pct(full.ap_small)} → ${pct(sahiResult.ap_small)}`} sub={`AR_small ${pct(full.ar_small)} → ${pct(sahiResult.ar_small)}`} accent="positive" />
+            {netRecovered !== undefined
+              ? <MetricTile label="净找回小目标（IoU 0.5）" value={netRecovered.toLocaleString(undefined, { signDisplay: 'exceptZero' })} sub={`单图 p50 ${full.p50_ms} → ${sahiResult.p50_ms} ms`} accent="signal" />
+              : <MetricTile label="单图 p50 延迟" value={`${full.p50_ms} → ${sahiResult.p50_ms} ms`} accent="cobalt" />}
           </div>
+          <DataTable label="SAHI 全量评测" columns={['推理方案', 'AP50:95', 'AP50', 'AP_small', 'AR_small', `${coco.device.replace(/^NVIDIA GeForce /, '')} p50`]}
+            rows={([
+              ['原生全图', full],
+              ['纯切片', tiles],
+              ...(fused ? [[`尺度门控融合（全图 + ${tileSide === undefined ? '小尺度' : `≤${tileSide}×${tileSide} px`} 切片框）`, fused] as const] : []),
+            ] as const).map(([name, score]) => [name, pct(score.ap), pct(score.ap50), pct(score.ap_small), pct(score.ar_small), `${score.p50_ms} ms`])}
+            highlight={fused ? 2 : undefined} />
           <AnalysisNote>
-            <li>在 COCO val2017 全部 {coco.image_count} 张图上（同一权重、score 阈值 0.001、NMS 0.45），切片使 AP_small 提升 {gain(coco.results.tiles.ap_small, coco.results.full.ap_small)}、AR_small 提升 {gain(coco.results.tiles.ar_small, coco.results.full.ar_small)}，净找回 {coco.small_recovered - coco.small_lost} 个小目标。</li>
-            <li>整体 AP 从 {pct(coco.results.full.ap)} 降到 {pct(coco.results.tiles.ap)}：切片边界会把大目标截断成多个局部框，小目标误检也从 {coco.results.full.small_fp_iou50?.toLocaleString()} 增至 {coco.results.tiles.small_fp_iou50?.toLocaleString()}。</li>
-            <li>切片适合遥感、监控远景等小目标占主导的场景，实际部署常与全图结果融合，或只在全图漏检区域补切片。</li>
+            <li>纯切片让小目标 AP 提高 {gain(tiles.ap_small, full.ap_small)}，召回率提高 {gain(tiles.ar_small, full.ar_small)}。但切片边界可能把同一个大目标截成多个局部框，整体 AP50:95 从 <strong>{pct(full.ap)}</strong> 降到 <strong>{pct(tiles.ap)}</strong>。</li>
+            {fused && <>
+              <li>尺度门控融合保留全图候选框来覆盖大目标，只加入{tileArea === undefined ? '小尺度的' : `映射回原图后面积不超过 ${tileArea.toLocaleString()} px² 的`}切片框，再按类别做 NMS。总 AP50:95 提高到 <strong>{pct(fused.ap)}</strong>，AP50 提高到 {pct(fused.ap50)}，小目标 AP 提高到 {pct(fused.ap_small)}。</li>
+              <li>{recovered !== undefined && lost !== undefined && <>相对全图，融合找回 {recovered.toLocaleString()} 个小目标，同时丢失 {lost.toLocaleString()} 个。</>}融合需要额外推理，单图 p50 约为 <strong>{fused.p50_ms.toFixed(1)} ms</strong>。</li>
+            </>}
           </AnalysisNote>
         </div>
-      </BlueprintCard>
+      </BlueprintCard>}
 
-      {yolo && faster && mask && <BlueprintCard figNo="UPG. 5-B" tag="前沿对比：单阶段 vs 两阶段" title={`精度-速度权衡（COCO val2017 固定子集 ${data.twostage?.image_count} 张，${data.twostage?.device}）`}>
+      {benchmark && detectors.length > 0 && <BlueprintCard figNo="UPG. 5-B" tag="检测器横评" title={rtdetr ? '单阶段、两阶段与端到端免 NMS 检测器对比' : '单阶段与两阶段检测器对比'}>
         <div className="space-y-5">
-          {street && <div className="mx-auto max-w-3xl space-y-2">
-            <SplitComparator beforeLabel={`YOLOv8n · ${street.yolo_count} 框`} afterLabel={`Faster R-CNN · ${street.faster_count} 框`} heightClass="h-auto" aspectRatio={street.width / street.height} initialPercent={50}
+          <p className="text-xs text-[#52514E]">{benchmarkScope}{benchmark.seed !== undefined && `（seed = ${benchmark.seed}）`}，统一在 {benchmark.device} 上评测。</p>
+          {street && <div className="mx-auto max-w-3xl space-y-3">
+            {street.rtdetr && <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="林荫街景右侧对比模型">
+              <span className="mr-1 text-xs text-[#52514E]">右侧模型</span>
+              <button type="button" className={chipButton} aria-pressed={streetModel === 'rtdetr'} onClick={() => setStreetModel('rtdetr')}>RT-DETR-L</button>
+              <button type="button" className={chipButton} aria-pressed={streetModel === 'faster'} onClick={() => setStreetModel('faster')}>Faster R-CNN</button>
+            </div>}
+            <SplitComparator beforeLabel={`YOLOv8n（${street.yolo_count} 框）`} afterLabel={streetRightCount === undefined ? streetRightName : `${streetRightName}（${streetRightCount} 框）`} heightClass="h-auto" aspectRatio={street.width / street.height} initialPercent={50}
               beforeContent={<img src={expImgUrl('ch5', street.yolo)} alt="林荫街景的 YOLOv8n 检测框" className="size-full object-contain" />}
-              afterContent={<img src={expImgUrl('ch5', street.faster)} alt="同一林荫街景的 Faster R-CNN 检测框" className="size-full object-contain" />} />
-            <p className="text-xs text-[#52514E]">同一张林荫街景（COCO val2017），左侧为橙框，右侧为蓝框。拖动滑块可对照重叠骑手和车辆的框位置与覆盖范围。</p>
+              afterContent={<img src={expImgUrl('ch5', streetRtdetr ?? street.faster)} alt={`同一林荫街景的 ${streetRightName} 检测框`} className="size-full object-contain" />} />
+            <p className="text-xs text-[#52514E]">同一张林荫街景中，左侧为 YOLOv8n 的橙框，右侧为 {streetRightName} 的{streetRtdetr ? '绿框' : '蓝框'}。拖动滑块观察路边车辆和相互遮挡的骑手。</p>
           </div>}
-          <SpeedAccuracyPlot models={[yolo, faster, mask]} yoloParameters={samples?.yolo_parameters} />
+          <SpeedAccuracyPlot models={detectors} device={benchmark.device} />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {([['AP50（越高越好）', (r: typeof yolo) => Number((100 * r.ap50).toFixed(2)), '%', 100],
-              ['小目标 AP_small（越高越好）', (r: typeof yolo) => Number((100 * r.ap_small).toFixed(2)), '%', 50],
-              ['单图 p50 延迟（越低越好）', (r: typeof yolo) => r.p50_ms, ' ms', 60]] as const).map(([title, pick, unit, max]) =>
+            {([['AP50:95（越高越好）', (model: DetectorResult) => Number((100 * model.ap).toFixed(2)), '%'],
+              ['小目标 AP_small（越高越好）', (model: DetectorResult) => Number((100 * model.ap_small).toFixed(2)), '%'],
+              ['单图 p50 延迟（越低越好）', (model: DetectorResult) => model.p50_ms, ' ms']] as const).map(([title, pick, unit]) =>
               <div key={title} className="border border-[#161615] bg-[#F6F4EE] p-3">
                 <div className="mb-2 font-mono-tech text-[11px] font-bold">{title}</div>
-                <HorizontalBarList unit={unit} maxVal={max} items={[
-                  { label: 'YOLOv8n', value: pick(yolo), color: '#FF4D00' },
-                  { label: 'Faster R-CNN', value: pick(faster), color: '#1D4ED8' },
-                  { label: 'Mask R-CNN', value: pick(mask), color: '#7340A9' },
-                ]} />
+                <HorizontalBarList unit={unit} items={detectors.map(model => ({ label: model.name, value: pick(model), color: model.color }))} />
               </div>)}
           </div>
-          <DataTable label="单阶段与两阶段检测器对照" columns={['模型', 'AP50:95', 'AP50', 'AP_small', 'AR_small', 'p50', 'p95', '参数量', '掩码 AP']}
-            rows={twostage.map(r => [r.model, pct(r.ap), pct(r.ap50), pct(r.ap_small), pct(r.ar_small), `${r.p50_ms} ms`, `${r.p95_ms} ms`,
-              r.parameters ? `${(r.parameters / 1e6).toFixed(2)} M` : samples ? `${(samples.yolo_parameters / 1e6).toFixed(2)} M` : '3.2 M', r.mask_ap !== undefined ? pct(r.mask_ap) : '—'])} />
+          <DataTable label="COCO 检测器对照" columns={['模型', '范式', 'AP50:95', 'AP50', 'AP_small', 'AR_small', 'p50', 'p95', '参数量', '掩码 AP']}
+            rows={detectors.map(model => [model.model, model.paradigm, pct(model.ap), pct(model.ap50), pct(model.ap_small), pct(model.ar_small),
+              `${model.p50_ms} ms`, `${model.p95_ms} ms`, parameterLabel(model.parameters), model.mask_ap === undefined ? '—' : pct(model.mask_ap)])}
+            highlight={detectors.findIndex(model => model.model === 'RT-DETR-L')} />
           <AnalysisNote>
-            <li>两阶段模型的 AP50 比 YOLOv8n 高 13–14 个百分点，小目标 AP 高 13 个百分点以上，主要得益于 FPN 多尺度特征 + RoI Align 的二次精细定位。</li>
-            <li>YOLOv8n 只有约 3.2 M 参数，p50 延迟 {yolo.p50_ms} ms，比 Faster R-CNN 快约 {(faster.p50_ms / yolo.p50_ms).toFixed(0)} 倍。YOLOv8n 的 p95（{yolo.p95_ms} ms）明显高于 p50，来自少数大图的预处理与 NMS 开销。</li>
-            <li>实时视频、边缘设备优先单阶段；离线分析或对小目标、实例轮廓要求高时选两阶段。</li>
+            <li>COCO 评测覆盖 80 个类别。AP50:95 在从 0.50 到 0.95 的 10 个 IoU 阈值上取平均，AP_small 只统计标注面积小于 32×32 px 的目标。相比单类评测或采用 IoU 0.50 的传统 VOC 口径，COCO 对类别覆盖和定位精度的要求更高。</li>
+            {yolo && <li>YOLOv8n（{parameterLabel(yolo.parameters)}）的优势是速度，单图 p50 为 <strong>{yolo.p50_ms} ms</strong>。{yoloLarge && faster && <>同量级比较时，YOLOv8l（{parameterLabel(yoloLarge.parameters)}）比 Faster R-CNN（{parameterLabel(faster.parameters)}）的总 AP50:95 高 {gain(yoloLarge.ap, faster.ap)}，小目标 AP 高 {gain(yoloLarge.ap_small, faster.ap_small)}，p50 则从 {faster.p50_ms} ms 增至 {yoloLarge.p50_ms} ms。</>}</li>}
+            {rtdetr && <li>RT-DETR-L（CVPR 2024）的参数量为 {parameterLabel(rtdetr.parameters)}，低于 YOLOv8l 和 Faster R-CNN。它无需调 NMS，在本组取得最高的 AP50:95（<strong>{pct(rtdetr.ap)}</strong>）、AP50（{pct(rtdetr.ap50)}）和 AR_small（{pct(rtdetr.ar_small)}）。端侧实时可优先考虑 YOLOv8n，兼顾精度与延迟可在 YOLOv8l 和 RT-DETR-L 之间选择，需要实例掩码时可选 Mask R-CNN。</li>}
           </AnalysisNote>
         </div>
       </BlueprintCard>}

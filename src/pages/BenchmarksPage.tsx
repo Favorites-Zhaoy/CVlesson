@@ -159,16 +159,20 @@ export function BenchmarksPage() {
           <div className="font-mono-tech text-xs text-[#52514E]">第 4 章实验训练完成后自动填充真实指标...</div>
         )}
       </BlueprintCard>
-      <SummaryCard no="05" title="第 5 章：COCO val2017 SAHI 切片小目标改进与单阶段 / 两阶段检测器对照" to="/chapter/ch5"
-        note={ch5?.coco && ch5.twostage ? `SAHI 为 ${ch5.coco.image_count} 张全量评测；检测器对照为固定 ${ch5.twostage.image_count} 张子集（${ch5.coco.device}）。` : undefined}>
+      <SummaryCard no="05" title="第 5 章 目标检测的尺度门控融合与模型对比" to="/chapter/ch5"
+        note={ch5?.coco && ch5.twostage ? `SAHI 在 ${ch5.coco.dataset} 全量 ${ch5.coco.image_count.toLocaleString()} 张图像上评测，检测器使用固定 ${ch5.twostage.image_count} 张子集。两项评测均使用 ${ch5.coco.device}。` : undefined}>
         {ch5?.coco && ch5.twostage && (() => {
-          const { full, tiles } = ch5.coco.results
-          const [yolo, faster, mask] = ch5.twostage.results
+          const { full, tiles, fused } = ch5.coco.results
+          const sahi = fused ?? tiles
+          const models = ch5.twostage.results
+          const yoloLarge = models.find(model => model.model === 'YOLOv8l')
+          const faster = models.find(model => model.model.startsWith('Faster R-CNN'))
+          const rtdetr = models.find(model => model.model === 'RT-DETR-L')
           return <>
-            <MetricTile label="SAHI 小目标 AP_small" value={`${pct(full.ap_small)} → ${pct(tiles.ap_small)}`} sub={`AR_small ${pct(full.ar_small)} → ${pct(tiles.ar_small)}`} accent="positive" />
-            <MetricTile label="切片找回小目标" value={`+${ch5.coco.small_recovered.toLocaleString()}`} sub={`延迟 p50 ${full.p50_ms} → ${tiles.p50_ms} ms`} accent="signal" />
-            <MetricTile label="Faster R-CNN vs YOLOv8n AP50" value={`${pct(faster.ap50)} vs ${pct(yolo.ap50)}`} sub={`p50 ${faster.p50_ms} ms vs ${yolo.p50_ms} ms`} accent="cobalt" />
-            <MetricTile label="Mask R-CNN 掩码 AP" value={pct(mask.mask_ap ?? 0)} sub={`框 AP ${pct(mask.ap)} · p50 ${mask.p50_ms} ms`} accent="cobalt" />
+            <MetricTile label={fused ? '尺度门控 SAHI 总 AP50:95' : '纯切片总 AP50:95'} value={`${pct(full.ap)} → ${pct(sahi.ap)}`} sub={`AP50 ${pct(full.ap50)} → ${pct(sahi.ap50)}`} accent={fused ? 'positive' : 'ink'} />
+            <MetricTile label="小目标 AP_small" value={`${pct(full.ap_small)} → ${pct(sahi.ap_small)}`} sub={`AR_small ${pct(full.ar_small)} → ${pct(sahi.ar_small)}`} accent="positive" />
+            {yoloLarge && faster && <MetricTile label="同量级单阶段对比" value={`${pct(yoloLarge.ap)} vs ${pct(faster.ap)}`} sub={`AP50:95（${yoloLarge.model} vs Faster R-CNN）`} accent="cobalt" />}
+            {rtdetr && <MetricTile label="RT-DETR-L（端到端免 NMS）" value={pct(rtdetr.ap)} sub={`AP50:95 最高，AP50 ${pct(rtdetr.ap50)}${rtdetr.parameters === undefined ? '' : `，${(rtdetr.parameters / 1e6).toFixed(2)} M`}`} accent="signal" />}
           </>
         })()}
       </SummaryCard>

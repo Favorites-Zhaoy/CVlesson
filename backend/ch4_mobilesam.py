@@ -33,6 +33,11 @@ class EncodedImage:
 
 
 IMAGES: OrderedDict[bytes, EncodedImage] = OrderedDict()
+BACKGROUND_RGB = {
+    "bg_blue": (56, 132, 224),
+    "bg_red": (210, 48, 48),
+    "bg_white": (250, 250, 248),
+}
 
 
 def mobilesam_available():
@@ -61,7 +66,9 @@ class SegmentPrompt(BaseModel):
     image: str = Field(max_length=12_000_000)
     points: list[PromptPoint] = Field(default_factory=list, max_length=64)
     box: tuple[FiniteFloat, FiniteFloat, FiniteFloat, FiniteFloat] | None = None
-    view: Literal["overlay", "cutout", "blur"] = "overlay"
+    view: Literal["cutout", "bg_blue", "bg_red", "bg_white", "blur", "color_pop", "inpaint", "overlay"] = "overlay"
+    feather: int = Field(default=3, ge=0, le=16)
+    blur_strength: int = Field(default=18, ge=4, le=45)
 
 
 def as_pixels(coords, width, height):
@@ -133,22 +140,38 @@ def decode_prompt(model, encoded, points, box):
     return (mask > model.mask_threshold).cpu().numpy(), float(scores[0, best].clamp(0, 1)), decoder_ms
 
 
-def render_view(rgb, mask, view):
-    alpha = mask.astype(np.uint8) * 255
-    if view == "cutout":
-        pixels = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGRA)
-        pixels[~mask] = 0
-        pixels[:, :, 3] = alpha
-    elif view == "blur":
-        blurred = cv2.GaussianBlur(rgb, (0, 0), max(3, max(rgb.shape[:2]) / 60))
-        blurred[mask] = rgb[mask]
-        pixels = cv2.cvtColor(blurred, cv2.COLOR_RGB2BGR)
+def render_view(rgb, mask, view, feather=3, blur_strength=18):
+    binary = mask.astype(np.uint8) * 255
+    bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+    if view == "overlay":
+        pixels = bgr
+        pixels[mask] = (pixels[mask] * 0.58 + np.array([0, 77, 255]) * 0.42).astype(np.uint8)
+        contours, _ = cv2.findContours(binary, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+        cv2.drawContours(pixels, contours, -1, (216, 78, 29), max(1, max(rgb.shape[:2]) // 450), cv2.LINE_AA)
+    elif view == "inpaint":
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
+        dilated_mask = cv2.dilate(binary, kernel)
+        pixels = cv2.inpaint(bgr, dilated_mask, 5, cv2.INPAINT_TELEA)
     else:
-        overlay = rgb.copy()
-        overlay[mask] = (overlay[mask] * 0.58 + np.array([255, 77, 0]) * 0.42).astype(np.uint8)
-        contours, _ = cv2.findContours(alpha, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
-        cv2.drawContours(overlay, contours, -1, (29, 78, 216), max(1, max(rgb.shape[:2]) // 450), cv2.LINE_AA)
-        pixels = cv2.cvtColor(overlay, cv2.COLOR_RGB2BGR)
+        alpha = binary
+        if feather > 0:
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+            closed = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, kernel)
+            alpha = cv2.GaussianBlur(closed, (0, 0), max(0.6, feather * 0.55))
+        if view == "cutout":
+            pixels = cv2.cvtColor(bgr, cv2.COLOR_BGR2BGRA)
+            pixels[alpha == 0] = 0
+            pixels[:, :, 3] = alpha
+        else:
+            if view == "blur":
+                background = cv2.GaussianBlur(bgr, (0, 0), blur_strength)
+            elif view == "color_pop":
+                gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+                background = (gray * 0.85).astype(np.uint8)[..., None]
+            else:
+                background = np.array(BACKGROUND_RGB[view][::-1], dtype=np.uint8)
+            weight = alpha[..., None].astype(np.uint16)
+            pixels = ((bgr * weight + background * (255 - weight) + 127) // 255).astype(np.uint8)
     ok, png = cv2.imencode(".png", pixels, [cv2.IMWRITE_PNG_COMPRESSION, 1])
     if not ok:
         raise HTTPException(500, "无法编码分割结果。")
@@ -180,7 +203,7 @@ def segment(request: SegmentPrompt):
                 IMAGES.popitem(last=False)
         IMAGES.move_to_end(key)
         mask, score, decoder_ms = decode_prompt(model, encoded, points, box)
-    result = render_view(rgb, mask, request.view)
+    result = render_view(rgb, mask, request.view, request.feather, request.blur_strength)
     return {"result_image": result, "iou_score": round(score, 4), "foreground_pct": round(100 * mask.mean(), 2),
             "encoder_cached": cached, "encoder_ms": round(encoder_ms, 2), "decoder_ms": round(decoder_ms, 2),
             "total_ms": round(elapsed_ms(started), 2), "width": width, "height": height}
