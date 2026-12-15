@@ -6,7 +6,8 @@ import { HorizontalBarList, LineChartSVG, MetricTile } from '../experiments/Visu
 import { Ch8LiveLab } from '../live/Ch8LiveLab'
 import type { BackendProps } from '../live/LiveStatusBanner'
 import { chipButton, ExperimentResource } from '../live/shared'
-import { AnalysisNote, ChapterTabs, DataTable, Figure, ParadigmCard, PrincipleNote, type ChapterTab } from './ChapterKit'
+import { AnalysisNote, ChapterTabs, DataTable, Figure, ParadigmCard, pct, PrincipleNote, type ChapterTab } from './ChapterKit'
+import { PoseSmoothingReplay } from '../live/PoseSmoothingReplay'
 import { PoseComparison } from './PoseComparison'
 
 const WAVE_JOINTS = [[15, '左踝'], [9, '左腕'], [14, '右膝'], [8, '右肘']] as const
@@ -35,14 +36,14 @@ function JointWaveforms({ replay }: { replay: JointReplay }) {
 export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & BackendProps) {
   const [tab, setTab] = useState<ChapterTab>('basic')
   const v = data.visuals
-  const { joints, openpose, yolov8_pose: yolo, alphapose } = data
+  const { joints, openpose, yolov8_pose: yolo, yolov8m_pose: yoloM, alphapose } = data
   const reduction = 1 - joints.filtered_accel_rms_px_frame2 / joints.raw_accel_rms_px_frame2
   return <div className="space-y-6">
     <ChapterTabs tab={tab} onChange={setTab} items={[
       { id: 'basic', label: '01 / 基础原理（PPT 第 8 章 I–VI）', desc: '输入模态与任务区分、姿态估计三范式、2D vs 3D 卷积' },
       { id: 'lab', label: '02 / 上机实验（上机 7-1 · 7-2 · 7-3）', desc: 'AlphaPose / OpenPose / YOLOv8-Pose 同帧回放、I3D 行为识别' },
-      { id: 'upgrade', label: '03 / 改进与对比（关节点卡尔曼 · 三范式效率）', desc: '原始 vs 滤波 X(t)/Y(t) 波形、抖动 RMS 与延迟对比' },
-      { id: 'live', label: '04 / 实时实验台', desc: '真实视频上的骨架回放、角度波形与动作计数' },
+      { id: 'upgrade', label: '03 / 改进与对比', desc: '骨架去抖回放、推理延迟、COCO 关键点评测' },
+      { id: 'live', label: '04 / 实时实验台', desc: '舞蹈分段慢放、关节角波形、镜面跟练' },
     ]} />
 
     {tab === 'basic' && <div className="space-y-6">
@@ -51,12 +52,12 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <ParadigmCard tone="cobalt" title="RGB 帧序列" subtitle="外观 + 场景上下文" points={['信息最完整，可识别手持物体与场景', '受光照、背景和衣着干扰', '代表：TSN、I3D、SlowFast']} />
             <ParadigmCard tone="signal" title="光流" subtitle="显式的像素级运动" points={['去除静态外观，只保留运动模式', '计算代价高，常作为双流网络的第二路', '代表：Two-Stream、I3D 光流分支']} />
-            <ParadigmCard tone="positive" title="骨架关节点" subtitle="紧凑的人体几何结构" points={['每帧 17 / 25 个关节坐标，数据量极小', '对背景与衣着不敏感，依赖姿态估计质量', '代表：ST-GCN、关节角规则计数']} />
+            <ParadigmCard tone="positive" title="骨架关节点" subtitle="紧凑的人体几何结构" points={['每帧 17 / 25 个关节坐标，数据量极小', '对背景与衣着不敏感，依赖姿态估计质量', '代表：ST-GCN、关节角分析']} />
           </div>
           <DataTable label="动作理解任务区分" columns={['任务', '输入', '输出', '典型方法', '对应上机']} rows={[
             ['逐帧姿态估计', '单帧图像', '每人 K 个关节坐标 + 置信度', 'AlphaPose / OpenPose / YOLOv8-Pose', '上机 7-1 · 7-2'],
             ['片段级动作分类', '裁剪好的短视频片段', '整段的动作类别概率', 'I3D、TSN、SlowFast', '上机 7-3'],
-            ['时序动作定位', '未裁剪长视频', '动作类别 + 起止时间', 'BMN、ActionFormer', '实时台屈伸计数（规则版）'],
+            ['时序动作定位', '未裁剪长视频', '动作类别 + 起止时间', 'BMN、ActionFormer', '实时台舞蹈分段示范'],
           ]} />
           <PrincipleNote title="要点">单帧几何只描述“姿态”，跨帧变化才构成“动作”。片段分类假设输入已裁剪到动作附近；时序定位还要回答动作何时开始、何时结束，是更难的任务。</PrincipleNote>
         </div>
@@ -130,10 +131,10 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
     </div>}
 
     {tab === 'upgrade' && <div className="space-y-6">
-      <BlueprintCard figNo="UPG. 8-A" tag="改进：逐关节卡尔曼去抖（上机 7-6）" title="原始 vs 卡尔曼平滑：关节点 X(t) / Y(t) 时序波形与抖动 RMS">
+      <BlueprintCard figNo="UPG. 8-A" tag="上机 7-6" title="用卡尔曼滤波减轻骨架抖动">
         <div className="space-y-5">
           <PrincipleNote title="改进原理">姿态估计逐帧独立输出，关键点在相邻帧间会出现 1–数十像素的随机跳动。对每个 COCO-17 关节建立独立的恒速卡尔曼滤波器（状态 [x, y, vₓ, v_y]，观测噪声方差 100），置信度 ≥ {joints.confidence_threshold} 的观测才参与更新，缺测时只做预测。用二阶差分 ‖p(t+1) − 2p(t) + p(t−1)‖ 的均方根衡量抖动（px/帧²）。</PrincipleNote>
-          <ExperimentResource<JointReplay> chapter="ch8" filename="joints.json">{replay => <JointWaveforms replay={replay} />}</ExperimentResource>
+          <ExperimentResource<JointReplay> chapter="ch8" filename="joints.json">{replay => <div className="space-y-5"><PoseSmoothingReplay replay={replay} /><JointWaveforms replay={replay} /></div>}</ExperimentResource>
           <div className="grid grid-cols-3 gap-3">
             <MetricTile label="原始二阶抖动 RMS" value={`${joints.raw_accel_rms_px_frame2.toFixed(2)} px/帧²`} sub={`${joints.frame_count} 帧 · 课程 OpenPose 关键点`} accent="signal" />
             <MetricTile label="卡尔曼滤波后" value={`${joints.filtered_accel_rms_px_frame2.toFixed(2)} px/帧²`} sub={`抖动降低 ${(100 * reduction).toFixed(1)}%`} accent="positive" />
@@ -147,45 +148,108 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
         </div>
       </BlueprintCard>
 
-      <BlueprintCard figNo="UPG. 8-B" tag="前沿对比：姿态估计三范式效率" title="延迟、多人覆盖与检出人数对照（pose.mp4 同一组 50 帧）">
+      <BlueprintCard figNo="UPG. 8-B" title="姿态估计的单帧延迟">
         <ExperimentResource<PoseComparisonReplay> chapter="ch8" filename="pose-comparison.json">{replay => {
-          const mean = (key: 'alpha' | 'openpose') => (replay.frames.reduce((sum, f) => sum + f[key].length, 0) / replay.frames.length).toFixed(2)
-          return <div className="space-y-5">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="border border-[#161615] bg-[#F6F4EE] p-3">
-                <div className="mb-2 font-mono-tech text-[11px] font-bold">单帧 p50 延迟（CPU，越低越好）</div>
-                <HorizontalBarList unit=" ms" maxVal={360} items={[
-                  ...(openpose ? [{ label: 'OpenPose BODY_25（自底向上）', value: Number(openpose.latency_ms.p50.toFixed(1)), color: '#FF4D00' }] : []),
-                  ...(yolo ? [{ label: 'YOLOv8n-Pose（单阶段）', value: yolo.latency_ms.p50, color: '#059669' }] : []),
-                ]} />
-                <p className="mt-2 text-[11px] text-[#52514E]">AlphaPose 在 RTX 4090 上运行，未记录逐帧延迟，不与 CPU 结果混比。</p>
-              </div>
-              <div className="border border-[#161615] bg-[#F6F4EE] p-3">
-                <div className="mb-2 font-mono-tech text-[11px] font-bold">平均每帧检出人数</div>
-                <HorizontalBarList unit=" 人" maxVal={15} items={[
-                  { label: 'AlphaPose（上限 5）', value: Number(mean('alpha')), color: '#1D4ED8' },
-                  { label: 'OpenPose', value: Number(mean('openpose')), color: '#FF4D00' },
-                  ...(yolo ? [{ label: 'YOLOv8n-Pose', value: yolo.mean_people, color: '#059669' }] : []),
-                ]} />
-              </div>
-            </div>
-            <DataTable label="姿态估计三范式效率对照" columns={['方法', '范式', '设备', 'p50', 'p95', '有检出帧', '多人帧', '平均人数']} rows={[
-              ...(alphapose ? [['AlphaPose', '自顶向下', alphapose.device, '—', '—', `${alphapose.frames_with_detections}/${alphapose.frame_count}`, `${alphapose.frame_count}/${alphapose.frame_count}`, mean('alpha')]] : []),
-              ...(openpose ? [['OpenPose BODY_25', '自底向上 PAF', openpose.device, `${openpose.latency_ms.p50.toFixed(1)} ms`, `${openpose.latency_ms.p95.toFixed(1)} ms`, `${openpose.frames_with_detections}/${openpose.frames}`, `${openpose.multiperson_frames}/${openpose.frames}`, mean('openpose')]] : []),
-              ...(yolo ? [['YOLOv8n-Pose', '单阶段', yolo.device, `${yolo.latency_ms.p50} ms`, `${yolo.latency_ms.p95} ms`, `${yolo.frames_with_detections}/${yolo.frames}`, `${yolo.multiperson_frames}/${yolo.frames}`, yolo.mean_people.toFixed(2)]] : []),
+          const mean = (key: 'alpha' | 'openpose') => (replay.frames.reduce((sum, frame) => sum + frame[key].length, 0) / replay.frames.length).toFixed(2)
+          const gpu = [
+            { label: 'AlphaPose', latency: alphapose?.latency_ms, color: '#1D4ED8' },
+            { label: 'YOLOv8n-Pose', latency: yolo?.gpu_latency_ms, color: '#059669' },
+            { label: 'YOLOv8m-Pose', latency: yoloM?.gpu_latency_ms, color: '#7340A9' },
+          ].flatMap(row => row.latency ? [{ ...row, latency: row.latency }] : [])
+          return <div className="space-y-4">
+            <p className="text-xs text-[#52514E]">使用 pose.mp4 的同一组 50 个采样帧。p50 是中位数，p95 表示 95% 的帧在该时间内完成。</p>
+            {!!gpu.length && <ColumnChart label="RTX 4090 单帧延迟 p50" scale={10}
+              bars={gpu.map(({ label, latency, color }) => ({ label, value: latency.p50, text: `${latency.p50.toFixed(2)} ms`, color,
+                detail: `p95 ${latency.p95.toFixed(2)} ms` }))} />}
+            <DataTable label="姿态估计效率与多人覆盖" columns={['方法', '范式', '设备', 'p50', 'p95', '有检出帧', '多人帧', '平均人数']} rows={[
+              ...(alphapose ? [['AlphaPose', '自顶向下', 'RTX 4090', latencyLabel(alphapose.latency_ms?.p50),
+                latencyLabel(alphapose.latency_ms?.p95), `${alphapose.frames_with_detections}/${alphapose.frame_count}`, `${alphapose.frame_count}/${alphapose.frame_count}`, mean('alpha')]] : []),
+              ...(openpose ? [['OpenPose BODY_25', '自底向上', 'CPU', latencyLabel(openpose.latency_ms.p50, 1),
+                latencyLabel(openpose.latency_ms.p95, 1), `${openpose.frames_with_detections}/${openpose.frames}`, `${openpose.multiperson_frames}/${openpose.frames}`, mean('openpose')]] : []),
+              ...(yolo ? [['YOLOv8n-Pose', '单阶段', 'CPU', latencyLabel(yolo.latency_ms.p50, 1), latencyLabel(yolo.latency_ms.p95, 1),
+                `${yolo.frames_with_detections}/${yolo.frames}`, `${yolo.multiperson_frames}/${yolo.frames}`, yolo.mean_people.toFixed(2)],
+              ['YOLOv8n-Pose', '单阶段', 'RTX 4090', latencyLabel(yolo.gpu_latency_ms?.p50), latencyLabel(yolo.gpu_latency_ms?.p95),
+                '—', '—', '—']] : []),
+              ...(yoloM ? [['YOLOv8m-Pose', '单阶段', 'RTX 4090', latencyLabel(yoloM.gpu_latency_ms?.p50),
+                latencyLabel(yoloM.gpu_latency_ms?.p95), `${yoloM.frames_with_detections}/${yoloM.frames}`,
+                `${yoloM.multiperson_frames}/${yoloM.frames}`, yoloM.mean_people.toFixed(2)]] : []),
             ]} />
             <AnalysisNote>
-              <li>同为 CPU 推理，YOLOv8n-Pose 单帧 p50 约 {yolo?.latency_ms.p50} ms，比 OpenPose BODY_25 的 {openpose?.latency_ms.p50.toFixed(0)} ms 快约 {yolo && openpose ? (openpose.latency_ms.p50 / yolo.latency_ms.p50).toFixed(1) : '—'} 倍。</li>
-              <li>OpenPose 平均每帧组装出 {mean('openpose')} 人，覆盖远处小人体最多，但其中不少只有局部骨架。</li>
-              <li>AlphaPose 受课程封装的 5 框上限约束，人数固定为 5，单人质量最高。</li>
-              <li>实时多人应用通常选单阶段模型，需要精细单人姿态（如动作计数、康复评估）时选自顶向下，拥挤场景的全体姿态统计则更适合自底向上。</li>
+              {yolo && openpose && <li>在 CPU 上，OpenPose BODY_25 的 p50 为 {latencyLabel(openpose.latency_ms.p50, 1)}，YOLOv8n-Pose 为 {latencyLabel(yolo.latency_ms.p50, 1)}。</li>}
+              {alphapose?.latency_ms && yolo?.gpu_latency_ms && yoloM?.gpu_latency_ms && <li>在同一张 RTX 4090 上，YOLOv8n-Pose 的 p50 最低。YOLOv8m-Pose 多用 {latencyLabel(yoloM.gpu_latency_ms.p50 - yolo.gpu_latency_ms.p50)}，仍低于先检人再逐人估计的 AlphaPose。</li>}
+              <li>OpenPose 在这段视频里找出更多远处行人，其中部分只有局部骨架。AlphaPose 的课程代码每帧最多处理 5 人。</li>
             </AnalysisNote>
           </div>
         }}</ExperimentResource>
       </BlueprintCard>
+
+      {data.coco_keypoints && <CocoKeypoints data={data.coco_keypoints} />}
     </div>}
 
     {tab === 'live' && <Ch8LiveLab {...backend} />}
     {tab === 'lab' && !v && <p className="text-sm">缺少可视化资产，请先运行 python experiments/ch5_8/build_visual_assets.py。</p>}
   </div>
+}
+
+function latencyLabel(value: number | undefined, digits = 2) {
+  return value === undefined ? '—' : `${value.toFixed(digits)} ms`
+}
+
+function ColumnChart({ label, bars, scale }: { label: string; scale: number; bars: Array<{
+  label: string; value: number; text: string; color: string; detail?: string
+}> }) {
+  return <figure className="space-y-2 border border-[#161615]/30 bg-white p-3">
+    <figcaption className="text-xs font-bold">{label}</figcaption>
+    <div className="flex items-end gap-2 border-b border-[#161615]/40 px-1">
+      {bars.map(bar => <div key={bar.label} className="flex h-28 min-w-0 flex-1 flex-col items-center justify-end gap-1">
+        <span className="whitespace-nowrap text-[11px] font-semibold tabular-nums">{bar.text}</span>
+        <div className="w-full max-w-20" style={{ height: `${(bar.value / scale) * 77}%`, background: bar.color }} />
+      </div>)}
+    </div>
+    <div className="flex gap-2 px-1 text-center text-[11px]">
+      {bars.map(bar => <div key={bar.label} className="min-w-0 flex-1 break-words font-semibold">{bar.label}
+        {bar.detail && <span className="block font-normal text-[#52514E]">{bar.detail}</span>}
+      </div>)}
+    </div>
+  </figure>
+}
+
+const COCO_AP = [
+  ['ap', 'AP50:95'], ['ap50', 'AP50'], ['ap75', 'AP75'], ['ap_m', 'AP_medium'], ['ap_l', 'AP_large'],
+] as const
+const modelColors = ['#1D4ED8', '#059669', '#7340A9']
+
+function CocoKeypoints({ data }: { data: NonNullable<ActionMetrics['coco_keypoints']> }) {
+  const { models } = data
+  const [small, medium, large] = models
+  return <BlueprintCard figNo="UPG. 8-C" title="COCO val2017 人体关键点评测">
+    <div className="space-y-4">
+      <p className="text-xs leading-relaxed text-[#52514E]">{data.dataset} 共 {data.images.toLocaleString()} 张含人体关键点标注的验证图。OKS 按人体尺度和各关键点的定位误差衡量预测质量。</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {models.map((model, index) => <div key={model.model} className="space-y-2 border border-[#161615]/30 bg-white p-3"
+          style={{ borderTop: `3px solid ${modelColors[index % modelColors.length]}` }}>
+          <MetricTile label={model.model} value={pct(model.ap)} sub="OKS AP50:95" />
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+            {COCO_AP.slice(1).map(([key, label]) => <div key={key}><dt className="text-[#52514E]">{label}</dt><dd className="font-semibold tabular-nums">{pct(model[key])}</dd></div>)}
+            <div><dt className="text-[#52514E]">参数量</dt><dd className="font-semibold">{model.params_m} M</dd></div>
+            <div><dt className="text-[#52514E]">{data.device} FPS</dt><dd className="font-semibold">{model.fps.toFixed(1)}</dd></div>
+          </dl>
+        </div>)}
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {COCO_AP.map(([key, label]) => <ColumnChart key={key} label={label} scale={1}
+          bars={models.map((model, index) => ({ label: model.model, value: model[key], text: pct(model[key]), color: modelColors[index % modelColors.length] }))} />)}
+        <ColumnChart label={`${data.device} 推理帧率`} scale={Math.max(...models.map(model => model.fps), 1)}
+          bars={models.map((model, index) => ({ label: model.model, value: model.fps, text: `${model.fps.toFixed(1)} FPS`, color: modelColors[index % modelColors.length] }))} />
+      </div>
+      <DataTable label="COCO Keypoints 模型对比" columns={['模型', ...COCO_AP.map(([, label]) => label), 'AR', '参数量', 'p50', `${data.device} FPS`]}
+        rows={models.map(model => [model.model, ...COCO_AP.map(([key]) => pct(model[key])),
+          pct(model.ar), `${model.params_m} M`, latencyLabel(model.p50_ms), model.fps.toFixed(1)])} />
+      <AnalysisNote>
+        {small && medium && <li>从 n 升到 m，AP50:95 从 {pct(small.ap)} 提高到 {pct(medium.ap)}，中等尺度人体的 AP 从 {pct(small.ap_m)} 提高到 {pct(medium.ap_m)}。</li>}
+        {medium && large && <li>l 的 AP50:95 比 m 高 {((large.ap - medium.ap) * 100).toFixed(2)} 个百分点，参数量为 {large.params_m} M，帧率为 {large.fps.toFixed(1)} FPS。</li>}
+        {small && large && <li>n 的速度最快。l 在更严格的 AP75 下达到 {pct(large.ap75)}，n 为 {pct(small.ap75)}。高精度定位的差距比 AP50 更明显。</li>}
+      </AnalysisNote>
+    </div>
+  </BlueprintCard>
 }

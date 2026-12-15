@@ -102,6 +102,42 @@ def frames(folder, count, step=1):
     return [data_url(path) for path in sorted(folder.glob("f_*.jpg"))[:count * step:step]]
 
 
+def sot_box_ok(box, width, height):
+    if box is None or len(box) != 4 or not np.isfinite(box).all():
+        return False
+    x, y, w, h = box
+    return 0 <= x < width and 0 <= y < height and 0 < w <= width - x + .01 and 0 < h <= height - y + .01
+
+
+def sot_init_ok(data, session, method):
+    return (data["session_id"] == session and data["engine"] in ("ViTTrack", "MIL")
+            and data["init_method"] == method and (data["width"], data["height"]) == (480, 360)
+            and sot_box_ok(data["box"], 480, 360) and data["total_ms"] >= data["sam_ms"]
+            and (len(data["polygon"]) >= 3 and np.all((0 <= np.asarray(data["polygon"]))
+                 & (np.asarray(data["polygon"]) <= 1)) and data["sam_ms"] > 0
+                 if method == "sam" else data["polygon"] == [] and data["sam_ms"] == 0))
+
+
+def sot_step_ok(data, initial):
+    return (data["session_id"] == initial["session_id"] and data["engine"] == initial["engine"]
+            and data["ok"] is True and data["state"] == "tracking" and .25 <= data["score"] <= 1
+            and sot_box_ok(data["raw_box"], 480, 360) and sot_box_ok(data["filtered_box"], 480, 360)
+            and data["filtered_box"] != initial["box"] and len(data["velocity"]) == 2
+            and np.isfinite(data["velocity"]).all() and data["elapsed_ms"] > 0)
+
+
+def sot_video_ok(data, frame_count):
+    rows = data["frames"]
+    return (data["tracker"] in ("ViTTrack", "MIL") and data["init_method"] == "box"
+            and (data["width"], data["height"], data["fps"]) == (480, 360, 5)
+            and data["init_polygon"] == [] and data["sam_ms"] == 0 and data["track_p50_ms"] > 0
+            and len(rows) == frame_count and rows[0]["filtered"] == data["init_box"]
+            and data["tracked_frames"] == sum(row["state"] == "tracking" for row in rows) > 1
+            and all(row["frame"] == i and row["time"] == i / 5 and 0 <= row["score"] <= 1
+                    and (row["filtered"] is None if row["state"] == "lost"
+                         else sot_box_ok(row["filtered"], 480, 360)) for i, row in enumerate(rows)))
+
+
 def mobilesam_ok(data, *, expected_shape, cached, cutout=False):
     header, payload = data["result_image"].split(",", 1)
     image = cv2.imdecode(np.frombuffer(base64.b64decode(payload, validate=True), np.uint8), cv2.IMREAD_UNCHANGED)
@@ -146,6 +182,9 @@ def main():
                                   lambda r, improve=preset != "building": stitch_ok(r) and (not improve or r["seam_reduction_pct"] > 0)))
     pose_frames = [data_url(path, 480) for path in sorted((PUBLIC / "ch8/pose_cmp_frames").glob("f_*.jpg"))[:3]]
     pose_session = "smoke-" + uuid.uuid4().hex[:8]
+    sot_frames = frames(PUBLIC / "ch7/vtest_frames", 5)
+    point_session, box_session = pose_session + "-point", pose_session + "-box"
+    sot_box = [.835, .419, .888, .556]
     digit = np.zeros((224, 224, 3), np.uint8)
     cv2.line(digit, (112, 40), (112, 190), (255, 255, 255), 18)
     digit_url = "data:image/png;base64," + base64.b64encode(cv2.imencode(".png", digit)[1]).decode()
@@ -163,6 +202,7 @@ def main():
 
     checks = [
         ("GET", "/api/health", None, lambda r: r["capabilities"]["ch7_track"] is True
+         and r["capabilities"]["ch7_sot"] is True and r["engines"]["ch7_sot"] in ("vittrack", "mil")
          and r["capabilities"]["ch8_pose"] is True and r["capabilities"]["ch2_xfeat"] is True
          and r["capabilities"]["ch4_mobilesam"] is True),
         ("POST", "/api/ch2/process", {"image": data_url(lena), "op": "canny", "param": 100}, lambda r: r["result_image"]),
@@ -228,6 +268,18 @@ def main():
          and len(r["present_members"]) + len(r["absent_members"]) == r["roster_size"] and r["annotated_image"]),
         ("POST", "/api/ch7/track_frames", {"frames": frames(PUBLIC / "ch7/vtest_frames", 15), "fps": 5},
          lambda r: len(r["frames"]) == 15 and any(f["byte_track"] for f in r["frames"]) and any(f["deep_sort"] for f in r["frames"])),
+        ("POST", "/api/ch7/sot_init", {"image": sot_frames[0], "session_id": point_session,
+                                      "point": [.8622, .4891], "use_sam": True},
+         keep("sot_point", lambda r: sot_init_ok(r, point_session, "sam"))),
+        ("POST", "/api/ch7/sot_init", {"image": sot_frames[0], "session_id": box_session,
+                                      "box": sot_box, "use_sam": True},
+         keep("sot_box", lambda r: sot_init_ok(r, box_session, "box") and r["box"] == [401, 151, 25, 49])),
+        ("POST", "/api/ch7/sot_step", {"image": sot_frames[1], "session_id": point_session},
+         lambda r: sot_step_ok(r, state["sot_point"])),
+        ("POST", "/api/ch7/sot_step", {"image": sot_frames[1], "session_id": box_session},
+         lambda r: sot_step_ok(r, state["sot_box"])),
+        ("POST", "/api/ch7/sot_video", {"frames": sot_frames, "box": sot_box, "fps": 5},
+         lambda r: sot_video_ok(r, len(sot_frames))),
         ("POST", "/api/ch8/pose_frames", {"frames": frames(PUBLIC / "ch8/pose_cmp_frames", 10), "fps": 5},
          lambda r: len(r["frames"]) == 10 and any(any(p is not None for p in f["raw"]) for f in r["frames"])),
     ] + [
@@ -284,6 +336,9 @@ def main():
             "/api/ch7/track_frames": lambda d: f"{d.get('engine')} ids(bt)={len({t['id'] for f in d['frames'] for t in f['byte_track']})}"
                                                  f" ids(sort)={len({t['id'] for f in d['frames'] for t in f['deep_sort']})}",
             "/api/ch8/pose_frames": lambda d: f"{d.get('model')} frames={len(d['frames'])}",
+            "/api/ch7/sot_init": lambda d: f"{d['engine']} {d['init_method']} polygon={len(d['polygon'])}",
+            "/api/ch7/sot_step": lambda d: f"{d['engine']} {d['state']} score={d['score']}",
+            "/api/ch7/sot_video": lambda d: f"{d['tracker']} tracked={d['tracked_frames']}/{len(d['frames'])}",
             "/api/ch8/pose_frame": lambda d: f"persons={d['persons']} torso={d['torso_angle_deg']}° 推理 {d['elapsed_ms']} ms",
         }.get(path.split("/sample_photo")[0] if "/sample_photo" not in path else "sample",
               lambda d: str({k: v for k, v in d.items() if k in ("time_ms", "info", "inliers", "lenet5", "faces", "label")})[:90])

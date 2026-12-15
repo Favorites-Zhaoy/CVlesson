@@ -1,162 +1,413 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { trackEvents } from '../../lib/courseLabMath'
-import type { Point, Tracker, TrackingReplay } from '../../types/advancedExperiments'
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { postJson } from '../../lib/api'
+import type { Box, Point, SotDemo, SotFrame, SotInitMethod, SotState, SotVideoResult } from '../../types/advancedExperiments'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
 import { MetricTile } from '../experiments/VisualWidgets'
 import { LiveStatusBanner, type BackendProps } from './LiveStatusBanner'
-import { chipButton, EngineBadge, ExperimentResource, frameUrls, labButton, Playback, SequenceUpload, strokePath, useFrameImages, usePlayback } from './shared'
+import { TimelineCanvas } from './TimelineCanvas'
+import { chipButton, errorText, ExperimentResource, frameUrls, labButton, ModeTabs, Playback, sampleVideo, StatusLine, strokePath, urlToDataUrl, usePlayback } from './shared'
+import { captureFrame, overlayContext, useRateMeter, useSerialLoop, useWebcam } from './webcam'
 
-const PALETTE = ['#1D4ED8', '#FF4D00', '#10963F', '#7340A9', '#D97706', '#0891B2', '#DB2777', '#65A30D', '#4F46E5', '#BE123C']
-const eventLabel = { forward: '正向越线', backward: '反向越线', enter: '进入围栏', exit: '离开围栏' }
-const defaultGate: Point[] = [[0.15, 0.62], [0.83, 0.62]]
-const defaultZone: Point[] = [[0.27, 0.35], [0.68, 0.35], [0.78, 0.77], [0.26, 0.76]]
+type Selection = { point: Point } | { box: Box }
+type Dimensions = { width: number; height: number }
+type InitResult = Dimensions & {
+  session_id: string; engine: string; init_method: SotInitMethod; box: Box; polygon: Point[]; sam_ms: number; total_ms: number
+}
+type StepResult = {
+  state: SotState; score: number; raw_box: Box | null; filtered_box: Box | null; velocity: Point; elapsed_ms: number
+}
+type SampledClip = Awaited<ReturnType<typeof sampleVideo>>
+const stateNames = { tracking: '正在跟踪', predicted: '遮挡卡尔曼预测', lost: '目标丢失' }
+const initNames = { sam: 'MobileSAM 点选', box: '拖拽框选', point: '点选默认框' }
+const center = ([x, y, w, h]: Box): Point => [x + w / 2, y + h / 2]
 
-export function Ch7LiveLab(props: BackendProps) {
-  const ready = props.backend.status === 'online' && !!props.backend.capabilities?.ch7_track
-  const background = useMemo(() => frameUrls('ch7', 'vtest_frames', 100), [])
-  return <div className="space-y-6">
-    <LiveStatusBanner {...props}
-      offline="离线回放：课程 vtest.mp4 的 100 个 5 FPS 采样帧作为底图，叠加同一批 YOLOv8n 行人检测驱动的 Deep SORT 与 ByteTrack 实测轨迹。"
-      online={`后端在线：上传 15 秒内的 MP4 即可逐帧检测并跟踪${props.backend.engines?.ch7_track === 'builtin' ? '（本机未安装 deep_sort_realtime / lap，自动使用内置 SORT 与 ByteTrack-Lite）' : ''}。`} />
-    <BlueprintCard figNo="LIVE 07" tag="上机 7-7 · 多目标跟踪" title="真实监控画面上的轨迹、计数线与电子围栏" headerRight={<EngineBadge online={ready} offlineText="课程视频实测回放" />}>
-      <ExperimentResource<TrackingReplay> chapter="ch7" filename="tracks.json">{replay =>
-        <SequenceUpload baseline={replay} baselineFrames={background} endpoint="/api/ch7/track_frames" ready={ready} notReady="需要本机后端与 yolov8n.pt；课程视频可直接回放。">
-          {(result, frames, uploaded) => <TrackingCanvas replay={result} frames={frames} uploaded={uploaded} />}
-        </SequenceUpload>}
-      </ExperimentResource>
-    </BlueprintCard>
+function TargetSurface({ width, height, raw, filtered, polygon, trail, picking = false, drag = false, onPick, onBegin, onCancel, children }: Partial<Dimensions> & {
+  raw?: Box | null; filtered?: Box | null; polygon?: Point[]; trail?: Point[]
+  picking?: boolean; drag?: boolean; onPick?: (selection: Selection) => void
+  onBegin?: () => void; onCancel?: () => void; children: ReactNode
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const start = useRef<{ id: number; point: Point } | null>(null)
+  const [draft, setDraft] = useState<Box | null>(null)
+
+  function position(event: PointerEvent<HTMLDivElement>): Point {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const unit = (value: number) => Math.max(0, Math.min(1, value))
+    return [unit((event.clientX - rect.left) / rect.width), unit((event.clientY - rect.top) / rect.height)]
+  }
+
+  useEffect(() => {
+    if (!width || !height) return
+    const context = overlayContext(canvas.current, width, height)
+    if (!context) return
+    const line = Math.max(1.5, width / 245)
+    if (polygon && polygon.length > 2) {
+      context.strokeStyle = '#61BFFF'
+      context.fillStyle = 'rgba(29, 78, 216, .34)'
+      context.lineWidth = line
+      strokePath(context, polygon.map(([x, y]) => [x * width, y * height]), true)
+      context.fill()
+    }
+    if (trail && trail.length > 1) {
+      context.strokeStyle = '#75C4FF'
+      context.lineWidth = line
+      context.lineJoin = 'round'
+      strokePath(context, trail)
+    }
+    if (filtered) {
+      context.strokeStyle = '#285BFF'
+      context.lineWidth = line * 1.7
+      context.strokeRect(...filtered)
+    }
+    if (raw) {
+      context.strokeStyle = '#FF6A22'
+      context.lineWidth = line
+      context.setLineDash([line * 2.5, line * 1.6])
+      context.strokeRect(...raw)
+      context.setLineDash([])
+    }
+    if (draft) {
+      const [x1, y1, x2, y2] = draft
+      context.strokeStyle = '#fff'
+      context.lineWidth = line
+      context.setLineDash([5, 4])
+      context.strokeRect(x1 * width, y1 * height, (x2 - x1) * width, (y2 - y1) * height)
+      context.setLineDash([])
+    }
+  }, [width, height, raw, filtered, polygon, trail, draft])
+
+  function cancel() {
+    if (!start.current) return
+    start.current = null
+    setDraft(null)
+    onCancel?.()
+  }
+
+  return <div className={picking ? 'relative cursor-crosshair touch-none overflow-hidden bg-[#161615]' : 'relative overflow-hidden bg-[#161615]'}
+    onPointerDown={event => {
+      if (!picking || event.button !== 0 || start.current) return
+      start.current = { id: event.pointerId, point: position(event) }
+      event.currentTarget.setPointerCapture(event.pointerId)
+      onBegin?.()
+    }}
+    onPointerMove={event => {
+      if (!drag || start.current?.id !== event.pointerId) return
+      setDraft([...start.current.point, ...position(event)])
+    }}
+    onPointerCancel={cancel}
+    onLostPointerCapture={cancel}
+    onPointerUp={event => {
+      if (start.current?.id !== event.pointerId) return
+      const origin = start.current.point
+      const end = position(event)
+      start.current = null
+      setDraft(null)
+      if (!picking || (drag && (Math.abs(origin[0] - end[0]) < .01 || Math.abs(origin[1] - end[1]) < .01))) {
+        onCancel?.()
+        return
+      }
+      onPick?.(drag ? { box: [...origin, ...end] } : { point: end })
+    }}>
+    {children}
+    <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
   </div>
 }
 
-function TrackingCanvas({ replay, frames, uploaded }: { replay: TrackingReplay; frames?: string[]; uploaded: boolean }) {
-  const player = usePlayback(replay.frames.length, replay.fps)
-  const [tracker, setTracker] = useState<Tracker>('byte_track')
-  const [gate, setGate] = useState<Point[]>(defaultGate)
-  const [zone, setZone] = useState<Point[]>(defaultZone)
-  const [edit, setEdit] = useState<'gate' | 'zone' | null>(null)
-  const [trail, setTrail] = useState(12)
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const { images, loaded } = useFrameImages(frames)
-  const frame = replay.frames[player.index]
-  const names = useMemo(() => ({ deep_sort: replay.trackers?.deep_sort ?? 'Deep SORT', byte_track: replay.trackers?.byte_track ?? 'ByteTrack' }), [replay])
-  const events = useMemo(() => trackEvents(replay, tracker, gate.length === 2 ? [gate[0], gate[1]] : null, zone), [replay, tracker, gate, zone])
-  const active = useMemo(() => events.filter(event => event.frame <= player.index), [events, player.index])
-  const uniqueIds = useMemo(() => new Set(replay.frames.flatMap(row => row[tracker].map(track => track.id))).size, [replay, tracker])
+function TrackingStatus({ state, score }: { state: SotState; score: number | null }) {
+  const color = state === 'tracking' ? '#1D4ED8' : state === 'predicted' ? '#A54403' : '#B42318'
+  return <div className="space-y-1 text-xs">
+    <div className="flex items-center justify-between gap-3">
+      <strong style={{ color }}>{stateNames[state]}</strong>
+      <span className="tabular-nums">置信分 {score === null ? '—' : `${(score * 100).toFixed(0)}%`}</span>
+    </div>
+    {score !== null && <progress className="block h-2 w-full accent-[#1D4ED8]" aria-label="跟踪置信分" value={score} max={1} />}
+  </div>
+}
 
+function WebcamTracking({ ready, sam }: { ready: boolean; sam: boolean }) {
+  const webcam = useWebcam()
+  const rate = useRateMeter()
+  const [drag, setDrag] = useState(false)
+  const [showRaw, setShowRaw] = useState(true)
+  const [initial, setInitial] = useState<{ result: InitResult; image: string } | null>(null)
+  const [step, setStep] = useState<StepResult | null>(null)
+  const [trail, setTrail] = useState<Point[]>([])
+  const [frozen, setFrozen] = useState<ReturnType<typeof captureFrame>>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const request = useRef<AbortController | null>(null)
+  const lastTime = useRef(-1)
+  const snapshot = useRef<ReturnType<typeof captureFrame>>(null)
+  const active = webcam.state === 'live' && ready
+
+  useEffect(() => () => request.current?.abort(), [])
   useEffect(() => {
-    const node = canvas.current
-    const context = node?.getContext('2d')
-    if (!node || !context) return
-    const { width, height } = node
-    const sx = width / replay.width, sy = height / replay.height
-    const picture = images.current[player.index]
-    context.clearRect(0, 0, width, height)
-    if (picture?.complete && picture.naturalWidth) context.drawImage(picture, 0, 0, width, height)
-    else {
-      context.fillStyle = '#ECE8DD'
-      context.fillRect(0, 0, width, height)
-      context.fillStyle = '#52514E'
-      context.font = '14px monospace'
-      context.fillText(`正在载入视频帧 ${loaded}/${frames?.length ?? 0}…`, 16, 28)
-    }
-    const scale = (points: Point[]): Point[] => points.map(([x, y]) => [x * width, y * height])
-    context.lineWidth = 3
-    context.setLineDash([8, 5])
-    context.strokeStyle = '#1D4ED8'
-    context.fillStyle = 'rgba(29, 78, 216, 0.10)'
-    if (zone.length > 2) {
-      context.beginPath()
-      scale(zone).forEach(([x, y], index) => index ? context.lineTo(x, y) : context.moveTo(x, y))
-      context.closePath()
-      context.fill()
-      context.stroke()
-    } else strokePath(context, scale(zone))
-    context.setLineDash([])
-    context.strokeStyle = '#FF4D00'
-    context.lineWidth = 4
-    strokePath(context, scale(gate))
-    // Trails: bottom-centre points of each identity over the last `trail` frames.
-    if (trail > 0) {
-      const history = new Map<number, Point[]>()
-      for (let i = Math.max(0, player.index - trail); i <= player.index; i++) {
-        for (const track of replay.frames[i][tracker]) {
-          const [x1, , x2, y2] = track.box
-          history.set(track.id, [...(history.get(track.id) ?? []), [((x1 + x2) / 2) * sx, y2 * sy]])
-        }
-      }
-      context.lineWidth = 3
-      history.forEach((points, id) => {
-        if (points.length < 2) return
-        context.strokeStyle = PALETTE[id % PALETTE.length]
-        context.globalAlpha = 0.85
-        strokePath(context, points)
-        context.globalAlpha = 1
-      })
-    }
-    context.font = 'bold 14px monospace'
-    for (const track of frame[tracker]) {
-      const [x1, y1, x2, y2] = track.box
-      const color = PALETTE[track.id % PALETTE.length]
-      context.lineWidth = 2.5
-      context.strokeStyle = color
-      context.strokeRect(x1 * sx, y1 * sy, (x2 - x1) * sx, (y2 - y1) * sy)
-      const label = `#${track.id}`
-      const w = context.measureText(label).width + 6
-      context.fillStyle = color
-      context.fillRect(x1 * sx, y1 * sy - 17, w, 17)
-      context.fillStyle = '#fff'
-      context.fillText(label, x1 * sx + 3, y1 * sy - 4)
-    }
-    context.fillStyle = 'rgba(22, 22, 21, 0.78)'
-    context.fillRect(0, height - 26, width, 26)
-    context.fillStyle = '#F6F4EE'
-    context.font = '13px monospace'
-    context.fillText(`${names[tracker]} · t = ${frame.time.toFixed(1)} s · ${frame[tracker].length} 条轨迹 · 越线 ${active.filter(e => e.kind === 'forward' || e.kind === 'backward').length} · 围栏事件 ${active.filter(e => e.kind === 'enter' || e.kind === 'exit').length}`, 10, height - 8)
-  }, [frame, gate, zone, replay, tracker, trail, player.index, images, loaded, frames, names, active])
+    if (active) return
+    request.current?.abort()
+    request.current = null
+    snapshot.current = null
+    setInitial(null)
+    setStep(null)
+    setTrail([])
+    setFrozen(null)
+    setBusy(false)
+  }, [active])
 
-  function downloadEvents() {
-    const csv = ['time_sec,frame,track_id,event', ...events.map(event => `${event.time.toFixed(3)},${event.frame},${event.track},${event.kind}`)].join('\n')
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `cv-atlas-${tracker}-events.csv`
-    link.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  function clear() {
+    request.current?.abort()
+    request.current = null
+    snapshot.current = null
+    setFrozen(null)
+    setInitial(null)
+    setStep(null)
+    setTrail([])
+    setBusy(false)
+    setError('')
+    rate.reset()
+    lastTime.current = -1
+  }
+
+  async function lock(selection: Selection) {
+    const video = webcam.video.current
+    const frame = snapshot.current ?? (video && captureFrame(video))
+    if (!video || !frame) return
+    clear()
+    setFrozen(frame)
+    setBusy(true)
+    const controller = new AbortController()
+    request.current = controller
+    const session_id = crypto.randomUUID()
+    try {
+      const result = await postJson<InitResult>('/api/ch7/sot_init', { image: frame.url, session_id, use_sam: sam, ...selection }, controller.signal)
+      if (controller.signal.aborted) return
+      setInitial({ result, image: frame.url })
+      setTrail([center(result.box)])
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(errorText(cause))
+    } finally {
+      if (!controller.signal.aborted) {
+        setBusy(false)
+        setFrozen(null)
+      }
+    }
+  }
+
+  useSerialLoop(active && !!initial && !frozen && step?.state !== 'lost', async () => {
+    const video = webcam.video.current
+    const signal = request.current?.signal
+    if (!initial || !signal || !video || video.currentTime === lastTime.current) return
+    const frame = captureFrame(video)
+    if (!frame) return
+    lastTime.current = video.currentTime
+    const started = performance.now()
+    try {
+      const result = await postJson<StepResult>('/api/ch7/sot_step', { image: frame.url, session_id: initial.result.session_id }, signal)
+      if (signal.aborted) return
+      setStep(result)
+      const box = result.filtered_box
+      if (box) setTrail(points => [...points.slice(-89), center(box)])
+      rate.tick(performance.now() - started)
+    } catch (cause) {
+      if (!signal.aborted) throw cause
+    }
+  }, cause => { clear(); setError(errorText(cause)) })
+
+  const result = initial?.result
+  const state = step?.state ?? (result ? 'tracking' : undefined)
+  return <div className="space-y-4">
+    <div className="flex flex-wrap items-center gap-3 text-xs">
+      <button type="button" className={labButton} disabled={!ready || webcam.state === 'starting'}
+        onClick={() => { if (active) { clear(); webcam.stop() } else void webcam.start() }}>
+        {active ? '关闭摄像头' : '打开摄像头'}
+      </button>
+      <label className="flex items-center gap-1.5"><input type="checkbox" checked={drag} onChange={event => setDrag(event.target.checked)} />极速拉框模式</label>
+      <label className="flex items-center gap-1.5"><input type="checkbox" checked={showRaw} onChange={event => setShowRaw(event.target.checked)} />显示原始框</label>
+      <button type="button" className={labButton} disabled={!initial && !busy} onClick={clear}>清空锁定，重新选择</button>
+    </div>
+    <p className="text-xs text-[#52514E]">{!ready ? '连接本机后端后可用摄像头，也可以切到离线演示。' : drag
+      ? '按住鼠标拖出目标框。' : sam ? '点击要跟踪的物体，分割时请先让目标停住。' : '点击要跟踪的物体，将使用点击位置附近的默认框。'}</p>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_14rem]">
+      <TargetSurface width={frozen?.width ?? result?.width} height={frozen?.height ?? result?.height}
+        raw={showRaw && !frozen ? step?.raw_box : null}
+        filtered={!frozen ? (step ? step.filtered_box : result?.box) : null}
+        polygon={!step && !frozen ? result?.polygon : undefined} trail={frozen ? undefined : trail}
+        picking={active && !busy} drag={drag}
+        onBegin={() => {
+          const video = webcam.video.current
+          snapshot.current = video && captureFrame(video)
+          setFrozen(snapshot.current)
+        }}
+        onCancel={() => { snapshot.current = null; setFrozen(null) }}
+        onPick={selection => void lock(selection)}>
+        <video ref={webcam.video} muted playsInline className={active ? 'block h-auto w-full' : 'hidden'} />
+        {frozen && <img src={frozen.url} alt="选取目标时的画面" className="pointer-events-none absolute inset-0 size-full" />}
+        {!active && <p className="flex aspect-[4/3] items-center justify-center p-5 text-center text-sm text-[#ECE8DD]">
+          {webcam.state === 'starting' ? '正在请求摄像头权限…' : '打开摄像头后，在画面里选取目标。'}
+        </p>}
+      </TargetSurface>
+      <div className="space-y-3">
+        <StatusLine busy={busy ? (drag ? '正在锁定目标…' : '正在处理选取的目标…') : undefined} error={error || webcam.error} />
+        {state && <TrackingStatus state={state} score={step?.score ?? null} />}
+        {result && <p className="text-xs text-[#52514E]">{result.engine} / {initNames[result.init_method]}（{result.total_ms.toFixed(1)} ms）</p>}
+        <div className="grid grid-cols-2 gap-2">
+          <MetricTile label="实时帧率" value={rate.stats.fps ? rate.stats.fps.toFixed(1) : '—'} sub="FPS" accent="cobalt" />
+          <MetricTile label="单帧往返" value={rate.stats.frames ? rate.stats.ms.toFixed(1) : '—'} sub="ms" />
+          <div className="col-span-2"><MetricTile label="速度 (vx, vy)" value={step ? step.velocity.map(v => v.toFixed(1)).join(', ') : '—'} sub="px/帧" /></div>
+        </div>
+        {initial && initial.result.polygon.length > 0 && <div className="space-y-1">
+          <p className="text-xs font-bold">首帧分割轮廓</p>
+          <TargetSurface {...initial.result} polygon={initial.result.polygon} filtered={initial.result.box}>
+            <img src={initial.image} alt="首帧分割得到的目标" className="block h-auto w-full" />
+          </TargetSurface>
+        </div>}
+      </div>
+    </div>
+  </div>
+}
+
+function replayState(frame: SotFrame): SotState {
+  return frame.state ?? (frame.raw && frame.score >= .25 ? 'tracking' : frame.filtered ? 'predicted' : 'lost')
+}
+
+function SotReplay({ demo, ready, sam }: { demo: SotDemo; ready: boolean; sam: boolean }) {
+  const backgrounds = useMemo(() => frameUrls('ch7', 'vtest_frames', demo.presets[0].frames.length), [demo])
+  const [presetIndex, setPresetIndex] = useState(0)
+  const [uploaded, setUploaded] = useState<SampledClip | null>(null)
+  const [custom, setCustom] = useState<SotVideoResult | null>(null)
+  const [raw, setRaw] = useState(true)
+  const [picking, setPicking] = useState(false)
+  const [drag, setDrag] = useState(false)
+  const [status, setStatus] = useState('')
+  const [error, setError] = useState('')
+  const job = useRef<AbortController | null>(null)
+  useEffect(() => () => job.current?.abort(), [])
+  const preset = custom ?? (uploaded ? null : demo.presets[presetIndex])
+  const images = uploaded?.frames ?? backgrounds
+  const fps = custom?.fps ?? uploaded?.fps ?? demo.fps
+  const width = custom?.width ?? uploaded?.width ?? demo.width
+  const height = custom?.height ?? uploaded?.height ?? demo.height
+  const player = usePlayback(images.length, fps)
+  const frame = preset?.frames[player.index]
+  const scores = useMemo(() => preset ? [{ label: custom?.tracker ?? 'ViTTrack', color: '#1D4ED8',
+    values: preset.frames.map(row => row.frame === 0 ? null : row.score) }] : [], [custom, preset])
+  const trail = preset?.frames.slice(Math.max(0, player.index - 50), player.index + 1)
+    .reduce<Point[]>((points, row) => {
+      if (!row.filtered) return []
+      points.push(center(row.filtered))
+      return points
+    }, [])
+  const toFirst = () => { player.setPlaying(false); player.setIndex(0) }
+
+  async function upload(file: File) {
+    const controller = new AbortController()
+    job.current = controller
+    setError('')
+    setStatus('正在读取视频…')
+    toFirst()
+    try {
+      const clip = await sampleVideo(file, count => {
+        if (!controller.signal.aborted) setStatus(`已读取 ${count} 帧…`)
+      }, 8, controller.signal)
+      if (controller.signal.aborted) return
+      setUploaded(clip)
+      setCustom(null)
+      setPicking(true)
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(errorText(cause))
+    } finally {
+      if (!controller.signal.aborted) setStatus('')
+    }
+  }
+
+  async function track(selection: Selection) {
+    if (!ready || status) return
+    const controller = new AbortController()
+    job.current = controller
+    setError('')
+    setStatus('正在读取首帧和后续画面…')
+    try {
+      const frames = uploaded?.frames ?? await Promise.all(backgrounds.map(url => urlToDataUrl(url, controller.signal)))
+      if (controller.signal.aborted) return
+      setStatus('本机后端正在逐帧跟踪…')
+      const result = await postJson<SotVideoResult>('/api/ch7/sot_video', { frames, fps, use_sam: sam, ...selection }, controller.signal)
+      if (controller.signal.aborted) return
+      setCustom(result)
+      setPicking(false)
+      toFirst()
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(errorText(cause))
+    } finally {
+      if (!controller.signal.aborted) setStatus('')
+    }
   }
 
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center gap-2">
-      {(['byte_track', 'deep_sort'] as const).map(value => <button key={value} type="button" className={chipButton} aria-pressed={tracker === value} onClick={() => setTracker(value)}>{names[value]}</button>)}
-      <span className="mx-1 h-5 w-px bg-[#161615]/30" />
-      <button type="button" className={chipButton} aria-pressed={edit === 'gate'} onClick={() => { setGate([]); setEdit('gate'); player.setPlaying(false) }}>画计数线</button>
-      <button type="button" className={chipButton} aria-pressed={edit === 'zone'} onClick={() => { setZone([]); setEdit('zone'); player.setPlaying(false) }}>画多边形围栏</button>
-      {edit === 'zone' && <button type="button" className={chipButton} disabled={zone.length < 3} onClick={() => setEdit(null)}>完成围栏</button>}
-      <button type="button" className={chipButton} onClick={() => { setGate(defaultGate); setZone(defaultZone); setEdit(null) }}>恢复默认线区</button>
-      <label className="ml-auto flex items-center gap-2 text-xs">轨迹尾迹 {trail} 帧<input type="range" className="bp-slider w-28" min={0} max={30} value={trail} onChange={event => setTrail(Number(event.target.value))} /></label>
+      {demo.presets.map((item, index) => <button type="button" key={item.id} className={chipButton} disabled={!!status}
+        aria-pressed={!custom && !uploaded && presetIndex === index}
+        onClick={() => { setPresetIndex(index); setUploaded(null); setCustom(null); setPicking(false); setError(''); toFirst() }}>{item.label}</button>)}
+      <button type="button" className={chipButton} aria-pressed={picking} disabled={!ready || !!status}
+        onClick={() => { toFirst(); setPicking(!picking); setError('') }}>在首帧重新选目标</button>
+      <label className="text-xs"><input type="checkbox" checked={raw} onChange={event => setRaw(event.target.checked)} /> 显示原始框</label>
     </div>
-    <p aria-live="polite" className="text-xs text-[#52514E]">{edit === 'gate' ? `点击画面选择计数线端点（${gate.length}/2）` : edit === 'zone' ? `点击画面依次放置围栏顶点（${zone.length}/8），至少 3 个后点“完成围栏”` : '橙线为计数线，蓝色虚线区域为电子围栏；彩色折线为各 ID 最近若干帧的脚点轨迹。'}</p>
-    <canvas ref={canvas} width={768} height={Math.round(768 * replay.height / replay.width)} role="img" aria-label="视频帧、跟踪框、轨迹尾迹、计数线与围栏"
-      className={`block w-full border-[1.5px] border-[#161615] ${edit ? 'cursor-crosshair' : ''}`} onClick={event => {
-        if (!edit) return
-        const rect = event.currentTarget.getBoundingClientRect()
-        const point: Point = [(event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height]
-        if (edit === 'zone' && zone.length < 8) setZone([...zone, point])
-        if (edit === 'gate') {
-          setGate([...gate, point])
-          if (gate.length === 1) setEdit(null)
-        }
-      }} />
-    <Playback length={replay.frames.length} fps={replay.fps} player={player} caption={`${frame[tracker].length} 条当前轨迹`} />
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-      <MetricTile label={`${uploaded ? '本片' : '全片'}独立 ID`} value={uniqueIds} sub={names[tracker]} accent="cobalt" />
-      {Object.entries(eventLabel).map(([kind, label]) => <MetricTile key={kind} label={label} value={active.filter(event => event.kind === kind).length} sub="截至当前帧" accent={kind === 'forward' || kind === 'backward' ? 'signal' : 'ink'} />)}
+    <div className="flex flex-wrap items-center gap-3 text-xs">
+      <label className="font-semibold">上传 15 秒内 MP4
+        <input type="file" accept="video/mp4,.mp4" disabled={!ready || !!status} className="ml-2 max-w-full disabled:opacity-40"
+          onChange={event => {
+            const file = event.currentTarget.files?.[0]
+            event.currentTarget.value = ''
+            if (file) void upload(file)
+          }} />
+      </label>
+      {picking && <label><input type="checkbox" checked={drag} onChange={event => setDrag(event.target.checked)} /> 极速拉框模式</label>}
     </div>
-    {events.length > 0 ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto]">
-      <ul className="max-h-40 overflow-auto border border-[#161615]/25 bg-[#F6F4EE] p-2 text-xs">
-        {events.map((event, index) => <li key={index}><button type="button" className={`p-0.5 text-left hover:underline ${event.frame <= player.index ? 'text-[#1D4ED8]' : 'text-[#7C7A74]'}`} onClick={() => { player.setPlaying(false); player.setIndex(event.frame) }}>
-          {event.time.toFixed(1)} s · ID {event.track} · {eventLabel[event.kind]}</button></li>)}
-      </ul>
-      <button type="button" className={`${labButton} self-start`} onClick={downloadEvents}>下载全片事件 CSV</button>
-    </div> : <p className="text-xs text-[#52514E]">当前线区没有产生事件，可重画计数线或围栏。</p>}
+    <p className="text-xs text-[#52514E]">{picking ? (drag ? '在首帧拖框，松开鼠标后开始跟踪。' : '点击首帧里的目标，后端会跟踪整段视频。')
+      : ready ? '橙色虚线为原始框，钴蓝实线为平滑框。首帧显示分割轮廓。'
+        : '两个预设可离线播放。连接后端后可在首帧另选目标或上传视频。'}</p>
+    <StatusLine busy={status} error={error} />
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_14rem]">
+      <TargetSurface width={width} height={height} raw={raw ? frame?.raw : null} filtered={frame?.filtered}
+        polygon={player.index === 0 && !picking ? preset?.init_polygon : undefined} trail={trail}
+        picking={picking && player.index === 0 && ready && !status} drag={drag} onPick={selection => void track(selection)}>
+        <img src={images[player.index]} alt="单目标跟踪视频帧" draggable={false} className="block h-auto w-full select-none"
+          style={{ aspectRatio: width / height }} />
+      </TargetSurface>
+      <div className="space-y-3">
+        {frame && <TrackingStatus state={replayState(frame)} score={frame.frame === 0 ? null : frame.score} />}
+        {preset && <div className="grid grid-cols-2 gap-2">
+          <MetricTile label="跟踪延迟 p50" value={preset.track_p50_ms == null ? '—' : `${preset.track_p50_ms.toFixed(1)} ms`} accent="cobalt" />
+          <MetricTile label="跟踪帧数" value={`${preset.tracked_frames} / ${preset.frames.length}`} />
+          <p className="col-span-2 text-xs text-[#52514E]">{custom?.tracker ?? demo.tracker}
+            {preset.sam_ms > 0 && `，点选分割 ${preset.sam_ms.toFixed(1)} ms`}
+            {custom?.init_method && `（${initNames[custom.init_method]}）`}
+          </p>
+        </div>}
+      </div>
+    </div>
+    {!picking && preset && <>
+      <Playback length={images.length} fps={fps} player={player} caption={`第 ${player.index + 1} / ${images.length} 帧`} />
+      <TimelineCanvas label="跟踪置信度" curves={scores} index={player.index} fps={fps} max={1}
+        onSeek={index => { player.setPlaying(false); player.setIndex(index) }} />
+    </>}
+  </div>
+}
+
+export function Ch7LiveLab(props: BackendProps) {
+  const ready = props.backend.status === 'online' && !!props.backend.capabilities?.ch7_sot
+  const sam = !!props.backend.capabilities?.ch4_mobilesam
+  const [mode, setMode] = useState<'webcam' | 'replay'>('webcam')
+  return <div className="space-y-4">
+    <LiveStatusBanner {...props}
+      offline="离线演示可直接播放两个目标的跟踪结果。"
+      online={ready ? `可用摄像头或短视频追踪。当前引擎为 ${props.backend.engines?.ch7_sot === 'mil' ? 'MIL' : 'ViTTrack'}。` : '当前后端未提供单目标跟踪接口，可以播放离线演示。'} />
+    <BlueprintCard figNo="LIVE 07" title="点哪跟哪：单目标锁定追踪（SOT）">
+      <div className="space-y-4">
+        <ModeTabs label="单目标跟踪模式" value={mode} onChange={setMode} modes={[
+          { id: 'webcam', label: '实时摄像头' }, { id: 'replay', label: '离线演示与短视频' },
+        ]} />
+        {mode === 'webcam' ? <WebcamTracking ready={ready} sam={sam} />
+          : <ExperimentResource<SotDemo> chapter="ch7" filename="sot_demo.json">{demo => <SotReplay demo={demo} ready={ready} sam={sam} />}</ExperimentResource>}
+      </div>
+    </BlueprintCard>
   </div>
 }

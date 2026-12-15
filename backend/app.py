@@ -30,6 +30,7 @@ from ch2_xfeat import DEVICE, TOP_K, load_xfeat, xfeat_cached, xfeat_corresponde
 from ch3_clip import clip_capabilities, router as clip_router, warm_up as clip_warm_up
 from ch4_mobilesam import mobilesam_available, router as mobilesam_router
 from class_attendance import class_ready, router as class_router
+from ch7_sot import router as sot_router, sot_engine
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEIGHTS_DIR = os.path.join(BASE_DIR, "weights")
@@ -44,6 +45,7 @@ async def lifespan(_):
 app = FastAPI(title="CV Atlas Lightweight Local Backend", version="1.0.0", lifespan=lifespan)
 app.include_router(advanced_router)
 app.include_router(sequence_router)
+app.include_router(sot_router)
 app.include_router(ch2_apps_router)
 app.include_router(clip_router)
 app.include_router(mobilesam_router)
@@ -187,6 +189,7 @@ def health():
         **clip_capabilities(),
         **inference_capabilities(),
         **sequence_capabilities(),
+        "ch7_sot": True,
     }
     capabilities["ch6_class"] = capabilities["ch6_embed"] and class_ready()
     avail = ["OpenCV（Ch.2 处理、匹配、文档扫描与全景拼接；Ch.4 Otsu/自适应/Canny/K-Means）",
@@ -209,6 +212,8 @@ def health():
         avail.append("YuNet + SFace 人脸" + ("（班级出勤库已就绪）" if capabilities["ch6_class"] else ""))
     if capabilities.get("ch7_track"):
         avail.append("跟踪：" + ("Deep SORT + ByteTrack" if tracker_engine() == "deep_sort_realtime" else "内置 SORT + ByteTrack-Lite"))
+    engine = sot_engine()
+    avail.append("单目标跟踪：" + ("ViTTrack" if engine == "vittrack" else "MIL"))
     if capabilities.get("ch8_pose"):
         avail.append("姿态估计")
     return {
@@ -216,7 +221,7 @@ def health():
         "device": str(DEVICE),
         "models": avail,
         "capabilities": capabilities,
-        "engines": {"ch7_track": tracker_engine()},
+        "engines": {"ch7_track": tracker_engine(), "ch7_sot": engine},
     }
 
 

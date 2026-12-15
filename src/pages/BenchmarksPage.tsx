@@ -190,23 +190,27 @@ export function BenchmarksPage() {
         })()}
       </SummaryCard>
 
-      <SummaryCard no="07" title="第 7 章：MOT17-02 Deep SORT vs ByteTrack 与卡尔曼遮挡预测" to="/chapter/ch7"
-        note={ch7?.mot ? `${ch7.mot.dataset} 训练序列 ${ch7.mot.frames} 帧，同一批 ${ch7.mot.detector} 检测框，TrackEval 计算。` : undefined}>
+      <SummaryCard no="07" title="第 7 章：MOT17 多目标跟踪" to="/chapter/ch7"
+        note={ch7?.mot ? `${ch7.mot.dataset} 的 ${ch7.mot.frames} 帧实测。两种跟踪器使用同一批检测框，由 TrackEval 评分。` : undefined}>
         {ch7?.mot && (() => {
           const { deep_sort: ds, byte_track: bt } = ch7.mot.results
           return <>
-            <MetricTile label="HOTA" value={`${pct(ds.hota)} → ${pct(bt.hota)}`} sub="Deep SORT → ByteTrack" accent="cobalt" />
-            <MetricTile label="MOTA" value={`${pct(ds.mota)} → ${pct(bt.mota)}`} sub={`IDF1 ${pct(ds.idf1)} → ${pct(bt.idf1)}`} accent="signal" />
-            <MetricTile label="IDSW 身份切换" value={`${ds.idsw} → ${bt.idsw}`} sub={`减少 ${(100 * (1 - bt.idsw / ds.idsw)).toFixed(1)}%`} accent="positive" />
-            <MetricTile label="卡尔曼 RMSE" value={`${ch7.kalman.observation_rmse.toFixed(2)} → ${ch7.kalman.filter_rmse.toFixed(2)} px`} sub={`遮挡 ${ch7.kalman.gap_frames.length} 帧纯预测 ${ch7.kalman.gap_rmse.toFixed(2)} px`} accent="cobalt" />
+            <MetricTile label="MOTA" value={pct(bt.mota)} sub="ByteTrack" accent="signal" />
+            <MetricTile label="IDF1" value={pct(bt.idf1)} sub="ByteTrack" accent="positive" />
+            <MetricTile label="HOTA" value={pct(bt.hota)} sub="ByteTrack" accent="cobalt" />
+            <MetricTile label="IDSW 身份切换" value={`${ds.idsw} → ${bt.idsw}`} sub="Deep SORT 与 ByteTrack" />
           </>
         })()}
       </SummaryCard>
 
-      <SummaryCard no="08" title="第 8 章：关节点卡尔曼去抖、I3D 行为识别与姿态估计三范式" to="/chapter/ch8"
-        note={ch8 ? `关节点抖动在 ${ch8.joints.matched_joint_triplets.toLocaleString()} 组连续三帧上计算；姿态延迟为本机 CPU 实测。` : undefined}>
+      <SummaryCard no="08" title="第 8 章：人体姿态与动作识别" to="/chapter/ch8"
+        note={ch8?.coco_keypoints ? `${ch8.coco_keypoints.dataset} 评测覆盖 ${ch8.coco_keypoints.images.toLocaleString()} 张人体验证图。` : undefined}>
         {ch8 && <>
-          <MetricTile label="关节点二阶抖动 RMS" value={`${ch8.joints.raw_accel_rms_px_frame2.toFixed(2)} → ${ch8.joints.filtered_accel_rms_px_frame2.toFixed(2)}`} sub={`px/帧² · 降低 ${(100 * (1 - ch8.joints.filtered_accel_rms_px_frame2 / ch8.joints.raw_accel_rms_px_frame2)).toFixed(1)}%`} accent="positive" />
+          {ch8.coco_keypoints?.models.filter(model => model.model === 'YOLOv8l-Pose').map(model =>
+            <MetricTile key={model.model} label="YOLOv8l-Pose" value={pct(model.ap)} sub={`OKS AP50:95，AP50 ${pct(model.ap50)}`} accent="cobalt" />
+          )}
+          <MetricTile label="关节点卡尔曼去抖" value={`-${(100 * (1 - ch8.joints.filtered_accel_rms_px_frame2 / ch8.joints.raw_accel_rms_px_frame2)).toFixed(1)}%`}
+            sub={`二阶抖动从 ${ch8.joints.raw_accel_rms_px_frame2.toFixed(2)} 降至 ${ch8.joints.filtered_accel_rms_px_frame2.toFixed(2)} px/帧²`} accent="positive" />
           <MetricTile label="I3D 射箭 Top-1" value={pct(ch8.i3d.cases[0]?.top5[0].probability ?? 0)} sub={ch8.i3d.cases[0]?.top5[0].label} accent="cobalt" />
           <MetricTile label="I3D 篮球 Top-1" value={pct(ch8.i3d.cases[1]?.top5[0].probability ?? 0)} sub={ch8.i3d.cases[1]?.top5[0].label} accent="cobalt" />
           <MetricTile label="姿态 CPU p50" value={`${ch8.openpose?.latency_ms.p50.toFixed(0) ?? '—'} vs ${ch8.yolov8_pose?.latency_ms.p50 ?? '—'} ms`} sub="OpenPose BODY_25 vs YOLOv8n-Pose" accent="signal" />

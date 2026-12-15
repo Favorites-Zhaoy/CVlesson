@@ -178,12 +178,10 @@ def render_view(rgb, mask, view, feather=3, blur_strength=18):
     return "data:image/png;base64," + base64.b64encode(png).decode("ascii")
 
 
-@router.post("/mobilesam")
 @torch.inference_mode()
-def segment(request: SegmentPrompt):
+def predict_mask(request):
     if not request.points and request.box is None:
         raise HTTPException(422, "请至少提供一个点或一个框。")
-    started = perf_counter()
     content = upload_bytes(request.image)
     key = sha256(content).digest()
     with LOCK:
@@ -203,6 +201,14 @@ def segment(request: SegmentPrompt):
                 IMAGES.popitem(last=False)
         IMAGES.move_to_end(key)
         mask, score, decoder_ms = decode_prompt(model, encoded, points, box)
+    return rgb, mask, score, cached, encoder_ms, decoder_ms
+
+
+@router.post("/mobilesam")
+def segment(request: SegmentPrompt):
+    started = perf_counter()
+    rgb, mask, score, cached, encoder_ms, decoder_ms = predict_mask(request)
+    height, width = rgb.shape[:2]
     result = render_view(rgb, mask, request.view, request.feather, request.blur_strength)
     return {"result_image": result, "iou_score": round(score, 4), "foreground_pct": round(100 * mask.mean(), 2),
             "encoder_cached": cached, "encoder_ms": round(encoder_ms, 2), "decoder_ms": round(decoder_ms, 2),

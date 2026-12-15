@@ -14,8 +14,8 @@ const LABS = [
   { id: 'ch4', no: 'Ch.04', title: '智能抠图工坊', offline: false, Lab: Ch4LiveLab },
   { id: 'ch5', no: 'Ch.05', title: 'NMS · SAHI · 摄像头检测', offline: true, Lab: Ch5LiveLab },
   { id: 'ch6', no: 'Ch.06', title: '班级合照点名', offline: false, Lab: Ch6LiveLab },
-  { id: 'ch7', no: 'Ch.07', title: '越线与电子围栏', offline: true, Lab: Ch7LiveLab },
-  { id: 'ch8', no: 'Ch.08', title: '骨架回放 · 摄像头计数', offline: true, Lab: Ch8LiveLab },
+  { id: 'ch7', no: 'Ch.07', title: '点选目标追踪（SOT）', offline: true, Lab: Ch7LiveLab },
+  { id: 'ch8', no: 'Ch.08', title: 'AI 舞蹈动作教学', offline: true, Lab: Ch8LiveLab },
 ] as const
 
 export function LiveLabPage(props: BackendProps) {

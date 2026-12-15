@@ -119,6 +119,15 @@ export interface FaceMetrics {
 
 export type Tracker = 'deep_sort' | 'byte_track'
 
+export interface MotMetric {
+  hota: number; idf1: number; mota: number; idsw: number
+  deta?: number; assa?: number; fp?: number; fn?: number; gt_dets?: number
+}
+
+export interface MotProtocol extends Record<Tracker, MotMetric> {
+  id: string; scene: string; label: string; detector: string; frames: number; gt_dets: number; note: string
+}
+
 export interface TrackingVisuals {
   vtest_frames: { folder: string; count: number; width: number; bytes: number }
   lk_vs_farneback: { image: string; rows: Array<{ frame: number; corners: number; tracked: number; moving_trails: number; farneback_p95: number }> }
@@ -134,7 +143,8 @@ export interface TrackingMetrics {
     observation_rmse: number; filter_rmse: number; gap_rmse: number
   }
   tracking: { frame_count: number; fps: number; unique_ids: Record<Tracker, number>; detector_confidence: number }
-  mot?: { dataset: string; frames: number; fps: number; detector: string; results: Record<Tracker, { hota: number; idf1: number; idsw: number; mota: number }> } | null
+  mot?: { dataset: string; frames: number; fps: number; detector: string; results: Record<Tracker, MotMetric> } | null
+  mot_benchmark?: { default_id: string; protocols: MotProtocol[] }
   classroom?: { model: string; frames: number; fps: number; unique_ids: number } | null
   visuals?: TrackingVisuals
 }
@@ -146,6 +156,20 @@ export interface TrackingReplay {
   engine?: string; trackers?: Partial<Record<Tracker, string>>
 }
 
+export type SotState = 'tracking' | 'predicted' | 'lost'
+export type SotInitMethod = 'sam' | 'box' | 'point'
+export interface SotFrame {
+  frame: number; time: number; raw: Box | null; filtered: Box | null; score: number; state?: SotState
+}
+export interface SotTrackPreset {
+  id?: string; label?: string; click?: Point; init_method?: SotInitMethod
+  init_box: Box; init_polygon: Point[]; sam_ms: number; track_p50_ms: number | null; tracked_frames: number; frames: SotFrame[]
+}
+export interface SotDemo {
+  source: string; tracker: string; width: number; height: number; fps: number; presets: SotTrackPreset[]
+}
+export type SotVideoResult = SotTrackPreset & Pick<SotDemo, 'tracker' | 'width' | 'height' | 'fps'>
+
 export interface ActionVisuals {
   pose_cmp_frames: { folder: string; count: number; width: number }
   joint_frames: { folder: string; count: number; width: number }
@@ -153,18 +177,34 @@ export interface ActionVisuals {
   i3d_strips: Record<string, { image: string; frames: number[]; fps: number }>
 }
 
+interface Latency { p50: number; p95: number }
+interface PoseTiming {
+  model: string; device: string; frames: number; frames_with_detections: number; multiperson_frames: number
+  mean_people: number; max_people: number; gpu_latency_ms?: Latency
+}
+export interface CocoKeypointModel {
+  model: string; params_m: number; ap: number; ap50: number; ap75: number; ap_m: number; ap_l: number
+  ar: number; p50_ms: number; fps: number
+}
+
 export interface ActionMetrics {
   i3d: { model: string; device: string; cases: Array<{ sample: string; frames: number; fps: number; windows: number; top5: Array<{ label: string; probability: number }> }> }
   joints: { frame_count: number; raw_accel_rms_px_frame2: number; filtered_accel_rms_px_frame2: number; matched_joint_triplets: number; confidence_threshold: number }
-  alphapose?: { model: string; device: string; frames_with_detections: number; frame_count: number }
-  openpose?: { model: string; device: string; frames_with_detections: number; multiperson_frames: number; frames: number; latency_ms: { p50: number; p95: number } } | null
-  yolov8_pose?: { model: string; device: string; frames: number; frames_with_detections: number; multiperson_frames: number; mean_people: number;
-    max_people: number; latency_ms: { p50: number; p95: number } }
+  alphapose?: { model: string; device: string; frames_with_detections: number; frame_count: number; latency_ms?: Latency }
+  openpose?: { model: string; device: string; frames_with_detections: number; multiperson_frames: number; frames: number; latency_ms: Latency } | null
+  yolov8_pose?: PoseTiming & { latency_ms: Latency }
+  yolov8m_pose?: PoseTiming
+  coco_keypoints?: { dataset: string; images: number; device: string; models: CocoKeypointModel[] }
   visuals?: ActionVisuals
 }
 
 export interface JointFrame { frame: number; raw: Array<Point | null>; filtered: Array<Point | null> }
 export interface JointReplay { width: number; height: number; fps: number; frames: JointFrame[]; model?: string }
+export interface DanceSegment { id: string; label: string; start_frame: number; end_frame: number; focus: string }
+export interface DancePoseData extends JointReplay {
+  video: string; frame_count: number; duration_sec: number; valid_end_frame: number; segments: DanceSegment[]
+  raw_accel_rms?: number; filtered_accel_rms?: number
+}
 export interface PoseComparisonReplay {
   width: number; height: number; fps: number
   frames: Array<{ alpha: Array<Array<Point | null>>; openpose: Array<Array<Point | null>> }>

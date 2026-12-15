@@ -21,8 +21,10 @@ export async function readImageFile(file: File) {
   })
 }
 
-export async function urlToDataUrl(url: string): Promise<string> {
-  const blob = await (await fetch(url)).blob()
+export async function urlToDataUrl(url: string, signal?: AbortSignal): Promise<string> {
+  const response = await fetch(url, { signal })
+  if (!response.ok) throw new Error('无法读取样例图')
+  const blob = await response.blob()
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result))
@@ -179,7 +181,7 @@ function mediaEvent(video: HTMLVideoElement, event: 'loadeddata' | 'seeked') {
   })
 }
 
-async function sampleVideo(file: File, progress: (count: number) => void) {
+export async function sampleVideo(file: File, progress: (count: number) => void, fps = 5, signal?: AbortSignal) {
   if (file.size > 30 * 1024 * 1024) throw new Error('请选择 30 MiB 以内的视频')
   const url = URL.createObjectURL(file)
   const video = document.createElement('video')
@@ -197,9 +199,9 @@ async function sampleVideo(file: File, progress: (count: number) => void) {
     if (Math.min(canvas.width, canvas.height) < 16) throw new Error('视频宽度或高度过小')
     const context = canvas.getContext('2d')
     if (!context) throw new Error('浏览器无法生成采样帧')
-    const fps = 5
     const frames: string[] = []
-    for (let index = 0; index < Math.min(75, Math.ceil(video.duration * fps)); index++) {
+    for (let index = 0; index < Math.min(15 * fps, Math.ceil(video.duration * fps)); index++) {
+      signal?.throwIfAborted()
       if (index > 0) {
         const seek = mediaEvent(video, 'seeked')
         video.currentTime = index / fps
@@ -209,7 +211,7 @@ async function sampleVideo(file: File, progress: (count: number) => void) {
       frames.push(canvas.toDataURL('image/jpeg', 0.72))
       progress(index + 1)
     }
-    return { frames, fps }
+    return { frames, fps, duration: video.duration, width: canvas.width, height: canvas.height }
   } finally {
     video.removeAttribute('src')
     video.load()
@@ -232,7 +234,7 @@ export function SequenceUpload<T>({ baseline, baselineFrames, endpoint, ready, n
     try {
       const data = await sampleVideo(file, count => setStatus(`已采样 ${count} 帧…`))
       setStatus('本机后端正在逐帧推理…')
-      const result = await postJson<T>(endpoint, data)
+      const result = await postJson<T>(endpoint, { frames: data.frames, fps: data.fps })
       setUploaded({ replay: result, frames: data.frames })
       setRevision(value => value + 1)
     } catch (cause) {

@@ -16,11 +16,11 @@ export const ADVANCED_CHAPTERS = {
     summary: '从检测和对齐到特征嵌入、身份比对和未知拒识。',
   },
   ch7: {
-    no: 'Ch.07', title: '目标跟踪', hw: '上机 7-4 / 7-5 / 7-7', lab: '越线与电子围栏',
+    no: 'Ch.07', title: '目标跟踪', hw: '上机 7-4 / 7-5 / 7-7', lab: '点选目标追踪（SOT）',
     summary: '从相邻帧运动估计到状态预测、多目标关联和轨迹事件。',
   },
   ch8: {
-    no: 'Ch.08', title: '人体动作识别', hw: '上机 7-1 / 7-2 / 7-3 / 7-6', lab: '骨架回放与动作计数',
+    no: 'Ch.08', title: '人体动作识别', hw: '上机 7-1 / 7-2 / 7-3 / 7-6', lab: 'AI 舞蹈动作教学',
     summary: '由视频或关节点序列识别时序动作，并区分逐帧姿态、片段分类和动作定位。',
   },
 } satisfies Record<AdvancedChapter, { no: string; title: string; hw: string; lab: string; summary: string }>

@@ -1,11 +1,14 @@
 import { useState } from 'react'
-import type { TrackingMetrics } from '../../types/advancedExperiments'
+import type { MotMetric, TrackingMetrics } from '../../types/advancedExperiments'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
 import { ColorMath } from '../blueprint/ColorMath'
 import { HorizontalBarList, LineChartSVG, MetricTile } from '../experiments/VisualWidgets'
 import { Ch7LiveLab } from '../live/Ch7LiveLab'
 import type { BackendProps } from '../live/LiveStatusBanner'
-import { AnalysisNote, ChapterTabs, Figure, ParadigmCard, pct, PrincipleNote, type ChapterTab } from './ChapterKit'
+import { AnalysisNote, ChapterTabs, DataTable, Figure, ParadigmCard, pct, pp, PrincipleNote, type ChapterTab } from './ChapterKit'
+
+import { MotReplay } from '../live/MotReplay'
+import { ModeTabs } from '../live/shared'
 
 const KALMAN_STEPS = [
   ['① 预测状态', 'x̂⁻ₖ = F x̂ₖ₋₁', '恒速模型外推位置'],
@@ -18,22 +21,20 @@ const KALMAN_STEPS = [
 export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & BackendProps) {
   const [tab, setTab] = useState<ChapterTab>('basic')
   const v = data.visuals
-  const { kalman, flow, mot } = data
+  const { kalman, flow } = data
   const gap = kalman.gap_frames
   const series = (axis: 0 | 1) => [
     { name: '真值', color: '#7C7A74', dashed: true, dots: false, values: kalman.truth.map((p, x) => ({ x, y: Number(p[axis].toFixed(2)) })) },
     { name: '带噪观测（遮挡段缺失）', color: '#FF4D00', line: false, values: kalman.observed.map((p, x) => ({ x, y: p ? Number(p[axis].toFixed(2)) : null })) },
     { name: '卡尔曼估计', color: '#1D4ED8', dots: false, values: kalman.filtered.map((p, x) => ({ x, y: Number(p[axis].toFixed(2)) })) },
   ]
-  const ds = mot?.results.deep_sort
-  const bt = mot?.results.byte_track
   const p95 = flow.farneback_p95_px_per_frame
   return <div className="space-y-6">
     <ChapterTabs tab={tab} onChange={setTab} items={[
       { id: 'basic', label: '01 / 基础原理（PPT 7.1–7.7）', desc: 'SOT 与 MOT、HOTA/IDF1/MOTA/IDSW、光流与卡尔曼闭环' },
       { id: 'lab', label: '02 / 上机实验（上机 7-4 · 7-5 · 7-7）', desc: 'LK vs Farneback、卡尔曼遮挡预测、车流越线计数' },
-      { id: 'upgrade', label: '03 / 改进与对比（Deep SORT vs ByteTrack）', desc: 'MOT17-02 600 帧评测 + vtest 遮挡关键帧' },
-      { id: 'live', label: '04 / 实时实验台', desc: '真实监控画面上的轨迹、计数线与围栏' },
+      { id: 'upgrade', label: '03 / 改进与对比', desc: '五组 MOT17 评测、监控回放与围栏' },
+      { id: 'live', label: '04 / 实时实验台', desc: '摄像头点选锁定、离线回放与短视频追踪' },
     ]} />
 
     {tab === 'basic' && <div className="space-y-6">
@@ -144,34 +145,90 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
       </BlueprintCard>
     </div>}
 
-    {tab === 'upgrade' && v && ds && bt && mot && <div className="space-y-6">
-      <BlueprintCard figNo="UPG. 7-A" tag="前沿对比：ByteTrack 低分框二次关联" title="Deep SORT vs ByteTrack：真实画面关键帧与 MOT17 定量评测">
+    {tab === 'upgrade' && <div className="space-y-6">
+      {data.mot_benchmark && <MotBenchmark benchmark={data.mot_benchmark} />}
+      <BlueprintCard figNo="UPG. 7-B" title="监控回放：越线计数与电子围栏">
         <div className="space-y-5">
-          <PrincipleNote title="改进原理">Deep SORT 只用高于阈值的检测框，并以 ReID 外观特征 + 马氏距离做级联匹配，适合长时间遮挡后找回同一人；ByteTrack 不丢弃低分框：第一轮用高分框与全部轨迹做 IoU 匹配，第二轮把剩余轨迹与低分框（常是被部分遮挡的目标）再匹配一次，从而在遮挡过程中维持轨迹不断。</PrincipleNote>
-          <Figure chapter="ch7" file={v.mot_keyframes.image} alt="vtest 关键帧 Deep SORT 与 ByteTrack 对比" title={`1. vtest.mp4 最密集交叉区间（t = ${v.mot_keyframes.times[1]} s 前后各 2 s）：上行 Deep SORT，下行 ByteTrack`} />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <MetricTile label="HOTA" value={`${pct(ds.hota)} → ${pct(bt.hota)}`} sub={`+${(100 * (bt.hota - ds.hota)).toFixed(2)} 个百分点`} accent="cobalt" />
-            <MetricTile label="IDF1" value={`${pct(ds.idf1)} → ${pct(bt.idf1)}`} sub={`+${(100 * (bt.idf1 - ds.idf1)).toFixed(2)} 个百分点`} accent="positive" />
-            <MetricTile label="MOTA" value={`${pct(ds.mota)} → ${pct(bt.mota)}`} sub={`+${(100 * (bt.mota - ds.mota)).toFixed(2)} 个百分点`} accent="signal" />
-            <MetricTile label="IDSW 身份切换" value={`${ds.idsw} → ${bt.idsw}`} sub={`减少 ${(100 * (1 - bt.idsw / ds.idsw)).toFixed(1)}%`} accent="positive" />
-          </div>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {([['HOTA (%)', ds.hota * 100, bt.hota * 100, 40], ['IDF1 (%)', ds.idf1 * 100, bt.idf1 * 100, 40], ['MOTA (%)', ds.mota * 100, bt.mota * 100, 30], ['IDSW（越少越好）', ds.idsw, bt.idsw, 250]] as const).map(([title, a, b, max]) =>
-              <div key={title} className="border border-[#161615] bg-[#F6F4EE] p-3">
-                <div className="mb-2 font-mono-tech text-[11px] font-bold">{title}</div>
-                <HorizontalBarList unit="" maxVal={max} items={[{ label: 'Deep SORT', value: Number(a.toFixed(2)), color: '#7C7A74' }, { label: 'ByteTrack', value: Number(b.toFixed(2)), color: '#FF4D00' }]} />
-              </div>)}
-          </div>
-          <AnalysisNote>
-            <li>在 {mot.dataset} 训练序列的 {mot.frames} 帧上（{mot.fps} FPS，同一批 {mot.detector} 检测框，置信度下限 0.1，TrackEval 计算），ByteTrack 的 IDSW 从 {ds.idsw} 降到 <strong>{bt.idsw}</strong>，MOTA 提升 {(100 * (bt.mota - ds.mota)).toFixed(2)} 个百分点。该序列行人密集、互相部分遮挡频繁，被遮挡者的检测分数常落在 0.1–0.25 之间：Deep SORT 丢弃这些框，轨迹中断后重新出现时被赋予新 ID；ByteTrack 第二轮关联把它们接回原轨迹。</li>
-            <li>关键帧图按“框数 + 重叠对数”自动选出 vtest 中行人交叉最密集的 4 秒，结果显示另一面：该区间 ByteTrack 新出现 {v.mot_keyframes.summary.byte_track.new_ids} 个 ID，Deep SORT 只有 {v.mot_keyframes.summary.deep_sort.new_ids} 个（新 ID 也包含刚进入画面的人）。行人在路灯柱与他人身后被完全遮住时，ByteTrack 只能依靠 IoU 运动预测，重新出现时常接不回原轨迹；Deep SORT 的外观 ReID 能把其中一部分重新关联。整段 vtest 两者的独立 ID 数为 {data.tracking.unique_ids.deep_sort} 与 {data.tracking.unique_ids.byte_track}，基本持平。</li>
-            <li>结论：低分框二次关联擅长处理短时部分遮挡，长时完全遮挡仍需要外观特征，BoT-SORT 等方法正是把两者结合。vtest 无身份真值，ID 层面的定量结论以 MOT17 评测为准。</li>
-          </AnalysisNote>
+          <p className="text-xs text-[#52514E]">用同一段 vtest.mp4 的 100 个采样帧对照两种跟踪器。可以重画计数线或围栏，再从事件列表跳到对应时间。</p>
+          <MotReplay backend={backend.backend} />
+          {v && <Figure chapter="ch7" file={v.mot_keyframes.image} alt="vtest 关键帧的多目标跟踪对比"
+            title="行人交叉最密集的片段"
+            caption={`上排为 Deep SORT，下排为 ByteTrack。这段分别新增 ${v.mot_keyframes.summary.deep_sort.new_ids} 和 ${v.mot_keyframes.summary.byte_track.new_ids} 个 ID，其中包括新进入画面的行人。vtest 没有身份标注，身份切换以 MOT17 评测为准。`} />}
         </div>
       </BlueprintCard>
     </div>}
 
     {tab === 'live' && <Ch7LiveLab {...backend} />}
-    {(tab === 'lab' || tab === 'upgrade') && !v && <p className="text-sm">缺少可视化资产，请先运行 python experiments/ch5_8/build_visual_assets.py。</p>}
+    {tab === 'lab' && !v && <p className="text-sm">缺少可视化资产，请先运行 python experiments/ch5_8/build_visual_assets.py。</p>}
   </div>
+}
+
+const PROTOCOL_NAMES: Record<string, string> = {
+  mot09_sdp: 'MOT17-09 SDP', mot09_v8l: 'MOT17-09 YOLOv8l@1280', mot09_v8n: 'MOT17-09 YOLOv8n@640',
+  mot02_sdp: 'MOT17-02 SDP', mot02_v8l: 'MOT17-02 YOLOv8l@1280',
+}
+const MOT_COLUMNS = [
+  ['hota', 'HOTA'], ['idf1', 'IDF1'], ['mota', 'MOTA'], ['idsw', 'IDSW'],
+  ['assa', 'AssA'], ['deta', 'DetA'], ['fp', '误检'], ['fn', '漏检'],
+] as const
+
+function motValue(key: typeof MOT_COLUMNS[number][0], row: MotMetric) {
+  const value = row[key]
+  if (value === undefined) return '—'
+  if (key === 'idsw' || key === 'fp' || key === 'fn') return value.toLocaleString()
+  return pct(value)
+}
+
+function MotBenchmark({ benchmark }: { benchmark: NonNullable<TrackingMetrics['mot_benchmark']> }) {
+  const [selected, setSelected] = useState(benchmark.default_id)
+  const protocol = benchmark.protocols.find(item => item.id === selected) ?? benchmark.protocols[0]
+  if (!protocol) return null
+  const { deep_sort: ds, byte_track: bt } = protocol
+  const primary = benchmark.protocols.find(item => item.id === 'mot09_sdp')
+  const distant = benchmark.protocols.find(item => item.id === 'mot02_sdp')
+  const distantMiss = distant?.byte_track.fn === undefined ? null : distant.byte_track.fn / distant.gt_dets
+  const ceiling = distantMiss === null ? null : 1 - distantMiss
+  const ceilingsValid = distant && distantMiss !== null && ceiling !== null && ceiling > 0
+  const metrics = [
+    { key: 'hota', label: 'HOTA', sub: `Deep SORT ${pct(ds.hota)}，${pp(bt.hota, ds.hota)}`, accent: 'cobalt' },
+    { key: 'idf1', label: 'IDF1', sub: `Deep SORT ${pct(ds.idf1)}，${pp(bt.idf1, ds.idf1)}`, accent: 'positive' },
+    { key: 'mota', label: 'MOTA', sub: `Deep SORT ${pct(ds.mota)}，${pp(bt.mota, ds.mota)}`, accent: 'signal' },
+    { key: 'idsw', label: 'IDSW', sub: ds.idsw ? `${bt.idsw >= ds.idsw ? '+' : ''}${(100 * (bt.idsw / ds.idsw - 1)).toFixed(1)}%` : '身份切换次数', accent: 'ink' },
+  ] as const
+  return <BlueprintCard figNo="UPG. 7-A" title="Deep SORT 与 ByteTrack 的 MOT17 评测">
+    <div className="space-y-5">
+      <ModeTabs label="MOT17 评测协议" value={protocol.id} onChange={setSelected} modes={benchmark.protocols.map(item => ({
+        id: item.id, label: PROTOCOL_NAMES[item.id] ?? item.label,
+      }))} />
+      <p className="text-xs text-[#52514E]">{protocol.label}，共 {protocol.frames} 帧。同组跟踪器使用相同的检测结果，由 TrackEval 评估。</p>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {metrics.map(({ key, label, sub, accent }) => <MetricTile key={key} label={label} accent={accent}
+          value={key === 'idsw' ? `${ds.idsw} → ${bt.idsw}` : pct(bt[key])} sub={sub} />)}
+      </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {metrics.map(({ key, label }) => {
+          const multiplier = key === 'idsw' ? 1 : 100
+          return <div key={key} className="border border-[#161615]/30 bg-white p-3">
+            <div className="mb-2 text-xs font-bold">{label}（{key === 'idsw' ? '越少越好' : '越高越好'}）</div>
+            <HorizontalBarList unit={key === 'idsw' ? ' 次' : '%'}
+              maxVal={key === 'idsw' ? Math.max(1, ...benchmark.protocols.flatMap(item => [item.deep_sort.idsw, item.byte_track.idsw])) : 100}
+              items={[
+                { label: 'Deep SORT', value: Number((ds[key] * multiplier).toFixed(2)), color: '#7C7A74' },
+                { label: 'ByteTrack', value: Number((bt[key] * multiplier).toFixed(2)), color: '#1D4ED8' },
+              ]} />
+          </div>
+        })}
+      </div>
+      <DataTable label="五组 MOT17 协议汇总"
+        columns={['协议', '帧数', '跟踪器', ...MOT_COLUMNS.map(([, label]) => label), '真值框']}
+        rows={benchmark.protocols.flatMap(item => (['deep_sort', 'byte_track'] as const).map(tracker => [
+          PROTOCOL_NAMES[item.id] ?? item.label, item.frames, tracker === 'deep_sort' ? 'Deep SORT' : 'ByteTrack',
+          ...MOT_COLUMNS.map(([key]) => motValue(key, item[tracker])), (item[tracker].gt_dets ?? item.gt_dets).toLocaleString(),
+        ]))} />
+      <AnalysisNote>
+        <li>换场景或检测器后，ByteTrack 在五组协议的 HOTA、AssA 和 IDF1 都领先。低分框的第二次匹配能帮助接回短时受遮挡的轨迹。MOTA 和身份切换次数随检测输入而变化。</li>
+        {primary && ceilingsValid && <li>使用官方 SDP 检测时，ByteTrack 在 MOT17-09 中近景的 MOTA 为 {pct(primary.byte_track.mota, 1)}。MOT17-02 远景漏检占 {pct(distantMiss, 1)}，按零误检、零身份切换估算，MOTA 上限为 {pct(ceiling, 1)}。ByteTrack 实测 {pct(distant.byte_track.mota)}，达到这个上限的 {pct(distant.byte_track.mota / ceiling, 1)}。</li>}
+      </AnalysisNote>
+    </div>
+  </BlueprintCard>
 }
