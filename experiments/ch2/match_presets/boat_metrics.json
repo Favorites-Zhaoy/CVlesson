@@ -1,0 +1,24 @@
+{
+  "sift": {
+    "kp1": 962,
+    "kp2": 682,
+    "matches": 328,
+    "inliers": 304,
+    "inlier_ratio_pct": 92.7,
+    "time_ms": 84.0,
+    "match_image": "match_presets/boat_sift.webp"
+  },
+  "xfeat": {
+    "kp1": 2048,
+    "kp2": 2048,
+    "matches": 838,
+    "inliers": 655,
+    "inlier_ratio_pct": 78.2,
+    "time_ms": 163.4,
+    "match_image": "match_presets/boat_xfeat.webp"
+  },
+  "device": "cpu",
+  "inlier_gain": 351,
+  "inlier_ratio_x": 2.15,
+  "speed_ratio_x": 0.51
+}

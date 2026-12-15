@@ -1,0 +1,1231 @@
+{
+  "exp_3b": {
+    "classes": [
+      "city",
+      "face",
+      "green",
+      "house_building",
+      "house_indoor",
+      "office",
+      "sea"
+    ],
+    "train_count": 807,
+    "test_count": 210,
+    "k_ablation": [
+      {
+        "k": 25,
+        "kernel": "linear",
+        "accuracy_pct": 58.1
+      },
+      {
+        "k": 25,
+        "kernel": "rbf",
+        "accuracy_pct": 64.29
+      },
+      {
+        "k": 50,
+        "kernel": "linear",
+        "accuracy_pct": 55.24
+      },
+      {
+        "k": 50,
+        "kernel": "rbf",
+        "accuracy_pct": 60.48
+      },
+      {
+        "k": 100,
+        "kernel": "linear",
+        "accuracy_pct": 65.24
+      },
+      {
+        "k": 100,
+        "kernel": "rbf",
+        "accuracy_pct": 68.57
+      }
+    ],
+    "feature_comparison": [
+      {
+        "id": "sift",
+        "name": "SIFT BoVW (K=100)",
+        "type": "单特征",
+        "dim": 100,
+        "accuracy_pct": 68.1
+      },
+      {
+        "id": "orb",
+        "name": "ORB BoVW (K=100)",
+        "type": "单特征",
+        "dim": 100,
+        "accuracy_pct": 52.38
+      },
+      {
+        "id": "hog",
+        "name": "HOG 方向梯度直方图",
+        "type": "单特征",
+        "dim": 1764,
+        "accuracy_pct": 71.43
+      },
+      {
+        "id": "hsv",
+        "name": "HSV 颜色直方图",
+        "type": "单特征",
+        "dim": 32,
+        "accuracy_pct": 63.33
+      },
+      {
+        "id": "early_fusion",
+        "name": "早期融合 (SIFT+HOG+HSV 拼接)",
+        "type": "特征级融合",
+        "dim": 1896,
+        "accuracy_pct": 73.81
+      },
+      {
+        "id": "late_fusion",
+        "name": "后期融合 (多 SVM 概率加权)",
+        "type": "决策级融合",
+        "dim": 1896,
+        "accuracy_pct": 73.81
+      }
+    ],
+    "cm_sift": [
+      [
+        20,
+        0,
+        7,
+        0,
+        0,
+        1,
+        2
+      ],
+      [
+        0,
+        26,
+        4,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        28,
+        0,
+        0,
+        1,
+        1
+      ],
+      [
+        3,
+        0,
+        1,
+        19,
+        0,
+        6,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        4,
+        1,
+        24,
+        1
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        0,
+        28,
+        0
+      ],
+      [
+        2,
+        0,
+        6,
+        0,
+        0,
+        1,
+        21
+      ]
+    ],
+    "cm_best_fusion": [
+      [
+        25,
+        0,
+        3,
+        0,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        26,
+        4,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        29,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        0,
+        25,
+        0,
+        3,
+        1
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        0,
+        28,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        0,
+        28,
+        0
+      ],
+      [
+        2,
+        0,
+        5,
+        0,
+        0,
+        1,
+        22
+      ]
+    ],
+    "hist_image": "3b_bovw_histograms.png"
+  },
+  "exp_3c": {
+    "split": {
+      "train": 55000,
+      "val": 5000,
+      "test": 10000
+    },
+    "lenet5": {
+      "params": 61706,
+      "test_acc_pct": 98.64,
+      "train_time_s": 27.4,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.4062,
+          "train_acc": 88.25,
+          "val_loss": 0.1736,
+          "val_acc": 94.82
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.1205,
+          "train_acc": 96.32,
+          "val_loss": 0.1017,
+          "val_acc": 97.12
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.0805,
+          "train_acc": 97.53,
+          "val_loss": 0.0835,
+          "val_acc": 97.52
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.058,
+          "train_acc": 98.19,
+          "val_loss": 0.0677,
+          "val_acc": 97.94
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.0468,
+          "train_acc": 98.55,
+          "val_loss": 0.0631,
+          "val_acc": 97.94
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.0378,
+          "train_acc": 98.84,
+          "val_loss": 0.0598,
+          "val_acc": 98.32
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.0322,
+          "train_acc": 99.04,
+          "val_loss": 0.0571,
+          "val_acc": 98.28
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.0268,
+          "train_acc": 99.18,
+          "val_loss": 0.056,
+          "val_acc": 98.28
+        }
+      ],
+      "cm": [
+        [
+          969,
+          0,
+          0,
+          0,
+          0,
+          1,
+          4,
+          0,
+          4,
+          2
+        ],
+        [
+          0,
+          1130,
+          0,
+          1,
+          0,
+          1,
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          1022,
+          2,
+          1,
+          0,
+          1,
+          5,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          994,
+          0,
+          8,
+          0,
+          2,
+          2,
+          3
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          975,
+          0,
+          5,
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          5,
+          0,
+          883,
+          2,
+          0,
+          0,
+          1
+        ],
+        [
+          3,
+          2,
+          1,
+          0,
+          2,
+          2,
+          946,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          2,
+          5,
+          2,
+          0,
+          0,
+          0,
+          1016,
+          0,
+          3
+        ],
+        [
+          1,
+          1,
+          3,
+          7,
+          4,
+          2,
+          0,
+          3,
+          949,
+          4
+        ],
+        [
+          1,
+          4,
+          0,
+          0,
+          14,
+          4,
+          0,
+          5,
+          1,
+          980
+        ]
+      ]
+    },
+    "lenet_plus": {
+      "params": 98666,
+      "test_acc_pct": 98.9,
+      "train_time_s": 34.1,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.177,
+          "train_acc": 94.94,
+          "val_loss": 0.0517,
+          "val_acc": 98.54
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.0502,
+          "train_acc": 98.47,
+          "val_loss": 0.0414,
+          "val_acc": 98.82
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.0349,
+          "train_acc": 98.91,
+          "val_loss": 0.041,
+          "val_acc": 98.86
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.028,
+          "train_acc": 99.08,
+          "val_loss": 0.0333,
+          "val_acc": 98.88
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.025,
+          "train_acc": 99.21,
+          "val_loss": 0.0319,
+          "val_acc": 99.0
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.0201,
+          "train_acc": 99.34,
+          "val_loss": 0.0398,
+          "val_acc": 98.74
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.0172,
+          "train_acc": 99.43,
+          "val_loss": 0.0331,
+          "val_acc": 99.1
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.0167,
+          "train_acc": 99.45,
+          "val_loss": 0.0347,
+          "val_acc": 99.1
+        }
+      ],
+      "cm": [
+        [
+          969,
+          1,
+          1,
+          0,
+          0,
+          2,
+          3,
+          2,
+          1,
+          1
+        ],
+        [
+          0,
+          1135,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          1026,
+          0,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          996,
+          0,
+          10,
+          0,
+          2,
+          0,
+          1
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          971,
+          0,
+          1,
+          1,
+          2,
+          5
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          890,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          5,
+          0,
+          0,
+          2,
+          6,
+          944,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          4,
+          2,
+          0,
+          0,
+          0,
+          0,
+          1020,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          2,
+          1,
+          0,
+          11,
+          0,
+          1,
+          954,
+          5
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          4,
+          11,
+          0,
+          5,
+          3,
+          985
+        ]
+      ]
+    },
+    "images": {
+      "misclassified": "3c_lenet_misclassified.png",
+      "conv1_fmaps": "3c_lenet_conv1_fmaps.png"
+    }
+  },
+  "exp_3def": {
+    "resnet18": {
+      "epochs": 60,
+      "params_m": 11.22,
+      "best_top1_pct": 77.4,
+      "last_top1_pct": 77.2,
+      "best_top5_pct": 93.2,
+      "train_time_s": 735.1,
+      "latency_ms": 2.31,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 3.8411,
+          "train_acc": 12.39,
+          "test_loss": 3.418,
+          "test_top1": 18.76,
+          "test_top5": 45.63
+        },
+        {
+          "epoch": 5,
+          "train_loss": 2.0618,
+          "train_acc": 51.18,
+          "test_loss": 1.8967,
+          "test_top1": 48.77,
+          "test_top5": 79.69
+        },
+        {
+          "epoch": 10,
+          "train_loss": 1.6701,
+          "train_acc": 62.4,
+          "test_loss": 1.6947,
+          "test_top1": 53.94,
+          "test_top5": 83.28
+        },
+        {
+          "epoch": 15,
+          "train_loss": 1.4869,
+          "train_acc": 67.89,
+          "test_loss": 1.5525,
+          "test_top1": 58.02,
+          "test_top5": 85.45
+        },
+        {
+          "epoch": 20,
+          "train_loss": 1.3472,
+          "train_acc": 72.15,
+          "test_loss": 1.4321,
+          "test_top1": 60.91,
+          "test_top5": 87.42
+        },
+        {
+          "epoch": 25,
+          "train_loss": 1.2178,
+          "train_acc": 76.1,
+          "test_loss": 1.4152,
+          "test_top1": 61.77,
+          "test_top5": 87.46
+        },
+        {
+          "epoch": 30,
+          "train_loss": 1.0728,
+          "train_acc": 80.7,
+          "test_loss": 1.2657,
+          "test_top1": 65.52,
+          "test_top5": 89.59
+        },
+        {
+          "epoch": 35,
+          "train_loss": 0.9056,
+          "train_acc": 86.27,
+          "test_loss": 1.2294,
+          "test_top1": 67.69,
+          "test_top5": 89.92
+        },
+        {
+          "epoch": 40,
+          "train_loss": 0.7094,
+          "train_acc": 93.33,
+          "test_loss": 1.1303,
+          "test_top1": 70.39,
+          "test_top5": 91.63
+        },
+        {
+          "epoch": 45,
+          "train_loss": 0.5511,
+          "train_acc": 98.42,
+          "test_loss": 1.0315,
+          "test_top1": 73.99,
+          "test_top5": 92.26
+        },
+        {
+          "epoch": 50,
+          "train_loss": 0.4847,
+          "train_acc": 99.77,
+          "test_loss": 0.9777,
+          "test_top1": 76.43,
+          "test_top5": 93.2
+        },
+        {
+          "epoch": 55,
+          "train_loss": 0.4671,
+          "train_acc": 99.92,
+          "test_loss": 0.9747,
+          "test_top1": 77.15,
+          "test_top5": 93.17
+        },
+        {
+          "epoch": 60,
+          "train_loss": 0.4637,
+          "train_acc": 99.95,
+          "test_loss": 0.9807,
+          "test_top1": 77.2,
+          "test_top5": 93.09
+        }
+      ]
+    },
+    "mobilenetv2": {
+      "epochs": 60,
+      "params_m": 2.35,
+      "best_top1_pct": 73.72,
+      "last_top1_pct": 73.35,
+      "best_top5_pct": 93.2,
+      "train_time_s": 1124.0,
+      "latency_ms": 5.03,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 3.9685,
+          "train_acc": 10.48,
+          "test_loss": 3.4183,
+          "test_top1": 17.61,
+          "test_top5": 42.74
+        },
+        {
+          "epoch": 5,
+          "train_loss": 2.3508,
+          "train_acc": 43.31,
+          "test_loss": 2.113,
+          "test_top1": 43.27,
+          "test_top5": 75.24
+        },
+        {
+          "epoch": 10,
+          "train_loss": 2.0168,
+          "train_acc": 52.63,
+          "test_loss": 2.0811,
+          "test_top1": 44.86,
+          "test_top5": 76.69
+        },
+        {
+          "epoch": 15,
+          "train_loss": 1.9363,
+          "train_acc": 54.82,
+          "test_loss": 1.8988,
+          "test_top1": 49.14,
+          "test_top5": 79.84
+        },
+        {
+          "epoch": 20,
+          "train_loss": 1.8737,
+          "train_acc": 56.53,
+          "test_loss": 1.7355,
+          "test_top1": 52.41,
+          "test_top5": 83.11
+        },
+        {
+          "epoch": 25,
+          "train_loss": 1.7802,
+          "train_acc": 59.26,
+          "test_loss": 1.777,
+          "test_top1": 51.3,
+          "test_top5": 82.05
+        },
+        {
+          "epoch": 30,
+          "train_loss": 1.6762,
+          "train_acc": 62.33,
+          "test_loss": 1.5164,
+          "test_top1": 58.18,
+          "test_top5": 85.71
+        },
+        {
+          "epoch": 35,
+          "train_loss": 1.5521,
+          "train_acc": 66.14,
+          "test_loss": 1.4921,
+          "test_top1": 58.6,
+          "test_top5": 86.51
+        },
+        {
+          "epoch": 40,
+          "train_loss": 1.4008,
+          "train_acc": 70.64,
+          "test_loss": 1.2502,
+          "test_top1": 64.9,
+          "test_top5": 89.63
+        },
+        {
+          "epoch": 45,
+          "train_loss": 1.2202,
+          "train_acc": 76.26,
+          "test_loss": 1.1547,
+          "test_top1": 67.4,
+          "test_top5": 91.28
+        },
+        {
+          "epoch": 50,
+          "train_loss": 1.0174,
+          "train_acc": 83.17,
+          "test_loss": 1.0486,
+          "test_top1": 70.71,
+          "test_top5": 92.32
+        },
+        {
+          "epoch": 55,
+          "train_loss": 0.8426,
+          "train_acc": 89.49,
+          "test_loss": 0.9765,
+          "test_top1": 72.93,
+          "test_top5": 93.2
+        },
+        {
+          "epoch": 60,
+          "train_loss": 0.7735,
+          "train_acc": 92.46,
+          "test_loss": 0.9807,
+          "test_top1": 73.35,
+          "test_top5": 93.2
+        }
+      ]
+    },
+    "top_confused_pairs": [
+      {
+        "true": "boy",
+        "pred": "girl",
+        "count": 18
+      },
+      {
+        "true": "maple_tree",
+        "pred": "oak_tree",
+        "count": 17
+      },
+      {
+        "true": "oak_tree",
+        "pred": "maple_tree",
+        "count": 15
+      },
+      {
+        "true": "woman",
+        "pred": "girl",
+        "count": 15
+      },
+      {
+        "true": "seal",
+        "pred": "otter",
+        "count": 14
+      },
+      {
+        "true": "maple_tree",
+        "pred": "willow_tree",
+        "count": 14
+      },
+      {
+        "true": "boy",
+        "pred": "man",
+        "count": 13
+      },
+      {
+        "true": "girl",
+        "pred": "woman",
+        "count": 13
+      },
+      {
+        "true": "willow_tree",
+        "pred": "maple_tree",
+        "count": 12
+      },
+      {
+        "true": "mouse",
+        "pred": "shrew",
+        "count": 12
+      }
+    ],
+    "gradcam_cases": [
+      {
+        "kind": "correct",
+        "true_label": "bicycle",
+        "pred_label": "bicycle",
+        "top5": [
+          {
+            "label": "bicycle",
+            "prob": 98.9
+          },
+          {
+            "label": "spider",
+            "prob": 0.0
+          },
+          {
+            "label": "kangaroo",
+            "prob": 0.0
+          },
+          {
+            "label": "motorcycle",
+            "prob": 0.0
+          },
+          {
+            "label": "man",
+            "prob": 0.0
+          }
+        ],
+        "orig_image": "3e_cifar_0_orig.png",
+        "cam_image": "3e_cifar_0_cam.png"
+      },
+      {
+        "kind": "correct",
+        "true_label": "apple",
+        "pred_label": "apple",
+        "top5": [
+          {
+            "label": "apple",
+            "prob": 97.8
+          },
+          {
+            "label": "willow_tree",
+            "prob": 0.1
+          },
+          {
+            "label": "chimpanzee",
+            "prob": 0.1
+          },
+          {
+            "label": "house",
+            "prob": 0.0
+          },
+          {
+            "label": "boy",
+            "prob": 0.0
+          }
+        ],
+        "orig_image": "3e_cifar_1_orig.png",
+        "cam_image": "3e_cifar_1_cam.png"
+      },
+      {
+        "kind": "wrong",
+        "true_label": "seal",
+        "pred_label": "otter",
+        "top5": [
+          {
+            "label": "otter",
+            "prob": 86.3
+          },
+          {
+            "label": "seal",
+            "prob": 3.1
+          },
+          {
+            "label": "beaver",
+            "prob": 1.7
+          },
+          {
+            "label": "crocodile",
+            "prob": 1.0
+          },
+          {
+            "label": "turtle",
+            "prob": 0.9
+          }
+        ],
+        "orig_image": "3e_cifar_2_orig.png",
+        "cam_image": "3e_cifar_2_cam.png"
+      },
+      {
+        "kind": "wrong",
+        "true_label": "bowl",
+        "pred_label": "rabbit",
+        "top5": [
+          {
+            "label": "rabbit",
+            "prob": 29.6
+          },
+          {
+            "label": "woman",
+            "prob": 6.2
+          },
+          {
+            "label": "aquarium_fish",
+            "prob": 5.2
+          },
+          {
+            "label": "trout",
+            "prob": 3.9
+          },
+          {
+            "label": "boy",
+            "prob": 3.1
+          }
+        ],
+        "orig_image": "3e_cifar_3_orig.png",
+        "cam_image": "3e_cifar_3_cam.png"
+      }
+    ],
+    "clip_comparison": [
+      {
+        "id": "eiffel_tower",
+        "title": "埃菲尔铁塔（超出 CIFAR-100 类别）",
+        "image": "3f_ext_eiffel_tower.png",
+        "cam_image": "3f_ext_eiffel_tower_cam.png",
+        "resnet18_top5": [
+          {
+            "label": "pine_tree",
+            "prob": 4.3
+          },
+          {
+            "label": "house",
+            "prob": 3.9
+          },
+          {
+            "label": "train",
+            "prob": 3.6
+          },
+          {
+            "label": "rocket",
+            "prob": 3.5
+          },
+          {
+            "label": "leopard",
+            "prob": 2.9
+          }
+        ],
+        "clip_results": [
+          {
+            "prompt": "Eiffel Tower landmark",
+            "prob": 100.0
+          },
+          {
+            "prompt": "bridge",
+            "prob": 0.0
+          },
+          {
+            "prompt": "skyscraper building",
+            "prob": 0.0
+          },
+          {
+            "prompt": "bicycle",
+            "prob": 0.0
+          },
+          {
+            "prompt": "forest tree",
+            "prob": 0.0
+          }
+        ]
+      },
+      {
+        "id": "portrait",
+        "title": "人物肖像（高分辨率外部图）",
+        "image": "3f_ext_portrait.png",
+        "cam_image": "3f_ext_portrait_cam.png",
+        "resnet18_top5": [
+          {
+            "label": "baby",
+            "prob": 70.3
+          },
+          {
+            "label": "keyboard",
+            "prob": 6.3
+          },
+          {
+            "label": "snake",
+            "prob": 1.5
+          },
+          {
+            "label": "telephone",
+            "prob": 1.5
+          },
+          {
+            "label": "lizard",
+            "prob": 1.4
+          }
+        ],
+        "clip_results": [
+          {
+            "prompt": "a portrait photo of a woman wearing a hat",
+            "prob": 99.6
+          },
+          {
+            "prompt": "street car",
+            "prob": 0.3
+          },
+          {
+            "prompt": "man face",
+            "prob": 0.1
+          },
+          {
+            "prompt": "cat",
+            "prob": 0.0
+          },
+          {
+            "prompt": "oil painting landscape",
+            "prob": 0.0
+          }
+        ]
+      },
+      {
+        "id": "bovw_sample1",
+        "title": "外部真实场景图（city）",
+        "image": "3f_ext_bovw_sample1.png",
+        "cam_image": "3f_ext_bovw_sample1_cam.png",
+        "resnet18_top5": [
+          {
+            "label": "skyscraper",
+            "prob": 43.2
+          },
+          {
+            "label": "rocket",
+            "prob": 9.9
+          },
+          {
+            "label": "cloud",
+            "prob": 3.7
+          },
+          {
+            "label": "forest",
+            "prob": 2.0
+          },
+          {
+            "label": "road",
+            "prob": 1.9
+          }
+        ],
+        "clip_results": [
+          {
+            "prompt": "a photo of city",
+            "prob": 76.1
+          },
+          {
+            "prompt": "a photo of office",
+            "prob": 8.9
+          },
+          {
+            "prompt": "a photo of house_building",
+            "prob": 5.8
+          },
+          {
+            "prompt": "a photo of sea",
+            "prob": 3.8
+          },
+          {
+            "prompt": "a photo of green",
+            "prob": 2.2
+          },
+          {
+            "prompt": "a photo of house_indoor",
+            "prob": 2.2
+          },
+          {
+            "prompt": "a photo of a bus",
+            "prob": 0.5
+          },
+          {
+            "prompt": "a photo of face",
+            "prob": 0.5
+          }
+        ]
+      },
+      {
+        "id": "bovw_sample2",
+        "title": "外部真实场景图（sea）",
+        "image": "3f_ext_bovw_sample2.png",
+        "cam_image": "3f_ext_bovw_sample2_cam.png",
+        "resnet18_top5": [
+          {
+            "label": "sea",
+            "prob": 98.9
+          },
+          {
+            "label": "cloud",
+            "prob": 0.3
+          },
+          {
+            "label": "palm_tree",
+            "prob": 0.0
+          },
+          {
+            "label": "whale",
+            "prob": 0.0
+          },
+          {
+            "label": "tractor",
+            "prob": 0.0
+          }
+        ],
+        "clip_results": [
+          {
+            "prompt": "a photo of sea",
+            "prob": 97.6
+          },
+          {
+            "prompt": "a photo of green",
+            "prob": 0.7
+          },
+          {
+            "prompt": "a photo of face",
+            "prob": 0.5
+          },
+          {
+            "prompt": "a photo of office",
+            "prob": 0.4
+          },
+          {
+            "prompt": "a photo of city",
+            "prob": 0.3
+          },
+          {
+            "prompt": "a photo of house_building",
+            "prob": 0.2
+          },
+          {
+            "prompt": "a photo of an apple",
+            "prob": 0.1
+          },
+          {
+            "prompt": "a photo of house_indoor",
+            "prob": 0.1
+          }
+        ]
+      }
+    ]
+  }
+}

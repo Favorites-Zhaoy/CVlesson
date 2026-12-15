@@ -1,0 +1,422 @@
+{
+  "boat": {
+    "direct": {
+      "fov_gain_pct": 39.2,
+      "homography": [
+        [
+          0.802808,
+          -0.007028,
+          283.936402
+        ],
+        [
+          -0.063104,
+          0.93078,
+          15.1741
+        ],
+        [
+          -0.000221,
+          -1e-06,
+          1.0
+        ]
+      ],
+      "kp1": 1568,
+      "kp2": 1138,
+      "matches": 469,
+      "inliers": 438,
+      "inlier_ratio_pct": 93.4,
+      "overlap_pct": 67.5,
+      "seam_gradient_direct": 29.28,
+      "seam_gradient_blend": 29.28,
+      "seam_reduction_pct": 0.0,
+      "panorama_size": [
+        1253,
+        600
+      ],
+      "canvas_size": [
+        1257,
+        699
+      ],
+      "crop_box": [
+        0,
+        52,
+        1253,
+        600
+      ],
+      "detector": "sift",
+      "blend": "direct",
+      "time_ms": 190.1
+    },
+    "feather": {
+      "fov_gain_pct": 39.2,
+      "homography": [
+        [
+          0.802808,
+          -0.007028,
+          283.936402
+        ],
+        [
+          -0.063104,
+          0.93078,
+          15.1741
+        ],
+        [
+          -0.000221,
+          -1e-06,
+          1.0
+        ]
+      ],
+      "kp1": 1568,
+      "kp2": 1138,
+      "matches": 469,
+      "inliers": 438,
+      "inlier_ratio_pct": 93.4,
+      "overlap_pct": 67.5,
+      "seam_gradient_direct": 29.28,
+      "seam_gradient_blend": 17.52,
+      "seam_reduction_pct": 40.2,
+      "panorama_size": [
+        1253,
+        600
+      ],
+      "canvas_size": [
+        1257,
+        699
+      ],
+      "crop_box": [
+        0,
+        52,
+        1253,
+        600
+      ],
+      "detector": "sift",
+      "blend": "feather",
+      "time_ms": 232.0
+    },
+    "multiband": {
+      "fov_gain_pct": 39.2,
+      "homography": [
+        [
+          0.802808,
+          -0.007028,
+          283.936402
+        ],
+        [
+          -0.063104,
+          0.93078,
+          15.1741
+        ],
+        [
+          -0.000221,
+          -1e-06,
+          1.0
+        ]
+      ],
+      "kp1": 1568,
+      "kp2": 1138,
+      "matches": 469,
+      "inliers": 438,
+      "inlier_ratio_pct": 93.4,
+      "overlap_pct": 67.5,
+      "seam_gradient_direct": 29.28,
+      "seam_gradient_blend": 17.47,
+      "seam_reduction_pct": 40.3,
+      "panorama_size": [
+        1253,
+        600
+      ],
+      "canvas_size": [
+        1257,
+        699
+      ],
+      "crop_box": [
+        0,
+        52,
+        1253,
+        600
+      ],
+      "detector": "sift",
+      "blend": "multiband",
+      "time_ms": 263.2
+    }
+  },
+  "exposure": {
+    "direct": {
+      "fov_gain_pct": 45.6,
+      "homography": [
+        [
+          1.111131,
+          0.000102,
+          309.872617
+        ],
+        [
+          -1.7e-05,
+          1.114529,
+          0.034339
+        ],
+        [
+          -0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "kp1": 3000,
+      "kp2": 3000,
+      "matches": 1425,
+      "inliers": 1400,
+      "inlier_ratio_pct": 98.2,
+      "overlap_pct": 65.6,
+      "seam_gradient_direct": 117.82,
+      "seam_gradient_blend": 117.82,
+      "seam_reduction_pct": 0.0,
+      "panorama_size": [
+        1310,
+        506
+      ],
+      "canvas_size": [
+        1311,
+        507
+      ],
+      "crop_box": [
+        0,
+        0,
+        1310,
+        506
+      ],
+      "detector": "sift",
+      "blend": "direct",
+      "time_ms": 168.2
+    },
+    "feather": {
+      "fov_gain_pct": 45.6,
+      "homography": [
+        [
+          1.111131,
+          0.000102,
+          309.872617
+        ],
+        [
+          -1.7e-05,
+          1.114529,
+          0.034339
+        ],
+        [
+          -0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "kp1": 3000,
+      "kp2": 3000,
+      "matches": 1425,
+      "inliers": 1400,
+      "inlier_ratio_pct": 98.2,
+      "overlap_pct": 65.6,
+      "seam_gradient_direct": 117.82,
+      "seam_gradient_blend": 69.19,
+      "seam_reduction_pct": 41.3,
+      "panorama_size": [
+        1310,
+        506
+      ],
+      "canvas_size": [
+        1311,
+        507
+      ],
+      "crop_box": [
+        0,
+        0,
+        1310,
+        506
+      ],
+      "detector": "sift",
+      "blend": "feather",
+      "time_ms": 214.9
+    },
+    "multiband": {
+      "fov_gain_pct": 45.6,
+      "homography": [
+        [
+          1.111131,
+          0.000102,
+          309.872617
+        ],
+        [
+          -1.7e-05,
+          1.114529,
+          0.034339
+        ],
+        [
+          -0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "kp1": 3000,
+      "kp2": 3000,
+      "matches": 1425,
+      "inliers": 1400,
+      "inlier_ratio_pct": 98.2,
+      "overlap_pct": 65.6,
+      "seam_gradient_direct": 117.82,
+      "seam_gradient_blend": 68.29,
+      "seam_reduction_pct": 42.0,
+      "panorama_size": [
+        1310,
+        506
+      ],
+      "canvas_size": [
+        1311,
+        507
+      ],
+      "crop_box": [
+        0,
+        0,
+        1310,
+        506
+      ],
+      "detector": "sift",
+      "blend": "multiband",
+      "time_ms": 252.6
+    }
+  },
+  "building": {
+    "direct": {
+      "fov_gain_pct": 27.5,
+      "homography": [
+        [
+          0.752278,
+          0.111561,
+          124.187306
+        ],
+        [
+          -0.269623,
+          0.884492,
+          70.0936
+        ],
+        [
+          -0.000383,
+          -2.9e-05,
+          1.0
+        ]
+      ],
+      "kp1": 3000,
+      "kp2": 3000,
+      "matches": 917,
+      "inliers": 832,
+      "inlier_ratio_pct": 90.7,
+      "overlap_pct": 70.7,
+      "seam_gradient_direct": 43.98,
+      "seam_gradient_blend": 43.98,
+      "seam_reduction_pct": 0.0,
+      "panorama_size": [
+        765,
+        768
+      ],
+      "canvas_size": [
+        885,
+        905
+      ],
+      "crop_box": [
+        0,
+        119,
+        765,
+        768
+      ],
+      "detector": "sift",
+      "blend": "direct",
+      "time_ms": 174.7
+    },
+    "feather": {
+      "fov_gain_pct": 27.5,
+      "homography": [
+        [
+          0.752278,
+          0.111561,
+          124.187306
+        ],
+        [
+          -0.269623,
+          0.884492,
+          70.0936
+        ],
+        [
+          -0.000383,
+          -2.9e-05,
+          1.0
+        ]
+      ],
+      "kp1": 3000,
+      "kp2": 3000,
+      "matches": 917,
+      "inliers": 832,
+      "inlier_ratio_pct": 90.7,
+      "overlap_pct": 70.7,
+      "seam_gradient_direct": 43.98,
+      "seam_gradient_blend": 45.78,
+      "seam_reduction_pct": -4.1,
+      "panorama_size": [
+        765,
+        768
+      ],
+      "canvas_size": [
+        885,
+        905
+      ],
+      "crop_box": [
+        0,
+        119,
+        765,
+        768
+      ],
+      "detector": "sift",
+      "blend": "feather",
+      "time_ms": 229.1
+    },
+    "multiband": {
+      "fov_gain_pct": 27.5,
+      "homography": [
+        [
+          0.752278,
+          0.111561,
+          124.187306
+        ],
+        [
+          -0.269623,
+          0.884492,
+          70.0936
+        ],
+        [
+          -0.000383,
+          -2.9e-05,
+          1.0
+        ]
+      ],
+      "kp1": 3000,
+      "kp2": 3000,
+      "matches": 917,
+      "inliers": 832,
+      "inlier_ratio_pct": 90.7,
+      "overlap_pct": 70.7,
+      "seam_gradient_direct": 43.98,
+      "seam_gradient_blend": 47.1,
+      "seam_reduction_pct": -7.1,
+      "panorama_size": [
+        765,
+        768
+      ],
+      "canvas_size": [
+        885,
+        905
+      ],
+      "crop_box": [
+        0,
+        119,
+        765,
+        768
+      ],
+      "detector": "sift",
+      "blend": "multiband",
+      "time_ms": 259.1
+    }
+  }
+}
