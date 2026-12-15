@@ -87,7 +87,13 @@ export interface GalleryFace { file: string; label: string; identity: string; so
 export interface FaceVisuals {
   lbp_demo: { image: string; source: string }
   landmarks: Record<'group' | 'dense', { image: string; faces: number; threshold: number; cpu_ms: number; mean_score: number | null }> & { order: string[] }
-  align_ablation: { image: string; threshold: number; rotation_deg: number; pairs: Array<{ pair: string; source: string; cos_box_crop: number; cos_aligned: number }> }
+  align_ablation: {
+    image: string; threshold: number; rotation_deg: number
+    pairs: Array<{
+      pair: string; source: string; cos_box_crop: number; cos_aligned: number
+      box_images?: [string, string]; aligned_images?: [string, string]
+    }>
+  }
   face_gallery: { image: string; faces: GalleryFace[]; cosine: number[][]; euclidean: number[][]; embedding_length: number;
     probe_images: Array<{ file: string; label: string }> }
   demo_pairs: { image: string; threshold: number; pairs: Array<{ a: string; b: string; truth: 'same' | 'different'; caption: string; score: number }> }

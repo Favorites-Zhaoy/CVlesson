@@ -33,7 +33,6 @@ type Rollcall = {
 }
 
 const CATEGORY_COLORS: Record<string, string> = { '德': '#B91C1C', '智': '#1D4ED8', '体': '#059669', '美': '#DB2777', '劳': '#D97706', '其他': '#7C7A74' }
-const PRIVACY = '班级出勤库仅存本机以保护同学隐私，连接本地后端即可载入。'
 
 export function ClassAttendance({ backend }: BackendProps) {
   const online = backend.status === 'online'
@@ -54,20 +53,17 @@ export function ClassAttendance({ backend }: BackendProps) {
   }, [])
   useEffect(() => { if (ready) void load(); else setSummary(null) }, [ready, load])
 
-  if (!ready) return <BlueprintCard figNo="LIVE 06-C" tag="本地隐私数据" title="班级出勤系统：德智体美劳活动合照聚类建库 + 实时点名" headerRight={<EngineBadge online={false} offlineText="仅本机后端" />}>
+  if (!ready) return <BlueprintCard figNo="LIVE 06-C" tag="本地隐私保护" title="班级出勤点名系统" headerRight={<EngineBadge online={false} offlineText="仅本机后端" />}>
     <div className="flex flex-col items-start gap-3 border-[1.5px] border-dashed border-[#161615]/50 bg-[#F6F4EE] p-6 sm:flex-row sm:items-center">
       <Lock className="size-8 shrink-0 text-[#1D4ED8]" />
-      <div className="space-y-1 text-sm">
-        <p className="font-bold text-[#161615]">{PRIVACY}</p>
-        <p className="text-xs leading-relaxed text-[#52514E]">{online
-          ? '本机后端在线，但尚未建立班级库：在 CV 目录运行 python backend/build_class_attendance.py，完成后点击状态条上的「重新检测」。'
-          : '同学照片、对齐头像、特征向量与姓名只保存在本机 backend/data/class_attendance/（已被 .gitignore 忽略），不会出现在公开站点。其余两个标签页的公开样例照常可用。'}</p>
-      </div>
+      <p className="text-xs leading-relaxed text-[#52514E]">{online
+        ? '本机后端已连接，名册还没建好。请在 CV 目录运行 python backend/build_class_attendance.py，完成后点击「重新检测」。'
+        : '同学照片、头像、特征与姓名只保存在本机 backend/data/class_attendance/（不会上传到公开网页）。未连接本机后端时，可在上方「02 / 上机实验」与「03 / 改进与对比」查看公开人脸实验结果。'}</p>
     </div>
   </BlueprintCard>
 
-  if (!summary) return <BlueprintCard figNo="LIVE 06-C" tag="本地隐私数据" title="班级出勤系统" headerRight={<EngineBadge online />}>
-    <StatusLine busy={loading ? '正在读取本机班级出勤库…' : ''} error={error} />
+  if (!summary) return <BlueprintCard figNo="LIVE 06-C" tag="本地隐私保护" title="班级出勤点名系统" headerRight={<EngineBadge online />}>
+    <StatusLine busy={loading ? '正在读取本机名册…' : ''} error={error} />
     {error && <button type="button" className={labButton} onClick={() => void load()}>重试</button>}
   </BlueprintCard>
 
@@ -81,10 +77,10 @@ export function ClassAttendance({ backend }: BackendProps) {
 function ClassOverview({ summary }: { summary: ClassSummary }) {
   const stats = summary.cluster_stats
   return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-    <MetricTile label="班级建模人数" value={`${summary.members.length} 人`} sub={`出现 ≥ ${summary.params.min_count} 张合照的簇 ${stats.members_multi} 个 · 丢弃碎片 ${stats.fragments_dropped}`} accent="signal" />
-    <MetricTile label="留一验证准确率" value={stats.loo_top1_pct === null ? '—' : `${stats.loo_top1_pct}%`} sub={`${stats.loo_trials} 次原型匹配 · 过 0.363 阈值 ${stats.loo_accept_pct ?? '—'}%`} accent="positive" />
-    <MetricTile label="簇内平均相似度" value={stats.intra_mean?.toFixed(3) ?? '—'} sub={`簇间原型 最大 ${stats.inter_max?.toFixed(3) ?? '—'} · 平均 ${stats.inter_mean?.toFixed(3) ?? '—'}`} accent="cobalt" />
-    <MetricTile label="活动合照数" value={`${stats.photos_scanned} 张`} sub={`含人脸 ${stats.photos_with_faces} 张 · 有效人脸 ${stats.faces_detected} 个`} />
+    <MetricTile label="名册人数" value={`${summary.members.length} 人`} sub={`${stats.members_multi} 组至少出现在 ${summary.params.min_count} 张合照中，已剔除 ${stats.fragments_dropped} 个零散分组`} accent="signal" />
+    <MetricTile label="留一验证准确率" value={stats.loo_top1_pct === null ? '—' : `${stats.loo_top1_pct}%`} sub={`比对 ${stats.loo_trials} 次，通过 0.363 阈值的占 ${stats.loo_accept_pct ?? '—'}%`} accent="positive" />
+    <MetricTile label="组内平均相似度" value={stats.intra_mean?.toFixed(3) ?? '—'} sub={`组间相似度最高 ${stats.inter_max?.toFixed(3) ?? '—'}，平均 ${stats.inter_mean?.toFixed(3) ?? '—'}`} accent="cobalt" />
+    <MetricTile label="活动合照数" value={`${stats.photos_scanned} 张`} sub={`其中 ${stats.photos_with_faces} 张有人脸，共检出 ${stats.faces_detected} 张有效人脸`} />
   </div>
 }
 
@@ -101,7 +97,7 @@ function RollcallPanel({ summary }: { summary: ClassSummary }) {
 
   const run = useCallback(async (image: string, source: string, value: number) => {
     const ticket = ++request.current
-    setBusy('YuNet 检测全部人脸 → SFace 对齐嵌入 → 与班级原型一对一匹配…')
+    setBusy('正在识别照片中的人脸并与名册比对…')
     setError('')
     try {
       const response = await postJson<Rollcall>('/api/ch6/class/rollcall', { image, threshold: value })
@@ -147,26 +143,27 @@ function RollcallPanel({ summary }: { summary: ClassSummary }) {
   const photos = summary.photos.filter(photo => photo.category === category)
   const categories = [...summary.categories, ...(summary.category_photos['其他'] ? ['其他'] : [])]
 
-  return <BlueprintCard figNo="LIVE 06-C" tag="1:N 实时点名" title="一键点名：活动合照 / 上传照片 / 摄像头抓拍 → 一对一最优分配 → 实到 · 缺勤 · 未知" headerRight={<EngineBadge online onlineText="本机班级库" />}>
+  return <BlueprintCard figNo="LIVE 06-C" tag="合照点名" title="班级照片点名" headerRight={<EngineBadge online onlineText="本机班级库" />}>
+    <p className="mb-4 text-xs text-[#52514E]">选一张活动合照、上传照片或用摄像头拍一张，自动统计实到、缺勤和未入库人员。</p>
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <div className="space-y-4 lg:col-span-4">
         <div className="space-y-2">
-          <div className="font-mono-tech text-[11px] font-bold">① 德智体美劳活动合照实测</div>
+          <div className="font-mono-tech text-[11px] font-bold">选择活动合照</div>
           <div className="flex flex-wrap gap-1.5">{categories.map(name => <button key={name} type="button" className={chipButton} aria-pressed={category === name} onClick={() => setCategory(name)}>
-            {name} · {summary.category_photos[name] ?? 0} 张</button>)}</div>
+            {name}（{summary.category_photos[name] ?? 0} 张）</button>)}</div>
           <div className="flex max-h-32 flex-wrap gap-1.5 overflow-auto">
             {photos.map(photo => <button key={photo.index} type="button" className={chipButton} disabled={!photo.faces || !!busy} onClick={() => void preset(photo)}
-              title={photo.faces ? `${photo.faces} 张人脸` : '这张照片没有检出人脸'}>{photo.label.split(' · ')[1]} · {photo.faces} 人</button>)}
+              title={photo.faces ? `${photo.faces} 张人脸` : '这张照片没有检出人脸'}>{photo.label.split(' · ')[1]}（{photo.faces} 人）</button>)}
           </div>
         </div>
-        <label className="block text-xs"><span className="font-mono-tech text-[11px] font-bold">② 上传新合照</span>
+        <label className="block text-xs"><span className="font-mono-tech text-[11px] font-bold">上传合照</span>
           <input type="file" accept={acceptImages} disabled={!!busy} className="mt-1 block w-full text-xs disabled:opacity-40" onChange={async event => {
             const file = event.currentTarget.files?.[0]
             event.currentTarget.value = ''
             if (file) { try { await run(await readImageFile(file), file.name, threshold) } catch (err) { setError(errorText(err)) } }
           }} /></label>
         <div className="space-y-2">
-          <div className="font-mono-tech text-[11px] font-bold">③ 电脑摄像头抓拍点名</div>
+          <div className="font-mono-tech text-[11px] font-bold">用摄像头拍照</div>
           {/* One always-mounted <video>: the stream is attached to this element when the camera starts. */}
           <div className={webcam.state === 'live' ? '' : 'hidden'}><WebcamStage webcam={webcam} idleText="" /></div>
           {webcam.state === 'live' ? <div className="flex gap-2">
@@ -176,7 +173,7 @@ function RollcallPanel({ summary }: { summary: ClassSummary }) {
           <StatusLine error={webcam.error} />
         </div>
         <label className="block text-xs"><span className="font-mono-tech font-bold">相似度阈值 T = {threshold.toFixed(3)}</span>
-          <span className="ml-2 text-[#52514E]">（SFace 参考 0.363；松手后自动重算）</span>
+          <span className="ml-2 text-[#52514E]">（参考值 0.363，松开滑块后自动重新点名）</span>
           <input type="range" className="bp-slider mt-2" min={0.2} max={0.7} step={0.005} value={threshold} onChange={event => setThreshold(Number(event.target.value))} /></label>
         <StatusLine busy={busy} error={error} />
       </div>
@@ -188,31 +185,30 @@ function RollcallPanel({ summary }: { summary: ClassSummary }) {
                 className={zoom ? 'max-w-none cursor-zoom-out' : 'w-full cursor-zoom-in border-[1.5px] border-[#161615]'} />
             </div>
             <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#52514E]">
-              <span>{input?.source} · 绿框 = 已签到（姓名 + 相似度），红框 = Unknown，彩点 = 5 个面部关键点{result.detect_passes > 1 ? ' · 已启用小脸二次检测' : ''}</span>
+              <span>{input?.source}。绿框标出已签到人员的姓名和相似度，红框标出未入库人员，彩点标出五个面部关键点。{result.detect_passes > 1 ? '已对较小的人脸做了二次检测。' : ''}</span>
               <button type="button" className={`${labButton} inline-flex items-center gap-1.5`} onClick={exportCsv}><Download className="size-3.5" />导出考勤 CSV</button>
             </figcaption>
           </figure>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <MetricTile label="实到 / 应到" value={`${result.present_members.length} / ${result.roster_size}`} sub={`出勤率 ${result.attendance_rate_pct}%`} accent="positive" />
-            <MetricTile label="检出人脸" value={result.faces_detected} sub={`库外未知 ${result.unknown_faces.length} 张`} accent="signal" />
-            <MetricTile label="一对一分配拦截" value={`${result.duplicate_claims_prevented} 次`} sub="最近邻会把多张脸签到同一人" accent="cobalt" />
-            <MetricTile label="点名耗时" value={`${result.elapsed_ms} ms`} sub="检测 + 对齐 + 匹配 + 标注" />
+            <MetricTile label="检出人脸" value={result.faces_detected} sub={`未入库 ${result.unknown_faces.length} 张`} accent="signal" />
+            <MetricTile label="防重签拦截" value={`${result.duplicate_claims_prevented} 次`} sub="避免同一张合照里多张脸签成同一人" accent="cobalt" />
+            <MetricTile label="点名耗时" value={`${result.elapsed_ms} ms`} sub="包含检测、对齐、比对和标注" />
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <Column title={`实到 ${result.present_members.length}`} color="#16A34A">
-              {result.present_members.map(row => <Person key={row.id} image={row.crop} name={row.name} detail={`${row.id} · cos ${row.score.toFixed(3)}`} color="#16A34A" />)}
+              {result.present_members.map(row => <Person key={row.id} image={row.crop} name={row.name} detail={`${row.id}，相似度 ${row.score.toFixed(3)}`} color="#16A34A" />)}
             </Column>
             <Column title={`缺勤 ${result.absent_members.length}`} color="#7C7A74">
-              {result.absent_members.map(row => <Person key={row.id} image={row.avatar} name={row.name} detail={`${row.id} · 历史合照 ${row.count} 张`} color="#7C7A74" />)}
+              {result.absent_members.map(row => <Person key={row.id} image={row.avatar} name={row.name} detail={`${row.id}，历史合照 ${row.count} 张`} color="#7C7A74" />)}
             </Column>
-            <Column title={`未知 ${result.unknown_faces.length}`} color="#E11D48">
-              {result.unknown_faces.map((row, index) => <Person key={index} image={row.crop} name={`Unknown ${index + 1}`}
-                detail={`最近似 ${row.best_name ?? '—'} ${row.best_score.toFixed(3)} · ${row.reason}`} color="#E11D48" />)}
+            <Column title={`未入库 ${result.unknown_faces.length}`} color="#E11D48">
+              {result.unknown_faces.map((row, index) => <Person key={index} image={row.crop} name={`未入库人员 ${index + 1}`}
+                detail={`最相似：${row.best_name ?? '—'}（${row.best_score.toFixed(3)}），${row.reason}`} color="#E11D48" />)}
             </Column>
           </div>
         </> : <div className="bp-stage flex min-h-80 flex-col items-center justify-center gap-2 p-6 text-center text-xs leading-relaxed text-[#52514E]">
-          <p className="text-sm font-bold text-[#161615]">选择左侧任一活动合照，即可秒级完成整班点名</p>
-          <p>每张脸与名册中每位成员的原型向量计算余弦相似度，再用匈牙利算法做一对一最优分配：一张合照里两个不同的人不会被签到成同一位同学；低于阈值 T 的人脸记为 Unknown。</p>
+          <p className="text-sm font-bold text-[#161615]">选好照片后，点名结果会显示在这里。</p>
         </div>}
       </div>
     </div>
@@ -258,15 +254,15 @@ function RosterPanel({ summary, reload }: { summary: ClassSummary; reload: () =>
       setBusy('')
     }
   }
-  const rename = (member: ClassMember, name: string) => act('保存姓名…', () => postJson('/api/ch6/class/rename', { member_id: member.id, new_name: name }), `已将 ${member.id} 命名为「${name}」，并写入 custom_names.json`)
+  const rename = (member: ClassMember, name: string) => act('保存姓名…', () => postJson('/api/ch6/class/rename', { member_id: member.id, new_name: name }), `已将 ${member.id} 的姓名改为「${name}」`)
   const remove = (member: ClassMember) => {
-    if (!window.confirm(`删除「${member.name}」（${member.id}）？\n该簇会被记为噪声，重新建库时也不会再出现。`)) return
-    void act('删除成员…', () => deleteJson(`/api/ch6/class/member/${member.id}`), `已删除 ${member.id}`)
+    if (!window.confirm(`确认移除「${member.name}」（${member.id}）？\n后续重建名册时将不再计入。`)) return
+    void act('正在移除成员…', () => deleteJson(`/api/ch6/class/member/${member.id}`), `已移除 ${member.id}`)
   }
   async function merge(sourceId: string, targetId: string) {
     const source = byId.get(sourceId), target = byId.get(targetId)
     if (!source || !target) return
-    setBusy('合并并重算原型…')
+    setBusy('正在合并名册记录…')
     setError('')
     setNotice('')
     try {
@@ -277,7 +273,7 @@ function RosterPanel({ summary, reload }: { summary: ClassSummary; reload: () =>
       try { await postJson('/api/ch6/class/merge', { source_id: sourceId, target_id: targetId, force: true }) } catch (cause) { setError(errorText(cause)); setBusy(''); return }
     }
     await reload()
-    setNotice(`已把 ${source.name} 合并进 ${target.name}，原型向量与出勤记录已重算`)
+    setNotice(`已将「${source.name}」合并到「${target.name}」，并更新了出勤记录`)
     setBusy('')
   }
   const keyword = query.trim()
@@ -285,17 +281,17 @@ function RosterPanel({ summary, reload }: { summary: ClassSummary; reload: () =>
   const shown = expanded || keyword ? filtered : filtered.slice(0, 18)
   const suggestions = summary.merge_suggestions.filter(row => byId.has(row.source_id) && byId.has(row.target_id))
 
-  return <BlueprintCard figNo="LIVE 06-D" tag="名册管理" title="班级名册：改名 · 合并误拆分 · 删除噪声簇 · 现场注册 · 德智体美劳出勤矩阵" headerRight={<EngineBadge online onlineText="本机班级库" />}>
+  return <BlueprintCard figNo="LIVE 06-D" tag="名册与统计" title="班级名册与出勤记录" headerRight={<EngineBadge online onlineText="本机班级库" />}>
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         <input className={`${field} max-w-xs`} value={query} onChange={event => setQuery(event.target.value)} placeholder="按姓名或编号筛选" aria-label="筛选成员" />
         <button type="button" className={`${labButton} inline-flex items-center gap-1.5`} disabled={!!busy} onClick={() => void act('刷新…', async () => undefined, '名册已刷新')}><RefreshCw className="size-3.5" />刷新</button>
-        <span className="text-[11px] text-[#52514E]">建库于 {summary.built_at.replace('T', ' ')} · 余弦距离阈值 {summary.params.distance_threshold}（相似度 ≥ {summary.params.similarity_threshold}）· 同图冲突 {summary.cluster_stats.conflicts_before} → {summary.cluster_stats.conflicts_after}</span>
+        <span className="text-[11px] text-[#52514E]">名册建于 {summary.built_at.replace('T', ' ')}，余弦距离阈值为 {summary.params.distance_threshold}（相似度 ≥ {summary.params.similarity_threshold}），同框冲突从 {summary.cluster_stats.conflicts_before} 处降至 {summary.cluster_stats.conflicts_after} 处。</span>
       </div>
       <StatusLine busy={busy} error={error}>{notice && <p role="status" className="text-xs font-semibold text-[#047857]">{notice}</p>}</StatusLine>
 
       {suggestions.length > 0 && <div className="border-[1.5px] border-[#1D4ED8]/60 bg-[#EEF2FF] p-3">
-        <div className="mb-2 font-mono-tech text-[11px] font-bold text-[#1D4ED8]">疑似同一人被拆成两簇（原型相似度高，且从未出现在同一张合照中）· 请人工确认后合并</div>
+        <div className="mb-2 font-mono-tech text-[11px] font-bold text-[#1D4ED8]">疑似同一位同学（照片高度相似且未同框，请确认后合并）</div>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
           {suggestions.slice(0, 6).map(row => {
             const target = byId.get(row.target_id)!, source = byId.get(row.source_id)!
@@ -335,8 +331,8 @@ function MemberCard({ member, members, categories, busy, onRename, onMerge, onDe
     <div className="flex items-start gap-2">
       <div className="flex shrink-0 gap-1">{member.avatar_b64s.map((src, index) => <img key={index} src={src} alt={`${member.name} 样本 ${index + 1}`} className="size-12 border border-[#161615]/40" />)}</div>
       <div className="min-w-0 flex-1 text-[11px]">
-        <div className="font-mono-tech font-bold text-[#52514E]">{member.id}{member.source === 'registered' ? ' · 现场注册' : ''}</div>
-        <div className="text-[#52514E]">合照 {member.count} 张 · 簇内 {member.intra_sim?.toFixed(3) ?? '—'}</div>
+        <div className="font-mono-tech font-bold text-[#52514E]">{member.id}{member.source === 'registered' ? '（现场注册）' : ''}</div>
+        <div className="text-[#52514E]">出现在 {member.count} 张合照中，组内相似度 {member.intra_sim?.toFixed(3) ?? '—'}</div>
         {member.overall_rate_pct !== null && member.source === 'cluster' && <div className="text-[#52514E]">总出勤率 {member.overall_rate_pct}%</div>}
       </div>
     </div>
@@ -358,7 +354,7 @@ function MemberCard({ member, members, categories, busy, onRename, onMerge, onDe
         {members.filter(other => other.id !== member.id && other.source === 'cluster').map(other => <option key={other.id} value={other.id}>{other.id} {other.name}</option>)}
       </select>
       <button type="button" disabled={!target || busy} className={`${labButton} inline-flex items-center gap-1 px-2 py-1`} onClick={() => { onMerge(target); setTarget('') }}><GitMerge className="size-3" />合并</button>
-      <button type="button" disabled={busy} className={`${labButton} inline-flex items-center gap-1 px-2 py-1 text-[#B42318]`} onClick={onDelete} aria-label={`删除 ${member.name}`}><Trash2 className="size-3" /></button>
+      <button type="button" disabled={busy} className={`${labButton} inline-flex items-center gap-1 px-2 py-1 text-[#B42318]`} onClick={onDelete} aria-label={`移除 ${member.name}`}><Trash2 className="size-3" /></button>
     </div>
   </div>
 }
@@ -372,7 +368,7 @@ function Register({ busy, onDone }: { busy: boolean; onDone: (name: string) => P
   async function submit(image: string) {
     const value = name.trim()
     if (!value) { setError('请先输入姓名'); return }
-    setStatus('检测最大人脸并提取 SFace 特征…')
+    setStatus('正在识别照片中最大的人脸…')
     setError('')
     try {
       const response = await postJson<{ aligned_crop: string; warning: string | null }>('/api/ch6/class/register', { name: value, image })
@@ -388,7 +384,7 @@ function Register({ busy, onDone }: { busy: boolean; onDone: (name: string) => P
     }
   }
   return <div className="border border-[#161615]/40 bg-white p-3">
-    <div className="mb-2 flex items-center gap-1.5 font-mono-tech text-[11px] font-bold"><UserPlus className="size-3.5" />现场注册新同学（单人照或摄像头抓拍，取画面中最大的人脸）</div>
+    <div className="mb-2 flex items-center gap-1.5 font-mono-tech text-[11px] font-bold"><UserPlus className="size-3.5" />添加同学（上传单人照或用摄像头拍照，取画面中最大的人脸）</div>
     <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
       <div className="space-y-2 md:col-span-5">
         <input className={field} maxLength={24} value={name} onChange={event => setName(event.target.value)} placeholder="姓名" aria-label="注册姓名" />
@@ -420,7 +416,7 @@ function AttendanceMatrix({ summary }: { summary: ClassSummary }) {
   const members = summary.members.filter(member => member.source === 'cluster')
   const groups = summary.categories.map(category => ({ category, photos: photos.filter(photo => photo.category === category) })).filter(group => group.photos.length)
   return <div className="space-y-2">
-    <div className="font-mono-tech text-[11px] font-bold">德智体美劳历史出勤矩阵（行 = 成员，列 = 含人脸的活动合照；实心格 = 出现在该合照中）</div>
+    <div className="font-mono-tech text-[11px] font-bold">德智体美劳出勤统计表</div>
     <div className="max-h-[28rem] overflow-auto border border-[#161615]/40 bg-white">
       <table className="border-collapse text-[10px]">
         <thead className="sticky top-0 z-10 bg-white">
@@ -429,20 +425,20 @@ function AttendanceMatrix({ summary }: { summary: ClassSummary }) {
             {groups.map(group => <th key={group.category} colSpan={group.photos.length} className="border-b-2 px-1 py-0.5 font-bold" style={{ borderColor: CATEGORY_COLORS[group.category], color: CATEGORY_COLORS[group.category] }}>{group.category}</th>)}
             <th className="px-2 py-1 font-mono-tech" rowSpan={2}>合计</th>
           </tr>
-          <tr>{groups.flatMap(group => group.photos.map(photo => <th key={photo.index} className="w-4 px-0 py-0.5 font-mono-tech font-normal text-[#7C7A74]" title={`${photo.label} · ${photo.faces} 张人脸`}>{photo.label.slice(-2)}</th>))}</tr>
+          <tr>{groups.flatMap(group => group.photos.map(photo => <th key={photo.index} className="w-4 px-0 py-0.5 font-mono-tech font-normal text-[#7C7A74]" title={`${photo.label}（${photo.faces} 张人脸）`}>{photo.label.slice(-2)}</th>))}</tr>
         </thead>
         <tbody>{members.map(member => {
           const seen = new Set(member.photo_indices)
           return <tr key={member.id} className="hover:bg-[#F6F4EE]">
             <td className="sticky left-0 z-[1] whitespace-nowrap bg-white px-2 py-0.5 font-semibold" title={member.id}>{member.name}</td>
             {groups.flatMap(group => group.photos.map(photo => <td key={photo.index} className="p-[1.5px]">
-              <div className="size-3.5 border" title={`${member.name} · ${photo.label}`} style={seen.has(photo.index) ? { backgroundColor: CATEGORY_COLORS[group.category], borderColor: CATEGORY_COLORS[group.category] } : { borderColor: '#16161522' }} />
+              <div className="size-3.5 border" title={`${member.name}，${photo.label}`} style={seen.has(photo.index) ? { backgroundColor: CATEGORY_COLORS[group.category], borderColor: CATEGORY_COLORS[group.category] } : { borderColor: '#16161522' }} />
             </td>))}
             <td className="px-2 text-right font-mono-tech">{member.count}</td>
           </tr>
         })}</tbody>
       </table>
     </div>
-    <p className="text-[11px] leading-relaxed text-[#52514E]">出勤率按「出现的合照数 / 该类别含人脸的合照数」统计；劳育照片多为宿舍门牌等无人像场景，因此没有可统计的出勤列。聚类只能看到照片里出现过的人：被遮挡、侧脸或站在后排的小脸可能漏检，矩阵反映的是「可识别的出镜记录」，不等同于真实签到。</p>
+    <p className="text-[11px] leading-relaxed text-[#52514E]">每行是一位同学，每个活动列是一张检测到人脸的合照。实心格表示在这张照片中认出了该同学。出勤率按出镜合照数除以同类含人脸的合照数计算。劳育照片多为宿舍门牌，因此没有可统计的出勤列。遮挡、侧脸或后排小脸可能漏检，表中统计的是可识别的出镜记录。</p>
   </div>
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { expImgUrl } from '../../lib/api'
 import type { FaceMetrics } from '../../types/advancedExperiments'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
 import { ColorMath } from '../blueprint/ColorMath'
@@ -29,7 +30,7 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
       { id: 'basic', label: '01 / 基础原理（PPT 6.1–6.5）', desc: '识别工作模式、生物特征对比与 LBP 局部纹理' },
       { id: 'lab', label: '02 / 上机实验（上机 6-3 · 6-4）', desc: '人脸框 + 5 关键点、特征嵌入与 5×5 距离矩阵' },
       { id: 'upgrade', label: '03 / 改进与对比（五点对齐 · LFW 6000 对）', desc: '直接裁框 vs 相似变换对齐的十折全量消融' },
-      { id: 'live', label: '04 / 实时实验台', desc: '阈值判决离线演示 + 底库注册与 1:N 识别' },
+      { id: 'live', label: '04 / 实时实验台', desc: '班级合照点名与名册管理' },
     ]} />
 
     {tab === 'basic' && <div className="space-y-6">
@@ -127,7 +128,7 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
       <BlueprintCard figNo="UPG. 6-A" tag="改进：5 关键点相似变换对齐" title={`直接裁框 vs 五点对齐：LFW View 2 全部 ${lfw.pairs} 对十折消融`}>
         <div className="space-y-5">
           <PrincipleNote title="改进原理">直接裁框把检测框原样缩放到 112×112，人脸在框内的位置、大小和倾角随检测结果漂移；五点对齐用最小二乘求一个相似变换（旋转、等比缩放、平移），把两眼、鼻尖和嘴角映射到 SFace 训练时使用的标准模板坐标。识别网络因此只需关注身份差异，而不必“记住”几何变化。</PrincipleNote>
-          <Figure chapter="ch6" file={v.align_ablation.image} alt="直接裁框与五点对齐前后对照及余弦相似度" title="1. 视觉对照：同一身份配对在两种输入下的余弦相似度" className="mx-auto max-w-4xl" />
+          <AlignmentComparison {...v.align_ablation} />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <MetricTile label="十折准确率" value={`${pct(box.accuracy)} → ${pct(aligned.accuracy)}`} sub={pp(aligned.accuracy, box.accuracy)} accent="positive" />
             <MetricTile label="ROC-AUC" value={`${box.auc.toFixed(4)} → ${aligned.auc.toFixed(4)}`} sub="全部 6000 对" accent="cobalt" />
@@ -162,5 +163,46 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
 
     {tab === 'live' && <Ch6LiveLab {...backend} />}
     {(tab === 'lab' || tab === 'upgrade') && !v && <p className="text-sm">缺少可视化资产，请先运行 python experiments/ch5_8/build_visual_assets.py。</p>}
+  </div>
+}
+
+function AlignmentComparison({ image, threshold, pairs }: NonNullable<FaceMetrics['visuals']>['align_ablation']) {
+  const hasPairImages = pairs.length > 0 && pairs.every(pair => pair.box_images && pair.aligned_images)
+
+  return <div className="space-y-2">
+    <h4 className="font-mono-tech text-xs font-bold text-[#161615]">1. 视觉对照：同一人“直接裁框”与“五点对齐”后的余弦相似度（参考阈值 {threshold.toFixed(3)}）</h4>
+    {hasPairImages ? <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      {pairs.map(pair => {
+        const rows = [
+          { label: '直接裁框（未对齐）', score: pair.cos_box_crop, images: pair.box_images, text: 'text-[#52514E]', border: 'border-[#161615]/25', bar: 'bg-[#7C7A74]' },
+          { label: '五点对齐后', score: pair.cos_aligned, images: pair.aligned_images, text: 'text-[#047857]', border: 'border-[#059669]/60', bar: 'bg-[#059669]' },
+        ]
+
+        return <div key={pair.pair} className="space-y-3 border border-[#161615] bg-white p-3">
+          <div>
+            <div className="flex items-start justify-between gap-2">
+              <h5 className="text-xs font-bold text-[#161615]">{pair.pair}</h5>
+              <span className="shrink-0 bg-[#059669]/10 px-1.5 py-0.5 font-mono-tech text-[11px] font-bold text-[#047857]">+{(pair.cos_aligned - pair.cos_box_crop).toFixed(3)}</span>
+            </div>
+            <p className="mt-0.5 text-[11px] text-[#52514E]">{pair.source}</p>
+          </div>
+          {rows.map(row => <div key={row.label} className="space-y-1">
+            <div className={`flex flex-wrap justify-between gap-x-2 font-mono-tech text-[11px] font-semibold ${row.text}`}>
+              <span>{row.label}</span>
+              <span>cos = {row.score.toFixed(3)}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {row.images?.map((file, index) => <img key={file} src={expImgUrl('ch6', file)} alt={`${pair.pair}，${row.label}，样图 ${index + 1}`}
+                loading="lazy" width={150} height={150} className={`aspect-square w-full border object-cover ${row.border}`} />)}
+            </div>
+          </div>)}
+          <div className="space-y-0.5" aria-hidden="true">
+            {rows.map(row => <div key={row.label} className="h-1 bg-[#ECE8DD]">
+              <div className={`h-full ${row.bar}`} style={{ width: `${Math.min(1, Math.max(0, row.score)) * 100}%` }} />
+            </div>)}
+          </div>
+        </div>
+      })}
+    </div> : <img src={expImgUrl('ch6', image)} alt="直接裁框与五点对齐前后对照及余弦相似度" loading="lazy" className="w-full" />}
   </div>
 }
