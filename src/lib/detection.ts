@@ -20,22 +20,6 @@ export function filterAndSuppress(candidates: Candidate[], confidence: number, n
   return kept
 }
 
-/** 与 tasks.ch5_tiles 相同的贪心匹配：只统计目标类别，按分数从高到低与 IoU ≥ 0.5 的未匹配真值配对。 */
-export function matchTruth(boxes: Candidate[], truth: Box[], label = 'cat', minimum = 0.5) {
-  const unmatched = new Set(truth.map((_, index) => index))
-  const pairs = new Map<number, number>()
-  boxes.map((row, index) => ({ row, index }))
-    .filter(({ row }) => row.label === label)
-    .sort((a, b) => b.row.score - a.row.score)
-    .forEach(({ row, index }) => {
-      let best = -1, bestIou = 0
-      unmatched.forEach(t => { const value = iou(row.box, truth[t]); if (value > bestIou) { bestIou = value; best = t } })
-      if (best >= 0 && bestIou >= minimum) { pairs.set(index, best); unmatched.delete(best) }
-    })
-  const targets = boxes.filter(row => row.label === label).length
-  return { pairs, missed: [...unmatched].sort((a, b) => a - b), tp: pairs.size, fp: targets - pairs.size, fn: unmatched.size }
-}
-
 export function classCounts(boxes: Candidate[]) {
   const counts = new Map<string, number>()
   boxes.forEach(row => counts.set(row.label, (counts.get(row.label) ?? 0) + 1))

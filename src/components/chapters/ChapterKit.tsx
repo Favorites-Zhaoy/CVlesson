@@ -24,7 +24,7 @@ export function PrincipleNote({ title, children }: { title: string; children: Re
 export function AnalysisNote({ title = '实验结果分析', children }: { title?: string; children: ReactNode }) {
   return <div className="border-y border-r border-l-4 border-[#161615]/40 border-l-[#1D4ED8] bg-[#F6F4EE] px-4 py-3 text-xs leading-relaxed text-[#161615]">
     <div className="mb-2 font-mono-tech text-[11px] font-bold text-[#1D4ED8]">[{title}]</div>
-    <ol className="list-[analysis-circled] space-y-1.5 pl-5 text-[#52514E] marker:font-bold marker:text-[#1D4ED8]">{children}</ol>
+    <ol className="list-outside list-[analysis-circled] space-y-1.5 pl-5 text-[#52514E] marker:font-bold marker:text-[#1D4ED8]">{children}</ol>
   </div>
 }
 

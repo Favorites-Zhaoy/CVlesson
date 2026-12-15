@@ -31,12 +31,22 @@ export interface CocoScores {
 
 interface ImageRender { image: string; detections: Array<{ label: string; score: number }>; cpu_latency_ms: number }
 
+export type SahiScene = 'dense_traffic' | 'dense_herd'
+
+interface SampleComparison { image: string; width: number; height: number }
+
 export interface DetectionVisuals {
   hog_pipeline: { image: string; frame: number; windows: number; merged_regions: number; balanced_accuracy: number; training_patches: number; held_out_patches: number }
   viola_jones_ablation: { image: string; preprocess: string; runs: Array<{ input: string; scale_factor: number; min_neighbors: number; boxes: number; elapsed_ms: number }> }
   two_stage_compare: { orig: string; source: string; weights: string; score_threshold: number; faster_rcnn: ImageRender; mask_rcnn: ImageRender }
-  sahi_compare: { full: string; tiles: string; recovered_truth: number[]; still_missed: number[]; legend: string }
-  live_candidates: { file: string; full_candidates: number; tile_candidates: number; check_at_conf025_nms045: Record<DetectionMode, number> }
+  coco_samples?: {
+    confidence: number; nms_iou: number; yolo_parameters: number
+    sahi: Record<SahiScene, SampleComparison & {
+      full: string; tiles: string; full_count: number; tile_count: number; new_count: number
+      rtx4090_small_matches?: Record<DetectionMode, number>
+    }>
+    street: SampleComparison & { yolo: string; faster: string; yolo_count: number; faster_count: number }
+  }
 }
 
 export interface DetectionMetrics {
@@ -57,9 +67,14 @@ export interface DetectionMetrics {
   visuals?: DetectionVisuals
 }
 
-export interface LiveCandidates {
-  image: string; width: number; height: number; truth: Box[]; model: string; device: string; conf_floor: number; tiles: number
-  modes: Record<DetectionMode, { boxes: Detection[]; cpu_ms: number }>
+export type LiveDetector = 'yolov8n' | 'yolov8n_tiles' | 'faster_rcnn' | 'viola_jones'
+export type DetectionPreset = 'dense_traffic' | 'street_occluded' | 'group_faces'
+export interface LivePresetCandidates {
+  device: string; conf_floor: number; tile_size: number; tile_stride: number
+  presets: Record<DetectionPreset, SampleComparison & {
+    chapter: 'ch5' | 'ch6'
+    detectors: Record<LiveDetector, { boxes: Detection[]; elapsed_ms: number; tiles: number }>
+  }>
 }
 
 export interface FaceFold { fold: number; threshold: number; accuracy: number; true_accepts_at_target: number; false_accepts_at_target: number }

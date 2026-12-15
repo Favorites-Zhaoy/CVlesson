@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
 import { ColorMath } from '../blueprint/ColorMath'
 import { SplitComparator } from '../blueprint/SplitComparator'
-import { LineChartSVG, MetricTile } from '../experiments/VisualWidgets'
+import { HorizontalBarList, LineChartSVG, MetricTile } from '../experiments/VisualWidgets'
 import { expImgUrl } from '../../lib/api'
 import { Ch4LiveLab } from '../live/Ch4LiveLab'
 import type { BackendProps } from '../live/LiveStatusBanner'
-import { AnalysisNote } from './ChapterKit'
+import { chipButton } from '../live/shared'
+import { AnalysisNote, DataTable } from './ChapterKit'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Ch4Metrics {
@@ -19,6 +20,21 @@ export interface Ch4Metrics {
 }
 
 type SectionTab = 'basic' | 'lab' | 'upgrade' | 'live'
+
+type SegmentationScore = { miou_pct: number; pixel_acc_pct: number; params_m: number; latency_ms: number }
+const ABLATION_LABELS = {
+  deeplab_r50_256: 'DeepLabv3-R50 · 256 px',
+  deeplab_r50_520: 'DeepLabv3-R50 · 520 px',
+  deeplab_r101_520: 'DeepLabv3-R101 · 520 px',
+  deeplab_r101_tta: 'DeepLabv3-R101 + TTA',
+  segformer_b2: 'SegFormer-B2 · 512 px',
+  segformer_b2_tta: 'SegFormer-B2 + TTA',
+} as const
+type UpgradeKey = keyof typeof ABLATION_LABELS
+const GALLERY_MODELS = [
+  ['fcn8', 'FCN-8s'], ['deeplab', 'DeepLabv3-R50'],
+  ['deeplab_r101_tta', 'DeepLabv3-R101 + TTA'], ['segformer', 'SegFormer-B2 + TTA'],
+] as const
 
 function PrincipleNote({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -37,7 +53,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
   const [cannySweepIdx, setCannySweepIdx] = useState(1)
   const [deconvIdx, setDeconvIdx] = useState(0)
   const [vocIdx, setVocIdx] = useState(0)
-  const [compareModel, setCompareModel] = useState<'fcn32' | 'fcn16' | 'fcn8' | 'deeplab'>('fcn8')
+  const [galleryView, setGalleryView] = useState<'both' | 'mask' | 'error'>('both')
   const [samIdx, setSamIdx] = useState(0)
   const [samMode, setSamMode] = useState<'point_vis' | 'box_vis'>('point_vis')
 
@@ -48,6 +64,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
   const activeDeconv = m4e.cases[deconvIdx] ?? m4e.cases[0]
   const activeVoc = m4f.gallery[vocIdx] ?? m4f.gallery[0]
   const activeSam = m4f.sam.cases[samIdx] ?? m4f.sam.cases[0]
+  const ablation = m4f.upgrade_ablation as { device: string; val_count: number; models: Record<UpgradeKey, SegmentationScore> } | undefined
 
   const CANNY_STEPS = [
     { id: 'gray', label: '1. 灰度输入', desc: '将输入彩色图转为单通道灰度强度矩阵。' },
@@ -66,8 +83,8 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
         {[
           { id: 'basic' as SectionTab, label: '01 / 基础原理（PPT 4.1–4.4 补充对照）', desc: 'K-Means 坐标特征、光照不均局部阈值、标记分水岭' },
           { id: 'lab' as SectionTab, label: '02 / 上机实验（上机 4 全套 6 练习）', desc: 'Mean Shift、SLIC、Canny 从零、反卷积、FCN 32/16/8' },
-          { id: 'upgrade' as SectionTab, label: '03 / 改进与对比（DeepLabv3 & MobileSAM）', desc: 'ASPP 架构同集对比、误差边界图与提示式通用分割' },
-          { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '离线分割引擎 + DeepLabv3' },
+          { id: 'upgrade' as SectionTab, label: '03 / 改进与对比', desc: 'DeepLabv3 消融、SegFormer-B2 与 MobileSAM' },
+          { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '经典离线分割、MobileSAM 点框提示与 DeepLabv3' },
         ].map((item) => (
           <button
             key={item.id}
@@ -545,74 +562,64 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
       {/* ==================== TAB 3: 拓展与提升 (DeepLabv3 & MobileSAM) ==================== */}
       {tab === 'upgrade' && (
         <div className="space-y-6">
-          {/* 4-G: FCN-8s vs DeepLabv3 (ASPP) */}
-          <BlueprintCard figNo="UPG. 4-G" tag="PPT 4.6.2 进阶架构" title="FCN-8s 与 DeepLabv3（空洞卷积 ASPP）同集对比与误差边界图">
+          <BlueprintCard figNo="UPG. 4-G" tag="语义分割 · VOC 2012" title="DeepLabv3 尺度消融与 SegFormer-B2 对照">
             <div className="space-y-5">
-              <PrincipleNote title="PPT 4.6.2 进阶原理">
-                FCN 依赖多次池化下采样会永久丢失空间细节；<strong>DeepLabv3</strong> 用不同扩张率的<strong>空洞卷积（Atrous Convolution）</strong>在不降低特征图分辨率的前提下扩大感受野，并通过 <strong>ASPP（空洞空间金字塔池化）</strong>并行捕捉多尺度上下文信息，大幅改善复杂场景的边界分割精度。
-              </PrincipleNote>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <MetricTile label="FCN-8s mIoU" value={`${m4f.fcn.fcn8.miou_pct}%`} sub={`PixelAcc ${m4f.fcn.fcn8.pixel_acc_pct}%`} accent="cobalt" />
-                <MetricTile label="DeepLabv3 mIoU" value={`${m4f.deeplab.miou_pct}%`} sub={`PixelAcc ${m4f.deeplab.pixel_acc_pct}%`} accent="signal" />
-                <MetricTile label="mIoU 差值" value={`+${(m4f.deeplab.miou_pct - m4f.fcn.fcn8.miou_pct).toFixed(2)} 个百分点`} sub="同一验证子集" accent="positive" />
-                <MetricTile label="DeepLabv3 单图延迟" value={`${m4f.deeplab.latency_ms} ms`} sub={`参数 ${m4f.deeplab.params_m} M`} />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex gap-1.5">
-                  {m4f.gallery.map((g: any, idx: number) => (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => setVocIdx(idx)}
-                      className={`px-2.5 py-1 font-mono-tech text-xs border cursor-pointer ${
-                        idx === vocIdx ? 'bg-[#161615] text-[#F6F4EE] border-[#161615]' : 'bg-[#F6F4EE] text-[#161615] border-[#161615]/30'
-                      }`}
-                    >
-                      VOC 样本 #{idx + 1} ({g.classes.join('/')})
-                    </button>
-                  ))}
+              {ablation && (() => {
+                const models = ablation.models
+                const best = models.segformer_b2_tta
+                const r101 = models.deeplab_r101_tta
+                const scaleGain = models.deeplab_r50_520.miou_pct - models.deeplab_r50_256.miou_pct
+                const rows = [{ label: 'FCN-8s', score: m4f.fcn.fcn8 as SegmentationScore },
+                  ...(Object.keys(ABLATION_LABELS) as UpgradeKey[]).map(key => ({ label: ABLATION_LABELS[key], score: models[key] }))]
+                return <>
+                  <p className="text-xs text-[#52514E]">PASCAL VOC 2012 验证子集 {ablation.val_count} 张 · FCN-8s 基线与六组对照</p>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <MetricTile label="FCN-8s 基线 mIoU" value={`${rows[0].score.miou_pct.toFixed(2)}%`} accent="cobalt" />
+                    <MetricTile label="R50 尺度对齐" value={`+${scaleGain.toFixed(2)} 个百分点`} sub={`256 → 520 px · mIoU ${models.deeplab_r50_520.miou_pct.toFixed(2)}%`} />
+                    <MetricTile label="DeepLabv3-R101 + TTA" value={`${r101.miou_pct.toFixed(2)}%`} sub={`mIoU · ${r101.params_m.toFixed(1)} M 参数`} accent="cobalt" />
+                    <MetricTile label="SegFormer-B2 + TTA" value={`${best.miou_pct.toFixed(2)}%`} sub={`mIoU · PixelAcc ${best.pixel_acc_pct.toFixed(2)}% · ${best.params_m} M 参数`} accent="signal" />
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {([['mIoU · 类别平均交并比', 'miou_pct'], ['PixelAcc · 像素准确率', 'pixel_acc_pct']] as const).map(([title, key]) =>
+                      <div key={key} className="border border-[#161615] bg-white p-3">
+                        <h4 className="mb-3 font-mono-tech text-xs font-bold">{title}</h4>
+                        <HorizontalBarList maxVal={100} items={rows.map(({ label, score }) => ({ label, value: score[key], highlight: score === best }))} />
+                      </div>)}
+                  </div>
+                  <DataTable label="语义分割参数与耗时对照" columns={['配置', 'mIoU', 'PixelAcc', '参数量', '单图延迟']}
+                    rows={rows.map(({ label, score }) => [label, `${score.miou_pct.toFixed(2)}%`, `${score.pixel_acc_pct.toFixed(2)}%`, `${score.params_m.toFixed(2)} M`, `${score.latency_ms.toFixed(2)} ms`])} highlight={rows.length - 1} />
+                  <p className="text-xs text-[#52514E]">后五组在 {ablation.device} 上按验证集单图计时。FCN-8s 与 R50 256 px 的旧延迟来自固定输入的独立前向测试。</p>
+                  <AnalysisNote>
+                    <li>256 px 方形输入下，ASPP 的空洞率 12、24、36 相对于特征图偏大，采样点更容易落到边界外，补零使有效感受野与图像尺度失配。将 R50 输入改为短边 520 px 并保留宽高比后，mIoU 从 {models.deeplab_r50_256.miou_pct.toFixed(2)}% 升至 {models.deeplab_r50_520.miou_pct.toFixed(2)}%。</li>
+                    <li>换用 ResNet101 后，单尺度结果为 {models.deeplab_r101_520.miou_pct.toFixed(2)}%。再将多尺度和水平翻转的预测对齐后聚合，mIoU 达到 {r101.miou_pct.toFixed(2)}%。</li>
+                    <li>SegFormer-B2 的分层 Transformer 通过全局注意力聚合跨区域上下文，以 {best.params_m} M 参数获得 {best.miou_pct.toFixed(2)}% mIoU，参数量低于 R101 方案（{r101.params_m.toFixed(1)} M）的一半。对同一 SegFormer 加入 TTA，mIoU 从 {models.segformer_b2.miou_pct.toFixed(2)}% 提升至 {best.miou_pct.toFixed(2)}%，单图延迟也从 {models.segformer_b2.latency_ms} ms 增至 {best.latency_ms} ms。</li>
+                  </AnalysisNote>
+                </>
+              })()}
+              <div className="space-y-3 border-t border-[#161615]/30 pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1.5" aria-label="VOC 样例">
+                    {m4f.gallery.map((g: { id: string; classes: string[] }, idx: number) =>
+                      <button key={g.id} type="button" className={chipButton} aria-pressed={idx === vocIdx} onClick={() => setVocIdx(idx)}>VOC {idx + 1} · {g.classes.join(' / ')}</button>)}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5" aria-label="图像对照内容">
+                    {([['both', '掩码与误差图'], ['mask', '分割掩码'], ['error', '误差图']] as const).map(([id, title]) =>
+                      <button key={id} type="button" className={chipButton} aria-pressed={galleryView === id} onClick={() => setGalleryView(id)}>{title}</button>)}
+                  </div>
                 </div>
-                <div className="flex gap-1.5">
-                  {(['fcn32', 'fcn16', 'fcn8', 'deeplab'] as const).map((mk) => (
-                    <button
-                      key={mk}
-                      type="button"
-                      onClick={() => setCompareModel(mk)}
-                      className={`px-2.5 py-1 font-mono-tech text-[11px] border cursor-pointer ${
-                        compareModel === mk ? 'bg-[#FF4D00] text-white border-[#161615]' : 'bg-[#FFFFFF] text-[#161615] border-[#161615]/30'
-                      }`}
-                    >
-                      {mk.toUpperCase()}
-                    </button>
-                  ))}
+                <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                  {GALLERY_MODELS.filter(([key]) => activeVoc[key]).map(([key, title]) =>
+                    <figure key={key} className="space-y-2 border border-[#161615] bg-white p-2">
+                      <figcaption className="min-h-8 font-mono-tech text-xs font-bold">{title}</figcaption>
+                      {galleryView !== 'error' && <img src={expImgUrl('ch4', activeVoc[key])} alt={`${title} 分割掩码`} className="aspect-square w-full border border-[#161615]/20 object-contain" />}
+                      {galleryView !== 'mask' && <img src={expImgUrl('ch4', activeVoc[`err_${key}`])} alt={`${title} 误差图`} className="aspect-square w-full border border-[#161615]/20 object-contain" />}
+                    </figure>)}
                 </div>
+                <p className="text-xs text-[#52514E]">误差图中红色为错分，绿色为正确前景。三个样例的 R101 + TTA 红区均较 R50 缩小。FCN 与 R50 的旧图以 320 px 输入生成叠加图，表中原对照在 256 px 上评测。新模型展示类别颜色掩码。</p>
               </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <SplitComparator
-                  beforeLabel="真实标注 Ground Truth"
-                  afterLabel={`${compareModel.toUpperCase()} 预测掩码`}
-                  heightClass="h-64"
-                  beforeContent={<img src={expImgUrl('ch4', activeVoc.gt)} alt="GT" className="w-full h-full object-cover" />}
-                  afterContent={<img src={expImgUrl('ch4', activeVoc[compareModel])} alt="Pred" className="w-full h-full object-cover" />}
-                />
-                <SplitComparator
-                  beforeLabel="FCN-8s 误差图（绿=正确，红=误分）"
-                  afterLabel="DeepLabv3 误差图（红边明显收缩）"
-                  heightClass="h-64"
-                  beforeContent={<img src={expImgUrl('ch4', activeVoc.err_fcn8)} alt="FCN误差" className="w-full h-full object-cover" />}
-                  afterContent={<img src={expImgUrl('ch4', activeVoc.err_deeplab)} alt="DeepLab误差" className="w-full h-full object-cover" />}
-                />
-              </div>
-
-              <AnalysisNote>
-                <li>在同一 PASCAL VOC 2012 验证子集（500 张）上，预训练 DeepLabv3 的 mIoU 为 <strong>{m4f.deeplab.miou_pct}%</strong>，较本项目训练的 FCN-8s 高 <strong>{(m4f.deeplab.miou_pct - m4f.fcn.fcn8.miou_pct).toFixed(2)} 个百分点</strong>。</li>
-                <li>两组训练条件不同。拖动误差图可以查看各样例在物体轮廓和细小部件处的误分区域。</li>
-              </AnalysisNote>
             </div>
           </BlueprintCard>
+
 
           {/* 4-H: MobileSAM 提示式通用分割 */}
           <BlueprintCard figNo="UPG. 4-H" tag="前沿基础大模型 · PPT 1.3" title="通用提示式分割模型：MobileSAM 点提示与框提示分割验证">

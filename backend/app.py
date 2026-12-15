@@ -28,6 +28,7 @@ from sequence_labs import router as sequence_router, sequence_capabilities, trac
 from ch2_apps import router as ch2_apps_router
 from ch2_xfeat import DEVICE, TOP_K, load_xfeat, xfeat_cached, xfeat_correspondences
 from ch3_clip import clip_capabilities, router as clip_router, warm_up as clip_warm_up
+from ch4_mobilesam import mobilesam_available, router as mobilesam_router
 from class_attendance import class_ready, router as class_router
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -45,6 +46,7 @@ app.include_router(advanced_router)
 app.include_router(sequence_router)
 app.include_router(ch2_apps_router)
 app.include_router(clip_router)
+app.include_router(mobilesam_router)
 app.include_router(class_router)
 app.add_middleware(
     CORSMiddleware,
@@ -181,6 +183,7 @@ def health():
         "ch3_classify": cifar,
         "ch4_segment": True,
         "ch4_deeplab": deeplab,
+        "ch4_mobilesam": mobilesam_available(),
         **clip_capabilities(),
         **inference_capabilities(),
         **sequence_capabilities(),
@@ -195,6 +198,8 @@ def health():
     if capabilities["ch3_clip"]:
         avail.append("CLIP ViT-B/32 零样本" + ("" if capabilities["ch3_clip_cached"] else "：首次调用需联网下载权重"))
     avail.append("DeepLabv3-ResNet50 (VOC 21 类)" + ("" if deeplab else "：首次调用需联网下载权重"))
+    if capabilities["ch4_mobilesam"]:
+        avail.append("MobileSAM 点 / 框提示分割")
     if capabilities.get("ch5_detect"):
         avail.append("YOLOv8n 检测 / SAHI 切片")
     if capabilities.get("ch5_faster_rcnn"):

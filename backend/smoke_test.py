@@ -28,6 +28,11 @@ def data_url(path, width=None):
     return "data:image/jpeg;base64," + base64.b64encode(cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 80])[1]).decode()
 
 
+def original_url(path):
+    subtype = "png" if path.suffix == ".png" else "jpeg"
+    return f"data:image/{subtype};base64," + base64.b64encode(path.read_bytes()).decode()
+
+
 def occluded_document():
     image = np.full((720, 960, 3), 212, np.uint8)
     corners = np.int32([[174, 90], [768, 130], [811, 624], [121, 601]])
@@ -97,11 +102,27 @@ def frames(folder, count, step=1):
     return [data_url(path) for path in sorted(folder.glob("f_*.jpg"))[:count * step:step]]
 
 
+def mobilesam_ok(data, *, cached, cutout=False):
+    header, payload = data["result_image"].split(",", 1)
+    image = cv2.imdecode(np.frombuffer(base64.b64decode(payload, validate=True), np.uint8), cv2.IMREAD_UNCHANGED)
+    return (header == "data:image/png;base64" and image is not None
+            and image.shape == (data["height"], data["width"], 4 if cutout else 3)
+            and (not cutout or (image[:, :, 3].min() == 0 and image[:, :, 3].max() == 255
+                               and not image[image[:, :, 3] == 0, :3].any()))
+            and data["encoder_cached"] is cached and (data["encoder_ms"] == 0 if cached else data["encoder_ms"] > 0)
+            and 0 < data["decoder_ms"] < 250 and data["total_ms"] >= data["decoder_ms"]
+            and 0 <= data["iou_score"] <= 1 and 0 < data["foreground_pct"] < 100)
+
+
 def main():
     client = TestClient(app)
     state = {}
     lena, rice, voc = PUBLIC / "ch2/2a_lena_orig.png", PUBLIC / "ch4/4a_rice_orig.png", PUBLIC / "ch4/4fg_s0_orig.png"
-    scene, group = PUBLIC / "ch5/scene.jpg", PUBLIC / "ch6/6_group_probe.jpg"
+    group = PUBLIC / "ch6/6_group_probe.jpg"
+    traffic, street = PUBLIC / "ch5/sample_dense_traffic.jpg", PUBLIC / "ch5/sample_street_occluded.jpg"
+    sam = original_url(voc)
+    positive = {"x": .55, "y": .45, "label": 1}
+    negative = {"x": .05, "y": .05, "label": 0}
     doc = data_url(PUBLIC / "ch2/doc_sample_skewed.png")
     note_jpeg = (PUBLIC / "ch2/doc_sample_note.jpg").read_bytes()
     note = "data:image/jpeg;base64," + base64.b64encode(note_jpeg).decode()
@@ -139,7 +160,8 @@ def main():
 
     checks = [
         ("GET", "/api/health", None, lambda r: r["capabilities"]["ch7_track"] is True
-         and r["capabilities"]["ch8_pose"] is True and r["capabilities"]["ch2_xfeat"] is True),
+         and r["capabilities"]["ch8_pose"] is True and r["capabilities"]["ch2_xfeat"] is True
+         and r["capabilities"]["ch4_mobilesam"] is True),
         ("POST", "/api/ch2/process", {"image": data_url(lena), "op": "canny", "param": 100}, lambda r: r["result_image"]),
         ("POST", "/api/ch2/match", {"image1": data_url(PUBLIC / "ch2/2e_in1.png", 480), "image2": data_url(PUBLIC / "ch2/2e_in2.png", 480),
                                     "method": "orb"}, lambda r: r["inliers"] >= 0),
@@ -159,20 +181,28 @@ def main():
         *stitch_checks,
         ("POST", "/api/ch3/mnist", {"image": digit_url}, lambda r: r["lenet5"]["pred"] in range(10)),
         ("POST", "/api/ch3/classify", {"image": data_url(PUBLIC / "ch3/3e_cifar_0_orig.png")}, lambda r: len(r["top5"]) == 5),
-        ("POST", "/api/ch3/clip_zero_shot", {"image": data_url(scene), "labels": ["猫", "狗", "汽车", "a photo of a bird"]},
-         lambda r: r["scores"][0]["label"] == "猫" and abs(sum(s["prob_pct"] for s in r["scores"]) - 100) < 0.5),
+        ("POST", "/api/ch3/clip_zero_shot", {"image": original_url(traffic), "labels": ["a busy intersection", "狗", "a photo of a bird"]},
+         lambda r: r["scores"][0]["label"] == "a busy intersection" and abs(sum(s["prob_pct"] for s in r["scores"]) - 100) < 0.5),
         ("POST", "/api/ch4/segment", {"image": data_url(rice), "method": "otsu"}, lambda r: r["info"]["threshold"] > 0),
         ("POST", "/api/ch4/segment", {"image": data_url(voc), "method": "kmeans", "param": 5}, lambda r: r["info"]["clusters"] == 5),
         ("POST", "/api/ch4/segment", {"image": data_url(rice), "method": "canny", "param": 6}, lambda r: r["result_image"]),
         ("POST", "/api/ch4/segment", {"image": data_url(rice), "method": "adaptive", "param": 7}, lambda r: r["result_image"]),
         ("POST", "/api/ch4/segment", {"image": data_url(voc), "method": "deeplabv3"}, lambda r: r["info"]["detected_classes"]),
-        ("POST", "/api/ch5/detect", {"image": data_url(scene), "mode": "full"}, lambda r: r["class_counts"].get("cat", 0) >= 1),
-        ("POST", "/api/ch5/detect", {"image": data_url(scene), "mode": "tiles"},
-         lambda r: r["class_counts"].get("cat", 0) >= 3 and r["new_count"] >= 1 and all("new_from_tiles" in b for b in r["boxes"])),
-        ("POST", "/api/ch5/detect", {"image": data_url(scene, 480), "threshold": .25, "nms_iou": .45},
+        ("POST", "/api/ch4/mobilesam", {"image": sam, "points": [positive], "view": "overlay"},
+         lambda r: mobilesam_ok(r, cached=False)),
+        ("POST", "/api/ch4/mobilesam", {"image": sam, "points": [positive, negative], "view": "cutout"},
+         lambda r: mobilesam_ok(r, cached=True, cutout=True)),
+        ("POST", "/api/ch4/mobilesam", {"image": sam, "box": [.18, .13, .85, .92], "view": "blur"},
+         lambda r: mobilesam_ok(r, cached=True)),
+        ("POST", "/api/ch5/detect", {"image": original_url(traffic), "mode": "full", "nms_iou": .45}, lambda r: r["class_counts"].get("car", 0) >= 1),
+        ("POST", "/api/ch5/detect", {"image": original_url(traffic), "mode": "tiles", "nms_iou": .45},
+         lambda r: r["tiles"] > 1 and r["new_count"] > 0 and all("new_from_tiles" in b for b in r["boxes"])),
+        ("POST", "/api/ch5/detect", {"image": data_url(traffic, 480), "threshold": .25, "nms_iou": .45},
          lambda r: r["width"] == 480 and r["elapsed_ms"] > 0),  # the webcam loop sends 480 px frames
-        ("POST", "/api/ch5/detect", {"image": data_url(group), "model": "viola_jones"}, lambda r: r["class_counts"].get("face", 0) >= 1),
-        ("POST", "/api/ch5/detect", {"image": data_url(voc), "model": "faster_rcnn", "threshold": .5},
+        ("POST", "/api/ch5/detect", {"image": original_url(group), "model": "viola_jones"}, lambda r: r["class_counts"].get("face", 0) > 0),
+        ("POST", "/api/ch5/detect", {"image": original_url(street), "threshold": .25, "nms_iou": .45},
+         lambda r: r["class_counts"].get("person", 0) > 0),
+        ("POST", "/api/ch5/detect", {"image": original_url(street), "model": "faster_rcnn", "threshold": .25, "nms_iou": .45},
          lambda r: r["class_counts"].get("person", 0) >= 1),
         ("POST", "/api/ch6/embeddings", {"image": data_url(group)},
          lambda r: len(r["faces"]) == 3 and all(len(f["landmarks"]) == 5 and f["aligned_crop"] for f in r["faces"])),
@@ -216,6 +246,8 @@ def main():
         label = path + (f" [{case or body.get('method') or body.get('model') or body.get('mode') or body.get('enhance') or body.get('detector') or ''}]" if body else "")
         if path == "/api/ch5/detect" and body:
             label = f"{path} [{body.get('model', 'yolov8n')}/{body.get('mode', 'full')}]"
+        if path == "/api/ch4/mobilesam":
+            label = f"{path} [{body['view']}{'/框' if 'box' in body else ''}]"
         if path == "/api/ch8/pose_frame":
             label = f"{path} [帧 {data.get('frame', '?')}]"
         summary = {
@@ -230,8 +262,10 @@ def main():
                                          f" 接缝梯度 {d['seam_gradient_direct']}→{d['seam_gradient_blend']}（{-d['seam_reduction_pct']:+.1f}%）",
             "/api/ch3/clip_zero_shot": lambda d: " ".join(f"{s['label']}:{s['prob_pct']}%" for s in d["scores"][:3]) + f" · {d['weights_source']}",
             "/api/ch5/detect": lambda d: f"{d.get('detector')} counts={d.get('class_counts')} new={d.get('new_count', '-')}",
+            "/api/ch4/mobilesam": lambda d: f"cached={d['encoder_cached']} Encoder {d['encoder_ms']} ms · Decoder {d['decoder_ms']} ms",
             "/api/ch6/embeddings": lambda d: f"faces={len(d['faces'])} landmarks={len(d['faces'][0]['landmarks']) if d['faces'] else 0}",
             "/api/ch6/class/summary": lambda d: f"成员 {len(d['members'])} 照片 {len(d['photos'])} 留一 Top-1 {d['cluster_stats']['loo_top1_pct']}%",
+            "sample": lambda d: f"检测到 {d['faces']} 张人脸",
             "/api/ch6/class/rollcall": lambda d: f"人脸 {d['faces_detected']} 实到 {len(d['present_members'])} 未知 {len(d['unknown_faces'])}"
                                                  f" 出勤率 {d['attendance_rate_pct']}%",
             "/api/ch7/track_frames": lambda d: f"{d.get('engine')} ids(bt)={len({t['id'] for f in d['frames'] for t in f['byte_track']})}"

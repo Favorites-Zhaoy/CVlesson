@@ -5,7 +5,8 @@ import { BlueprintCard } from '../blueprint/BlueprintCard'
 import { SplitComparator } from '../blueprint/SplitComparator'
 import { MetricTile } from '../experiments/VisualWidgets'
 import { LiveStatusBanner, type BackendProps } from './LiveStatusBanner'
-import { acceptImages, chipButton, EngineBadge, errorText, labButton, readImageFile, StatusLine, urlToDataUrl } from './shared'
+import { MobileSamLab } from './MobileSamLab'
+import { acceptImages, chipButton, EngineBadge, errorText, labButton, ModeTabs, readImageFile, StatusLine, urlToDataUrl } from './shared'
 
 const SAMPLES = [
   { id: 'rice', label: 'Rice（光照不均）', url: expImgUrl('ch4', '4a_rice_orig.png') },
@@ -20,6 +21,8 @@ const METHODS = [
   { id: 'kmeans', label: 'K-Means（RGB+XY）' },
 ] as const
 type Method = (typeof METHODS)[number]['id']
+type Mode = 'classic' | 'mobilesam' | 'deeplab'
+type Source = { id: string; url: string }
 type SegResult = { result_image: string; time_ms: number; info: { detected_classes?: string[] } }
 
 function Histogram({ histogram, threshold }: { histogram: number[]; threshold: number }) {
@@ -31,7 +34,41 @@ function Histogram({ histogram, threshold }: { histogram: number[]; threshold: n
 }
 
 export function Ch4LiveLab({ backend, onRecheckBackend }: BackendProps) {
-  const [source, setSource] = useState<{ id: string; url: string }>(SAMPLES[0])
+  const [mode, setMode] = useState<Mode>('classic')
+  const [source, setSource] = useState<Source>(SAMPLES[0])
+  const online = backend.status === 'online'
+  return <div className="space-y-6">
+    <LiveStatusBanner backend={backend} onRecheckBackend={onRecheckBackend}
+      offline="经典分割在浏览器中运行。MobileSAM 和 DeepLabv3 可先查看静态实测，再连接本机后端进行交互。"
+      online="本机后端已连接。MobileSAM 支持点与框提示，DeepLabv3 支持 VOC 21 类自动分割。" />
+    <ModeTabs label="图像分割实验模式" value={mode} onChange={setMode} modes={[
+      { id: 'classic', label: '经典分割', hint: '浏览器离线即跑' },
+      { id: 'mobilesam', label: 'MobileSAM 交互分割', hint: '点击 / 拉框 · 图像特征缓存' },
+      { id: 'deeplab', label: 'DeepLabv3 语义分割', hint: 'VOC 21 类' },
+    ]} />
+    {mode === 'classic' && <ClassicPanel source={source} setSource={setSource} />}
+    {mode === 'mobilesam' && <MobileSamLab available={online && backend.capabilities?.ch4_mobilesam === true} />}
+    {mode === 'deeplab' && <DeepLabPanel source={source} setSource={setSource} online={online} cached={backend.capabilities?.ch4_deeplab !== false} />}
+  </div>
+}
+
+function SourcePicker({ source, setSource, onError }: { source: Source; setSource: (source: Source) => void; onError: (error: string) => void }) {
+  return <div className="space-y-2">
+    <div className="font-mono-tech text-[11px] font-bold">输入图像</div>
+    <div className="flex flex-wrap gap-1.5">
+      {SAMPLES.map(sample => <button key={sample.id} type="button" className={chipButton} aria-pressed={source.id === sample.id} onClick={() => setSource(sample)}>{sample.label}</button>)}
+    </div>
+    <label className="block text-xs">上传自定义图片
+      <input type="file" accept={acceptImages} className="mt-1 block w-full text-xs" onChange={async event => {
+        const file = event.currentTarget.files?.[0]
+        event.currentTarget.value = ''
+        if (file) try { setSource({ id: 'upload', url: await readImageFile(file) }) } catch (cause) { onError(errorText(cause)) }
+      }} />
+    </label>
+  </div>
+}
+
+function ClassicPanel({ source, setSource }: { source: Source; setSource: (source: Source) => void }) {
   const [image, setImage] = useState<ImageData | null>(null)
   const [method, setMethod] = useState<Method>('otsu')
   const [block, setBlock] = useState(31)
@@ -41,12 +78,11 @@ export function Ch4LiveLab({ backend, onRecheckBackend }: BackendProps) {
   const [spatial, setSpatial] = useState(120)
   const [overlay, setOverlay] = useState(false)
   const [error, setError] = useState('')
-  const online = backend.status === 'online'
 
   useEffect(() => {
     let alive = true
     setError('')
-    loadImage(source.url).then(img => { if (alive) setImage(imageToData(img, 420)) }).catch(err => setError(errorText(err)))
+    loadImage(source.url).then(img => { if (alive) setImage(imageToData(img, 420)) }).catch(err => { if (alive) setError(errorText(err)) })
     return () => { alive = false }
   }, [source.url])
 
@@ -83,29 +119,12 @@ export function Ch4LiveLab({ backend, onRecheckBackend }: BackendProps) {
     return { url: dataToUrl(output), original: dataToUrl(image), ms: performance.now() - started, stats, histogram, size: `${width}×${height}` }
   }, [image, method, block, offset, high, k, spatial, overlay])
 
-  return <div className="space-y-6">
-    <LiveStatusBanner backend={backend} onRecheckBackend={onRecheckBackend}
-      offline="Otsu、局部自适应阈值、Canny 与 K-Means（RGB+XY）全部在浏览器中计算，拖动滑块即时刷新。启动后端后可解锁 DeepLabv3-ResNet50（VOC 21 类）语义分割。"
-      online={`浏览器引擎照常可用；DeepLabv3 语义分割已解锁${backend.capabilities?.ch4_deeplab === false ? '（本机尚未缓存权重，首次调用需联网下载约 160 MB）' : ''}。`} />
-
-    <BlueprintCard figNo="LIVE 04-A" tag="上机 4 · 传统分割" title="阈值、边缘与聚类分割（浏览器即时计算 + 滑动对比）" headerRight={<EngineBadge online={false} />}>
+  return <BlueprintCard figNo="LIVE 04-A" tag="上机 4 · 传统分割" title="阈值、边缘与聚类分割（浏览器即时计算 + 滑动对比）" headerRight={<EngineBadge online={false} />}>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-4">
+          <SourcePicker source={source} setSource={setSource} onError={setError} />
           <div className="space-y-2">
-            <div className="font-mono-tech text-[11px] font-bold">1. 输入图像</div>
-            <div className="flex flex-wrap gap-1.5">
-              {SAMPLES.map(sample => <button key={sample.id} type="button" className={chipButton} aria-pressed={source.id === sample.id} onClick={() => setSource(sample)}>{sample.label}</button>)}
-            </div>
-            <label className="block text-xs">上传自定义图片
-              <input type="file" accept={acceptImages} className="mt-1 block w-full text-xs" onChange={async event => {
-                const file = event.currentTarget.files?.[0]
-                event.currentTarget.value = ''
-                if (!file) return
-                try { setSource({ id: 'upload', url: await readImageFile(file) }) } catch (err) { setError(errorText(err)) }
-              }} /></label>
-          </div>
-          <div className="space-y-2">
-            <div className="font-mono-tech text-[11px] font-bold">2. 分割方法</div>
+            <div className="font-mono-tech text-[11px] font-bold">分割方法</div>
             <div className="grid grid-cols-2 gap-1.5">
               {METHODS.map(item => <button key={item.id} type="button" className={chipButton} aria-pressed={method === item.id} onClick={() => setMethod(item.id)}>{item.label}</button>)}
             </div>
@@ -144,12 +163,9 @@ export function Ch4LiveLab({ backend, onRecheckBackend }: BackendProps) {
         </div>
       </div>
     </BlueprintCard>
-
-    <DeepLabPanel source={source.url} online={online} cached={backend.capabilities?.ch4_deeplab !== false} />
-  </div>
 }
 
-function DeepLabPanel({ source, online, cached }: { source: string; online: boolean; cached: boolean }) {
+function DeepLabPanel({ source, setSource, online, cached }: { source: Source; setSource: (source: Source) => void; online: boolean; cached: boolean }) {
   const [result, setResult] = useState<SegResult | null>(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
@@ -158,7 +174,7 @@ function DeepLabPanel({ source, online, cached }: { source: string; online: bool
     setBusy(cached ? 'DeepLabv3 推理中（CPU 约 1–3 秒）…' : '首次调用：正在下载并加载 DeepLabv3 权重（约 160 MB），请稍候…')
     setError('')
     try {
-      const image = source.startsWith('data:') ? source : await urlToDataUrl(source)
+      const image = source.url.startsWith('data:') ? source.url : await urlToDataUrl(source.url)
       setResult(await postJson<SegResult>('/api/ch4/segment', { image, method: 'deeplabv3' }))
     } catch (err) {
       setError(errorText(err))
@@ -166,10 +182,11 @@ function DeepLabPanel({ source, online, cached }: { source: string; online: bool
       setBusy('')
     }
   }
-  return <BlueprintCard figNo="LIVE 04-B" tag="上机 4 拓展 · 语义分割" title="DeepLabv3-ResNet50（ASPP，PASCAL VOC 21 类）" headerRight={<EngineBadge online={online} offlineText="需本机后端" />}>
+  return <BlueprintCard figNo="LIVE 04-C" tag="上机 4 拓展 · 语义分割" title="DeepLabv3-ResNet50（ASPP，PASCAL VOC 21 类）" headerRight={<EngineBadge online={online} offlineText="需本机后端" />}>
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <div className="space-y-3 lg:col-span-4">
-        <p className="text-xs leading-relaxed text-[#52514E]">对左侧当前输入图像做逐像素 21 类语义分割。DeepLabv3 用空洞卷积保持特征分辨率，ASPP 并行聚合多尺度上下文。</p>
+        <SourcePicker source={source} setSource={setSource} onError={setError} />
+        <p className="text-xs leading-relaxed text-[#52514E]">DeepLabv3 用空洞卷积保持特征分辨率，ASPP 并行聚合多尺度上下文。</p>
         <button type="button" className={`${labButton} w-full`} disabled={!online || !!busy} onClick={run}>{busy ? '推理中…' : '对当前图像运行 DeepLabv3'}</button>
         {result && <>
           <MetricTile label="后端推理耗时" value={`${result.time_ms} ms`} accent="signal" />
@@ -180,7 +197,7 @@ function DeepLabPanel({ source, online, cached }: { source: string; online: bool
       </div>
       <div className="lg:col-span-8">
         {result ? <SplitComparator beforeLabel="输入" afterLabel="DeepLabv3 类别着色" heightClass="h-80"
-          beforeContent={<img src={source} alt="输入图像" className="size-full object-contain" />}
+          beforeContent={<img src={source.url} alt="输入图像" className="size-full object-contain" />}
           afterContent={<img src={result.result_image} alt="DeepLabv3 分割结果" className="size-full object-contain" />} />
           : <SplitComparator beforeLabel="VOC 样图" afterLabel="DeepLabv3 实测掩码" heightClass="h-80"
             beforeContent={<img src={expImgUrl('ch4', '4fg_s0_orig.png')} alt="VOC 样图" className="size-full object-contain" />}

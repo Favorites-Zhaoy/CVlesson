@@ -8,6 +8,7 @@ interface SplitComparatorProps {
   afterContent: ReactNode
   initialPercent?: number
   heightClass?: string
+  aspectRatio?: number
 }
 
 export function SplitComparator({
@@ -17,12 +18,13 @@ export function SplitComparator({
   afterContent,
   initialPercent = 52,
   heightClass = 'h-60',
+  aspectRatio,
 }: SplitComparatorProps) {
   const [split, setSplit] = useState(initialPercent)
 
   return (
     <div className="space-y-2">
-      <div className={`relative w-full ${heightClass} border-[1.5px] border-[#161615] bg-[#ECE8DD] overflow-hidden select-none`}>
+      <div className={`relative w-full ${heightClass} border-[1.5px] border-[#161615] bg-[#ECE8DD] overflow-hidden select-none`} style={{ aspectRatio }}>
         {/* 右侧 / 底层：After */}
         <div className="absolute inset-0">{afterContent}</div>
 

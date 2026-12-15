@@ -47,7 +47,7 @@ def inference_capabilities():
     }
 
 
-def decode_upload(value):
+def upload_bytes(value):
     try:
         prefix, separator, data = value.partition(",")
         if not separator or not prefix.startswith("data:image/") or not prefix.endswith(";base64"):
@@ -57,6 +57,13 @@ def decode_upload(value):
         content = base64.b64decode(data, validate=True)
         if len(content) > MAX_IMAGE_BYTES:
             raise ValueError("图片超过 8 MiB")
+        return content
+    except (ValueError, binascii.Error) as error:
+        raise HTTPException(400, str(error)) from error
+
+
+def decode_image_rgb(content):
+    try:
         with Image.open(io.BytesIO(content)) as image:
             if image.width * image.height > MAX_IMAGE_PIXELS:
                 raise ValueError("原图超过 1600 万像素")
@@ -64,9 +71,13 @@ def decode_upload(value):
                 raise ValueError("请使用 JPEG、PNG、WebP 或 BMP 图片")
             image = ImageOps.exif_transpose(image).convert("RGB")
             image.thumbnail((1920, 1920))
-            return cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
-    except (OSError, ValueError, binascii.Error, Image.DecompressionBombError) as error:
+            return np.asarray(image)
+    except (OSError, ValueError, Image.DecompressionBombError) as error:
         raise HTTPException(400, str(error)) from error
+
+
+def decode_upload(value):
+    return cv2.cvtColor(decode_image_rgb(upload_bytes(value)), cv2.COLOR_RGB2BGR)
 
 
 def encode_jpeg(image, quality=85):

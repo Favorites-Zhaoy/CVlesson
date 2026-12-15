@@ -696,7 +696,11 @@
         "fcn8": "4fg_s0_fcn8.png",
         "deeplab": "4fg_s0_deeplab.png",
         "err_fcn8": "4fg_s0_err_fcn8.png",
-        "err_deeplab": "4fg_s0_err_deeplab.png"
+        "err_deeplab": "4fg_s0_err_deeplab.png",
+        "deeplab_r101_tta": "4g_s0_deeplab_r101_tta.png",
+        "err_deeplab_r101_tta": "4g_s0_err_deeplab_r101_tta.png",
+        "segformer": "4g_s0_segformer.png",
+        "err_segformer": "4g_s0_err_segformer.png"
       },
       {
         "id": "voc_1",
@@ -711,7 +715,11 @@
         "fcn8": "4fg_s1_fcn8.png",
         "deeplab": "4fg_s1_deeplab.png",
         "err_fcn8": "4fg_s1_err_fcn8.png",
-        "err_deeplab": "4fg_s1_err_deeplab.png"
+        "err_deeplab": "4fg_s1_err_deeplab.png",
+        "deeplab_r101_tta": "4g_s1_deeplab_r101_tta.png",
+        "err_deeplab_r101_tta": "4g_s1_err_deeplab_r101_tta.png",
+        "segformer": "4g_s1_segformer.png",
+        "err_segformer": "4g_s1_err_segformer.png"
       },
       {
         "id": "voc_2",
@@ -726,7 +734,11 @@
         "fcn8": "4fg_s2_fcn8.png",
         "deeplab": "4fg_s2_deeplab.png",
         "err_fcn8": "4fg_s2_err_fcn8.png",
-        "err_deeplab": "4fg_s2_err_deeplab.png"
+        "err_deeplab": "4fg_s2_err_deeplab.png",
+        "deeplab_r101_tta": "4g_s2_deeplab_r101_tta.png",
+        "err_deeplab_r101_tta": "4g_s2_err_deeplab_r101_tta.png",
+        "segformer": "4g_s2_segformer.png",
+        "err_segformer": "4g_s2_err_segformer.png"
       }
     ],
     "sam": {
@@ -757,6 +769,61 @@
           "box_vis": "4h_sam_1_box.png"
         }
       ]
+    },
+    "upgrade_ablation": {
+      "pick_indices": [
+        4,
+        9,
+        16
+      ],
+      "val_count": 500,
+      "device": "NVIDIA RTX 5000 Ada Generation",
+      "models": {
+        "deeplab_r50_256": {
+          "name": "DeepLabv3-ResNet50 (256px)",
+          "params_m": 42.0,
+          "pixel_acc_pct": 92.92,
+          "miou_pct": 70.58,
+          "latency_ms": 6.89
+        },
+        "deeplab_r50_520": {
+          "name": "DeepLabv3-ResNet50 (520px 标准尺度)",
+          "params_m": 42.0,
+          "pixel_acc_pct": 95.04,
+          "miou_pct": 78.1,
+          "latency_ms": 72.18
+        },
+        "deeplab_r101_520": {
+          "name": "DeepLabv3-ResNet101 (520px 单尺度)",
+          "params_m": 61.0,
+          "pixel_acc_pct": 95.6,
+          "miou_pct": 79.73,
+          "latency_ms": 60.12
+        },
+        "deeplab_r101_tta": {
+          "name": "DeepLabv3-ResNet101 + 多尺度翻转 TTA",
+          "params_m": 61.0,
+          "pixel_acc_pct": 95.91,
+          "miou_pct": 80.55,
+          "latency_ms": 346.14
+        },
+        "segformer_b2": {
+          "name": "SegFormer-B2 (MiT-B2, 512px 单尺度)",
+          "params_m": 27.36,
+          "pixel_acc_pct": 95.68,
+          "miou_pct": 80.45,
+          "latency_ms": 48.17,
+          "train_time_s": 1148.2
+        },
+        "segformer_b2_tta": {
+          "name": "SegFormer-B2 + 多尺度翻转 TTA",
+          "params_m": 27.36,
+          "pixel_acc_pct": 95.99,
+          "miou_pct": 81.73,
+          "latency_ms": 434.67,
+          "train_time_s": 1148.2
+        }
+      }
     }
   }
 }

@@ -119,7 +119,7 @@ export function BenchmarksPage() {
       <BlueprintCard
         figNo="SUM. 04"
         tag="CHAPTER 04"
-        title="第 4 章：PASCAL VOC 2012 FCN 消融、DeepLabv3 与 MobileSAM 指标"
+        title="第 4 章：PASCAL VOC 2012 语义分割消融与 MobileSAM 指标"
         headerRight={
           <Link to="/chapter/ch4" className="font-mono-tech text-xs text-[#1D4ED8] hover:underline inline-flex items-center gap-1">
             查看详情 <ArrowRight className="w-3.5 h-3.5" />
@@ -141,9 +141,11 @@ export function BenchmarksPage() {
               accent="signal"
             />
             <MetricTile
-              label="DeepLabv3 (ASPP) mIoU"
-              value={`${ch4.exp_4fgh.deeplab.miou_pct}%`}
-              sub={`VOC 验证子集 500 张 · PixelAcc ${ch4.exp_4fgh.deeplab.pixel_acc_pct}%`}
+              label="VOC 最佳 mIoU"
+              value={ch4.exp_4fgh.upgrade_ablation
+                ? `SegFormer-B2 + TTA · ${ch4.exp_4fgh.upgrade_ablation.models.segformer_b2_tta.miou_pct.toFixed(2)}%`
+                : `DeepLabv3 · ${ch4.exp_4fgh.deeplab.miou_pct}%`}
+              sub={ch4.exp_4fgh.upgrade_ablation && `DeepLabv3-R101+TTA ${ch4.exp_4fgh.upgrade_ablation.models.deeplab_r101_tta.miou_pct}% · SegFormer 仅 ${ch4.exp_4fgh.upgrade_ablation.models.segformer_b2_tta.params_m} M 参数`}
               accent="positive"
             />
             <MetricTile
