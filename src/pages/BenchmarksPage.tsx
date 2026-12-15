@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { BlueprintCard } from '../components/blueprint/BlueprintCard'
 import { MetricTile } from '../components/experiments/VisualWidgets'
+import { DataTable, pp } from '../components/chapters/ChapterKit'
 import { fetchExperimentJson } from '../lib/api'
 import type { ActionMetrics, DetectionMetrics, FaceMetrics, TrackingMetrics } from '../types/advancedExperiments'
 import type { Ch2Metrics } from '../components/chapters/Chapter2View'
@@ -28,6 +29,12 @@ export function BenchmarksPage() {
     fetchExperimentJson<ActionMetrics>('ch8').then(setCh8).catch(() => {})
   }, [])
 
+  const subpixel = ch2?.exp_2h_subpixel
+  const sahi = ch5?.coco
+  const relink = ch7?.lazy_reid_ablation
+  const akf = ch8?.ci_akf_ablation
+  const primaryRelink = relink?.sequences[0]
+
   return (
     <div className="space-y-6">
       <div className="pb-4 border-b-[1.5px] border-[#161615]">
@@ -38,6 +45,29 @@ export function BenchmarksPage() {
           实验定量结果总览（基础 + 上机 + 提升）
         </h1>
       </div>
+
+      {subpixel && sahi?.results.fused && relink && akf && <BlueprintCard figNo="SUM. 01" title="自创算法改进总览（4 项消融实测）">
+        <DataTable label="四项自创算法的公开评测结果" wrapCells
+          columns={['章节', '实测痛点', '自创方法', '评测基准', '实测变化']}
+          rows={[
+            ['Ch.2 图像匹配', '匹配点多，定位有偏差', '视角矫正 ZNCC 亚像素精修',
+              'COCO val2017 构造真值对（60 对）',
+              '均值四角误差 ' + (subpixel.results.xfeat.mean_corner_px?.toFixed(3) ?? '—') + ' → ' +
+              (subpixel.results.warped_zncc.mean_corner_px?.toFixed(3) ?? '—') + ' px'],
+            ['Ch.5 目标检测', '切片补回小目标，易损失大目标', '尺度门控 SAHI 融合',
+              'COCO val2017（' + sahi.image_count.toLocaleString() + ' 张）',
+              '总 AP ' + pp(sahi.results.fused.ap, sahi.results.full.ap) +
+              '，AP_small ' + pp(sahi.results.fused.ap_small, sahi.results.full.ap_small)],
+            ['Ch.7 多目标跟踪', '长时遮挡后更换 ID', '干净帧 EMA 按需重联', 'MOT17-09 与 02，官方 SDP 检测',
+              relink.sequences.map(sequence => {
+                const { byte_track: base, clean_reid: full } = sequence.results
+                return sequence.name.slice(6, 8) + '：IDSW ' + base.idsw + ' → ' + full.idsw + '，HOTA ' + pp(full.hota, base.hota)
+              }).join(' / ')],
+            ['Ch.8 姿态跟踪', '去抖会滞后，跟手会放大噪声', '置信度与新息双自适应卡尔曼',
+              '636 帧舞蹈模拟退化，另测两段真实视频',
+              '高速段 RMSE ' + akf.results.fixed_100.fast_rmse_px.toFixed(2) + ' → ' + akf.results.ci_akf.fast_rmse_px.toFixed(2) + ' px'],
+          ]} />
+      </BlueprintCard>}
 
       {/* 第 2 章汇总 */}
       <BlueprintCard
@@ -51,7 +81,7 @@ export function BenchmarksPage() {
         }
       >
         {ch2 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className={'grid grid-cols-2 gap-3 ' + (subpixel ? 'sm:grid-cols-3 xl:grid-cols-5' : 'sm:grid-cols-4')}>
             <MetricTile label="高斯噪声最优去噪" value="29.06 dB" sub="高斯滤波 5×5 (原 22.12 dB)" accent="cobalt" />
             <MetricTile label="椒盐噪声最优去噪" value="33.44 dB" sub="中值滤波 3×3 (SSIM 0.9261)" accent="cobalt" />
             <MetricTile
@@ -66,6 +96,8 @@ export function BenchmarksPage() {
               sub={`SIFT (${ch2.exp_2g.pairs[2].sift.time_ms}ms) vs XFeat (${ch2.exp_2g.pairs[2].xfeat.time_ms}ms)`}
               accent="signal"
             />
+            {subpixel && <MetricTile label="精修平均四角误差" value={(subpixel.results.warped_zncc.mean_corner_px?.toFixed(3) ?? '—') + ' px'}
+              sub={'AUC@1 px ' + pct(subpixel.results.warped_zncc.auc_1px)} accent="positive" />}
           </div>
         ) : (
           <div className="font-mono-tech text-xs text-[#52514E]">加载第 2 章数据中...</div>
@@ -190,6 +222,14 @@ export function BenchmarksPage() {
         })()}
       </SummaryCard>
 
+      {subpixel && <SummaryCard no="02-H" title="第 2 章 视角矫正精修" to="/chapter/ch2"
+        note="COCO val2017 构造真值对与课程大视角、暗光对照。">
+        <MetricTile label="平均四角误差" value={(subpixel.results.warped_zncc.mean_corner_px?.toFixed(3) ?? '—') + ' px'}
+          sub={'XFeat ' + (subpixel.results.xfeat.mean_corner_px?.toFixed(3) ?? '—') + ' px'} accent="positive" />
+        <MetricTile label="AUC@1 px" value={pct(subpixel.results.warped_zncc.auc_1px)}
+          sub={pp(subpixel.results.warped_zncc.auc_1px, subpixel.results.xfeat.auc_1px)} accent="cobalt" />
+      </SummaryCard>}
+
       <SummaryCard no="07" title="第 7 章：MOT17 多目标跟踪" to="/chapter/ch7"
         note={ch7?.mot ? `${ch7.mot.dataset} 的 ${ch7.mot.frames} 帧实测。两种跟踪器使用同一批检测框，由 TrackEval 评分。` : undefined}>
         {ch7?.mot && (() => {
@@ -202,10 +242,19 @@ export function BenchmarksPage() {
           </>
         })()}
       </SummaryCard>
+      {primaryRelink && <SummaryCard no="07-C" title="第 7 章 干净帧按需重联" to="/chapter/ch7"
+        note="MOT17-09 与 02 的消融详见第 7 章。">
+        <MetricTile label="MOT17-09 身份切换" value={primaryRelink.results.clean_reid.idsw}
+          sub={'ByteTrack ' + primaryRelink.results.byte_track.idsw + ' 次'} accent="positive" />
+        <MetricTile label="MOT17-09 HOTA" value={pct(primaryRelink.results.clean_reid.hota)}
+          sub={pp(primaryRelink.results.clean_reid.hota, primaryRelink.results.byte_track.hota)} accent="cobalt" />
+      </SummaryCard>}
 
-      <SummaryCard no="08" title="第 8 章：人体姿态与动作识别" to="/chapter/ch8"
+      <SummaryCard no="08" title="第 8 章：人体姿态与动作识别" to="/chapter/ch8" fiveMetrics={Boolean(akf)}
         note={ch8?.coco_keypoints ? `${ch8.coco_keypoints.dataset} 评测覆盖 ${ch8.coco_keypoints.images.toLocaleString()} 张人体验证图。` : undefined}>
         {ch8 && <>
+          {akf && <MetricTile label="CI-AKF 高速段误差" value={akf.results.ci_akf.fast_rmse_px.toFixed(2) + ' px'}
+            sub={'定参 KF（R=100）' + akf.results.fixed_100.fast_rmse_px.toFixed(2) + ' px'} accent="positive" />}
           {ch8.coco_keypoints?.models.filter(model => model.model === 'YOLOv8l-Pose').map(model =>
             <MetricTile key={model.model} label="YOLOv8l-Pose" value={pct(model.ap)} sub={`OKS AP50:95，AP50 ${pct(model.ap50)}`} accent="cobalt" />
           )}
@@ -222,7 +271,9 @@ export function BenchmarksPage() {
 
 const pct = (value: number) => `${(100 * value).toFixed(2)}%`
 
-function SummaryCard({ no, title, to, note, children }: { no: string; title: string; to: string; note?: string; children: React.ReactNode }) {
+function SummaryCard({ no, title, to, note, fiveMetrics = false, children }: {
+  no: string; title: string; to: string; note?: string; fiveMetrics?: boolean; children: React.ReactNode
+}) {
   return (
     <BlueprintCard
       figNo={`SUM. ${no}`}
@@ -236,7 +287,7 @@ function SummaryCard({ no, title, to, note, children }: { no: string; title: str
     >
       {children ? (
         <div className="space-y-2.5">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{children}</div>
+          <div className={'grid grid-cols-2 gap-3 ' + (fiveMetrics ? 'sm:grid-cols-3 xl:grid-cols-5' : 'sm:grid-cols-4')}>{children}</div>
           {note && <p className="text-[11px] text-[#52514E]">{note}</p>}
         </div>
       ) : (

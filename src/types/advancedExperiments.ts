@@ -2,6 +2,22 @@ export type Point = [number, number]
 export type Box = [number, number, number, number]
 export type DetectionMode = 'full' | 'tiles'
 
+export type SubpixelMethod = 'sift' | 'xfeat' | 'direct_zncc' | 'warped_zncc'
+
+interface SubpixelSummary {
+  mean_corner_px: number | null; median_corner_px: number | null
+  auc_1px: number; auc_3px: number; auc_5px: number
+  mean_inliers: number; mean_ms: number; mean_refined: number; failures: number
+}
+
+export interface SubpixelAblation {
+  dataset: string; device: string; seed: number; pairs: number; image: string
+  results: Record<SubpixelMethod, SubpixelSummary>
+  groups: Record<'viewpoint' | 'illumination', Record<SubpixelMethod, SubpixelSummary>>
+  course_pairs: Array<{ id: string; results: Record<SubpixelMethod, { corner_px: number | null; match_px: number | null }> }>
+  figure_case: { pair: string; corner: number }
+}
+
 export interface Detection {
   box: Box
   label: string
@@ -128,6 +144,24 @@ export interface MotProtocol extends Record<Tracker, MotMetric> {
   id: string; scene: string; label: string; detector: string; frames: number; gt_dets: number; note: string
 }
 
+export type LazyReidMethod = Tracker | 'ungated_reid' | 'clean_reid'
+
+interface LazyReidScores extends MotMetric {
+  deta: number; assa: number; reid_calls: number; reid_batches: number; reid_crops: number
+}
+
+interface RelinkAudit { correct: number; wrong: number; unknown: number }
+
+export interface LazyReidAblation {
+  dataset: string; image: string
+  sequences: Array<{
+    name: string; frames: number; results: Record<LazyReidMethod, LazyReidScores>
+    relinks: Record<'ungated_reid' | 'clean_reid', RelinkAudit>
+  }>
+  config: { clean_stride: number; clean_score: number; max_overlap: number; max_gap: number; ema: number }
+  case: { frames: [number, number, number]; gt_id: number; baseline_ids: [number, number]; clean_id: number } | null
+}
+
 export interface TrackingVisuals {
   vtest_frames: { folder: string; count: number; width: number; bytes: number }
   lk_vs_farneback: { image: string; rows: Array<{ frame: number; corners: number; tracked: number; moving_trails: number; farneback_p95: number }> }
@@ -145,6 +179,7 @@ export interface TrackingMetrics {
   tracking: { frame_count: number; fps: number; unique_ids: Record<Tracker, number>; detector_confidence: number }
   mot?: { dataset: string; frames: number; fps: number; detector: string; results: Record<Tracker, MotMetric> } | null
   mot_benchmark?: { default_id: string; protocols: MotProtocol[] }
+  lazy_reid_ablation?: LazyReidAblation
   classroom?: { model: string; frames: number; fps: number; unique_ids: number } | null
   visuals?: TrackingVisuals
 }
@@ -187,6 +222,27 @@ export interface CocoKeypointModel {
   ar: number; p50_ms: number; fps: number
 }
 
+export type CiAkfMethod = 'raw' | 'fixed_15' | 'fixed_100' | 'confidence_r' | 'innovation_q' | 'ci_akf'
+
+interface CiAkfScores {
+  rmse_px: number; jitter_px_frame2: number; fast_rmse_px: number; angle_mae_deg: number; lag_frames: number
+}
+
+export interface CiAkfAblation {
+  image: string; seed: number; frames: number; joints: number
+  noise: { injected_outliers: number; scored_joints: number; scored_fast_joints: number }
+  filter: { r0: number; q0: number; confidence_high: number; confidence_floor: number; tau: number; alpha: number; max_scale: number }
+  results: Record<CiAkfMethod, CiAkfScores>
+  scan: Record<string, CiAkfScores>
+  videos: Record<'pose.mp4' | 'dance_demo.mp4', {
+    frames: number; results: Record<'raw' | 'fixed_100' | 'ci_akf', CiAkfScores>
+  }>
+  figure_case: {
+    frame: number; reference_deg: number
+    fixed_100: { frame: number; degrees: number }; ci_akf: { frame: number; degrees: number }
+  }
+}
+
 export interface ActionMetrics {
   i3d: { model: string; device: string; cases: Array<{ sample: string; frames: number; fps: number; windows: number; top5: Array<{ label: string; probability: number }> }> }
   joints: { frame_count: number; raw_accel_rms_px_frame2: number; filtered_accel_rms_px_frame2: number; matched_joint_triplets: number; confidence_threshold: number }
@@ -195,6 +251,7 @@ export interface ActionMetrics {
   yolov8_pose?: PoseTiming & { latency_ms: Latency }
   yolov8m_pose?: PoseTiming
   coco_keypoints?: { dataset: string; images: number; device: string; models: CocoKeypointModel[] }
+  ci_akf_ablation?: CiAkfAblation
   visuals?: ActionVisuals
 }
 

@@ -4,9 +4,10 @@ import { ColorMath } from '../blueprint/ColorMath'
 import { SplitComparator } from '../blueprint/SplitComparator'
 import { HorizontalBarList, LineChartSVG, MetricTile } from '../experiments/VisualWidgets'
 import { expImgUrl } from '../../lib/api'
+import type { SubpixelAblation, SubpixelMethod } from '../../types/advancedExperiments'
 import { Ch2LiveLab } from '../live/Ch2LiveLab'
 import type { BackendProps } from '../live/LiveStatusBanner'
-import { AnalysisNote } from './ChapterKit'
+import { AnalysisNote, DataTable, Figure, pct, pp } from './ChapterKit'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface MatchBenchmarkStats {
@@ -30,6 +31,7 @@ export interface Ch2Metrics {
   exp_2d: any
   exp_2ef: any
   exp_2g: MatchBenchmark
+  exp_2h_subpixel?: SubpixelAblation
 }
 
 type SectionTab = 'basic' | 'lab' | 'upgrade' | 'live'
@@ -844,9 +846,60 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
               </AnalysisNote>
             </div>
           </BlueprintCard>
+          {data.exp_2h_subpixel && <SubpixelRefinement benchmark={data.exp_2h_subpixel} />}
         </div>
       )}
       {tab === 'live' && <Ch2LiveLab backend={backend} onRecheckBackend={onRecheckBackend} />}
     </div>
   )
+}
+
+const SUBPIXEL_METHODS: Array<[SubpixelMethod, string]> = [
+  ['sift', 'SIFT + RANSAC'],
+  ['xfeat', 'XFeat + RANSAC'],
+  ['direct_zncc', 'XFeat + 直接 ZNCC'],
+  ['warped_zncc', 'XFeat + 视角矫正 ZNCC'],
+]
+
+function SubpixelRefinement({ benchmark }: { benchmark: SubpixelAblation }) {
+  const { results, groups, course_pairs: course } = benchmark
+  const base = results.xfeat
+  const refined = results.warped_zncc
+  const px = (value: number | null) => value === null ? '—' : value.toFixed(3)
+  return <BlueprintCard figNo="UPG. 2-H" tag="自创改进 · 亚像素精修" title="先矫正视角，再精修匹配点">
+    <div className="space-y-4">
+      <p className="text-xs leading-relaxed text-[#52514E]">
+        XFeat 在课程大视角和暗光对上保留了更多内点，匹配坐标仍有像素级偏差。先用初始单应性把模板变到目标视角，再用去均值、按方差归一的相关系数搜索相似纹理。
+      </p>
+      <ColorMath latex={'\\tilde I_1=\\operatorname{warp}(I_1,H_0),\\qquad C(u,v)=\\frac{\\sum (T-\\bar T)(W_{u,v}-\\bar W_{u,v})}{\\lVert T-\\bar T\\rVert_2\\lVert W_{u,v}-\\bar W_{u,v}\\rVert_2},\\qquad \\delta=-\\mathcal H_C^{-1}\\nabla C'}
+        caption="15×15 模板在 21×21 搜索窗内找峰。相关度至少 0.70、峰在内部且曲率为负时，用 3×3 邻域拟合亚像素偏移。" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <MetricTile label="平均四角误差" value={px(refined.mean_corner_px) + ' px'} sub={'XFeat ' + px(base.mean_corner_px) + ' px'} accent="positive" />
+        <MetricTile label="AUC@1 px" value={pct(refined.auc_1px)} sub={pp(refined.auc_1px, base.auc_1px)} accent="cobalt" />
+        <MetricTile label="平均内点数" value={refined.mean_inliers.toFixed(1)} sub={'XFeat ' + base.mean_inliers.toFixed(1)} />
+        <MetricTile label="平均单对耗时" value={refined.mean_ms.toFixed(1) + ' ms'} sub={'XFeat ' + base.mean_ms.toFixed(1) + ' ms'} accent="signal" />
+      </div>
+      <p className="text-xs text-[#52514E]">COCO val2017 实景图像构造的 {benchmark.pairs} 组真值对，分别为大视角和暗光叠加视角各 30 组。随机种子 {benchmark.seed}，在 RTX 4090 工作站评测。</p>
+      <DataTable label="亚像素精修四档消融" highlight={3}
+        columns={['方法', '四角均值 / 中位数（px）', 'AUC@1 px', 'AUC@3 px', 'AUC@5 px', '平均内点', '平均耗时（ms）']}
+        rows={SUBPIXEL_METHODS.map(([key, label]) => {
+          const row = results[key]
+          return [label, px(row.mean_corner_px) + ' / ' + px(row.median_corner_px), pct(row.auc_1px), pct(row.auc_3px),
+            pct(row.auc_5px), row.mean_inliers.toFixed(1), row.mean_ms.toFixed(1)]
+        })} />
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-[#161615]">平均四角误差（越低越好）</p>
+        <HorizontalBarList unit=" px" items={SUBPIXEL_METHODS.map(([key, label]) => ({
+          label, value: Number(px(results[key].mean_corner_px)), highlight: key === 'warped_zncc',
+        }))} />
+      </div>
+      <Figure chapter="ch2" file={benchmark.image} alt="四种方法的四角误差累计分布和课程暗光对角点放大"
+        caption="左图按四角误差累计图像对比例。右图用课程暗光对的一个角点，标记由真值和两个估计单应性投影得到的位置。" />
+      <AnalysisNote>
+        <li>直接 ZNCC 和矫正 ZNCC 使用相同的峰值筛选与置信加权拟合。大视角组的误差从直接 ZNCC 的 {px(groups.viewpoint.direct_zncc.mean_corner_px)} px 降到 {px(groups.viewpoint.warped_zncc.mean_corner_px)} px。</li>
+        <li>课程大视角与暗光对的四角误差分别从 {px(course[0]?.results.xfeat.corner_px ?? null)}、{px(course[1]?.results.xfeat.corner_px ?? null)} px 降到 {px(course[0]?.results.warped_zncc.corner_px ?? null)}、{px(course[1]?.results.warped_zncc.corner_px ?? null)} px。</li>
+        <li>暗光组仍有亮度非线性和噪声。局部纹理太弱或峰落在窗边时跳过精修，可靠点覆盖不足时沿用初始单应性。</li>
+      </AnalysisNote>
+    </div>
+  </BlueprintCard>
 }

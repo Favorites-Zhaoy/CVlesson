@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { MotMetric, TrackingMetrics } from '../../types/advancedExperiments'
+import type { LazyReidAblation, LazyReidMethod, MotMetric, TrackingMetrics } from '../../types/advancedExperiments'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
 import { ColorMath } from '../blueprint/ColorMath'
 import { HorizontalBarList, LineChartSVG, MetricTile } from '../experiments/VisualWidgets'
@@ -147,6 +147,7 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
 
     {tab === 'upgrade' && <div className="space-y-6">
       {data.mot_benchmark && <MotBenchmark benchmark={data.mot_benchmark} />}
+      {data.lazy_reid_ablation && <LazyReidBenchmark benchmark={data.lazy_reid_ablation} />}
       <BlueprintCard figNo="UPG. 7-B" title="监控回放：越线计数与电子围栏">
         <div className="space-y-5">
           <p className="text-xs text-[#52514E]">用同一段 vtest.mp4 的 100 个采样帧对照两种跟踪器。可以重画计数线或围栏，再从事件列表跳到对应时间。</p>
@@ -161,6 +162,56 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
     {tab === 'live' && <Ch7LiveLab {...backend} />}
     {tab === 'lab' && !v && <p className="text-sm">缺少可视化资产，请先运行 python experiments/ch5_8/build_visual_assets.py。</p>}
   </div>
+}
+
+const RELINK_METHODS: Array<[LazyReidMethod, string]> = [
+  ['deep_sort', 'Deep SORT（逐帧 ReID）'],
+  ['byte_track', 'ByteTrack'],
+  ['ungated_reid', 'ByteTrack + 无门控重联'],
+  ['clean_reid', 'ByteTrack + 干净帧按需重联'],
+]
+
+function LazyReidBenchmark({ benchmark }: { benchmark: LazyReidAblation }) {
+  const [name, setName] = useState(benchmark.sequences[0]?.name ?? '')
+  const sequence = benchmark.sequences.find(item => item.name === name) ?? benchmark.sequences[0]
+  if (!sequence) return null
+  const { byte_track: base, deep_sort: deep, clean_reid: full } = sequence.results
+  const { case: example, config } = benchmark
+  const audit = sequence.relinks
+  return <BlueprintCard figNo="UPG. 7-C" tag="自创改进 · 按需外观重联" title="用清晰帧的外观找回失联轨迹">
+    <div className="space-y-4">
+      <p className="text-xs leading-relaxed text-[#52514E]">ByteTrack 的两轮运动关联适合短时遮挡，长时间完全遮挡后，预测框往往够不到重新出现的行人。Deep SORT 逐帧提取外观，拥挤时混入邻人或遮挡物的裁剪框会影响匹配。</p>
+      <ColorMath latex={'e_i\\leftarrow\\frac{0.85e_i+0.15f_t}{\\lVert 0.85e_i+0.15f_t\\rVert_2},\\qquad s_{ij}=e_i^\\top f_j'}
+        caption="只在干净帧更新已归一化的外观记忆。新 ID 候选经过空间门控，再与失联库做余弦匹配。" />
+      <p className="text-xs leading-relaxed text-[#52514E]">
+        保留 ByteTrack 的高、低分框关联。每 {config.clean_stride} 帧检查一次活跃轨迹，观测置信度至少 {config.clean_score.toFixed(2)}，与其他框最大 IoU 小于 {config.max_overlap.toFixed(2)} 才更新记忆。对即将分配新 ID 的候选，查询失联 2–{config.max_gap} 帧且积累至少两次观测的轨迹。
+      </p>
+      <ModeTabs label="切换 MOT17 序列" value={sequence.name} onChange={setName}
+        modes={benchmark.sequences.map(item => ({ id: item.name, label: item.name }))} />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <MetricTile label="IDSW 身份切换" value={base.idsw + ' → ' + full.idsw} sub={'下降 ' + pct(1 - full.idsw / base.idsw, 1)} accent="positive" />
+        <MetricTile label="IDF1" value={pct(full.idf1)} sub={pp(full.idf1, base.idf1)} accent="cobalt" />
+        <MetricTile label="HOTA" value={pct(full.hota)} sub={pp(full.hota, base.hota)} accent="cobalt" />
+        <MetricTile label="ReID 前向批次" value={full.reid_batches.toLocaleString()} sub={'较 Deep SORT 少 ' + pct(1 - full.reid_batches / deep.reid_batches, 1)} accent="signal" />
+      </div>
+      <DataTable label={sequence.name + ' 的四档重联消融'}
+        columns={['方法', 'HOTA', 'DetA', 'AssA', 'IDF1', 'MOTA', 'IDSW', 'ReID 调用', '前向批次', '裁剪框数']} highlight={3}
+        rows={RELINK_METHODS.map(([key, label]) => {
+          const score = sequence.results[key]
+          return [label, pct(score.hota), pct(score.deta), pct(score.assa), pct(score.idf1), pct(score.mota),
+            score.idsw, score.reid_calls.toLocaleString(), score.reid_batches.toLocaleString(), score.reid_crops.toLocaleString()]
+        })} />
+      {example && <Figure chapter="ch7" file={benchmark.image} alt="MOT17-09 同一行人遮挡前、遮挡中和再现后三帧"
+        caption={'MOT17-09-SDP 第 ' + example.frames.join('、') + ' 帧。官方行人 ' + example.gt_id +
+          ' 再现后，ByteTrack 的 ID 从 ' + example.baseline_ids[0] + ' 变为 ' + example.baseline_ids[1] +
+          '，干净帧按需重联保留 ID ' + example.clean_id + '。'} />}
+      <AnalysisNote>
+        <li>{sequence.name} 的 {sequence.frames} 帧使用官方 SDP 检测和 TrackEval。两条序列共享检测阈值、记忆更新和重联门限。</li>
+        <li>按重联前后两端的行人标注交叉核查，无门控与完整方法分别出现 {audit.ungated_reid.wrong} 和 {audit.clean_reid.wrong} 次可确认误联。另有 {audit.ungated_reid.unknown} 和 {audit.clean_reid.unknown} 次重联因端点匹配不足而未分类。</li>
+        <li>ReID 调用统计有特征提取的帧数，前向批次统计实际模型执行次数。同一帧的多个人框可合在一个批次处理。</li>
+      </AnalysisNote>
+    </div>
+  </BlueprintCard>
 }
 
 const PROTOCOL_NAMES: Record<string, string> = {

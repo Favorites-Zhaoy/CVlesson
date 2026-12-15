@@ -1,1 +1,606 @@
-{"i3d":{"model":"Inception-I3D RGB Kinetics-400","device":"cuda:0","cases":[{"sample":"archery.mp4","frames":96,"fps":29.97002997002997,"windows":3,"top5":[{"label":"archery","probability":1.0},{"label":"throwing axe","probability":5.2893626300730065e-14},{"label":"yawning","probability":2.554994727582565e-23},{"label":"exercising arm","probability":1.3689873660277973e-25},{"label":"disc golfing","probability":6.089902650312401e-26}]},{"sample":"basketball.mp4","frames":96,"fps":29.97002997002997,"windows":3,"top5":[{"label":"shooting basketball","probability":0.8753233551979065},{"label":"passing American football (not in game)","probability":0.03710911050438881},{"label":"dribbling basketball","probability":0.029209544882178307},{"label":"dodgeball","probability":0.021617403253912926},{"label":"playing basketball","probability":0.014252354390919209}]}],"task":"ch8_i3d","elapsed_seconds":1.086,"packages":{"numpy":"2.5.4","torch":"2.11.0+cu128","torchvision":"0.26.0+cu128","opencv-python":"5.0.0.93","ultralytics":"8.4.24","deep-sort-realtime":"1.3.2"}},"joints":{"source":"Course OpenPose-derived COCO-17 measurements","frame_count":205,"matched_joint_triplets":2892,"confidence_threshold":0.25,"joints":"joints.json","raw_accel_rms_px_frame2":10.0502608720252,"filtered_accel_rms_px_frame2":1.837631643398209,"task":"ch8_joint_kalman","elapsed_seconds":0.084,"packages":{"numpy":"2.5.4","torch":"2.11.0+cu128","torchvision":"0.26.0+cu128","opencv-python":"5.0.0.93","ultralytics":"8.4.24","deep-sort-realtime":"1.3.2"}},"alphapose":{"source":"Course pose.mp4","model":"YOLOv5s + AlphaPose FastPose ResNet50","device":"cuda:0","frame_count":50,"frames_with_detections":50,"poses":"poses.json","task":"ch8_alphapose","elapsed_seconds":2.864,"packages":{"numpy":"2.5.5","torch":"2.11.0+cu128","torchvision":"0.26.0+cu128","opencv-python":"5.0.0.93","opencv-python-headless":"4.13.0.92","ultralytics":"8.4.24","deep-sort-realtime":"1.3.2"},"latency_ms":{"p50":8.43,"p95":8.55}},"openpose":{"source":"Course pose.mp4","model":"OpenPose BODY_25 + PAF association","device":"cpu","frames":50,"frames_with_detections":50,"multiperson_frames":50,"poses":"poses.json","latency_ms":{"p50":327.96914799837396,"p95":351.4469654917775},"task":"ch8_openpose","elapsed_seconds":17.18,"packages":{"numpy":"2.5.5","torch":"2.11.0+cu128","torchvision":"0.26.0+cu128","opencv-python":"5.0.0.93","opencv-python-headless":"4.13.0.92","ultralytics":"8.4.24","deep-sort-realtime":"1.3.2","pycocotools":"2.0.11","trackeval":"1.3.0","scikit-learn":"1.10.0"}},"visuals":{"pose_cmp_frames":{"folder":"pose_cmp_frames","pattern":"f_{index:03d}.jpg","count":50,"width":480,"quality":65,"source_frame_step":3,"bytes":726462},"joint_frames":{"folder":"joint_frames","pattern":"f_{index:03d}.jpg","count":205,"width":420,"quality":60,"source_frame_step":1,"bytes":2358336},"pose_3paradigms":{"image":"8b_pose_3paradigms.png","sample":44,"video_frame":132,"people":{"alphapose":5,"openpose":21,"yolov8_pose":7}},"i3d_strips":{"archery":{"image":"8a_archery_strip.png","frames":[0,24,48,71,95],"fps":29.97002997002997},"basketball":{"image":"8a_basketball_strip.png","frames":[0,24,48,71,95],"fps":29.97002997002997}}},"yolov8_pose":{"source":"Course pose.mp4","model":"YOLOv8n-Pose（单阶段，COCO-17）","device":"cpu","frames":50,"frames_with_detections":50,"multiperson_frames":50,"mean_people":5.38,"max_people":8,"latency_ms":{"p50":68.75,"p95":92.53},"poses":"pose-yolov8.json","sampling":"前 150 帧每 3 帧取 1 帧，与 AlphaPose/OpenPose 相同","gpu_latency_ms":{"p50":2.5,"p95":2.61}},"yolov8m_pose":{"source":"Course pose.mp4","model":"YOLOv8m-Pose（单阶段，COCO-17）","device":"cuda:0","frames":50,"frames_with_detections":50,"multiperson_frames":50,"mean_people":5.36,"max_people":9,"gpu_latency_ms":{"p50":3.68,"p95":3.72}},"coco_keypoints":{"dataset":"COCO val2017 Keypoints","images":2693,"device":"RTX 4090","models":[{"model":"YOLOv8n-Pose","params_m":3.3,"ap":0.5034,"ap50":0.7972,"ap75":0.5392,"ap_m":0.4098,"ap_l":0.6311,"ar":0.5781,"p50_ms":4.38,"fps":228.3},{"model":"YOLOv8m-Pose","params_m":26.46,"ap":0.6495,"ap50":0.888,"ap75":0.7217,"ap_m":0.5897,"ap_l":0.7398,"ar":0.7172,"p50_ms":5.34,"fps":187.3},{"model":"YOLOv8l-Pose","params_m":44.49,"ap":0.6733,"ap50":0.897,"ap75":0.7465,"ap_m":0.618,"ap_l":0.7579,"ar":0.7397,"p50_ms":7.35,"fps":136.1}]}}
+{"i3d":{"model":"Inception-I3D RGB Kinetics-400","device":"cuda:0","cases":[{"sample":"archery.mp4","frames":96,"fps":29.97002997002997,"windows":3,"top5":[{"label":"archery","probability":1.0},{"label":"throwing axe","probability":5.2893626300730065e-14},{"label":"yawning","probability":2.554994727582565e-23},{"label":"exercising arm","probability":1.3689873660277973e-25},{"label":"disc golfing","probability":6.089902650312401e-26}]},{"sample":"basketball.mp4","frames":96,"fps":29.97002997002997,"windows":3,"top5":[{"label":"shooting basketball","probability":0.8753233551979065},{"label":"passing American football (not in game)","probability":0.03710911050438881},{"label":"dribbling basketball","probability":0.029209544882178307},{"label":"dodgeball","probability":0.021617403253912926},{"label":"playing basketball","probability":0.014252354390919209}]}],"task":"ch8_i3d","elapsed_seconds":1.086,"packages":{"numpy":"2.5.4","torch":"2.11.0+cu128","torchvision":"0.26.0+cu128","opencv-python":"5.0.0.93","ultralytics":"8.4.24","deep-sort-realtime":"1.3.2"}},"joints":{"source":"Course OpenPose-derived COCO-17 measurements","frame_count":205,"matched_joint_triplets":2892,"confidence_threshold":0.25,"joints":"joints.json","raw_accel_rms_px_frame2":10.0502608720252,"filtered_accel_rms_px_frame2":1.837631643398209,"task":"ch8_joint_kalman","elapsed_seconds":0.084,"packages":{"numpy":"2.5.4","torch":"2.11.0+cu128","torchvision":"0.26.0+cu128","opencv-python":"5.0.0.93","ultralytics":"8.4.24","deep-sort-realtime":"1.3.2"}},"alphapose":{"source":"Course pose.mp4","model":"YOLOv5s + AlphaPose FastPose ResNet50","device":"cuda:0","frame_count":50,"frames_with_detections":50,"poses":"poses.json","task":"ch8_alphapose","elapsed_seconds":2.864,"packages":{"numpy":"2.5.5","torch":"2.11.0+cu128","torchvision":"0.26.0+cu128","opencv-python":"5.0.0.93","opencv-python-headless":"4.13.0.92","ultralytics":"8.4.24","deep-sort-realtime":"1.3.2"},"latency_ms":{"p50":8.43,"p95":8.55}},"openpose":{"source":"Course pose.mp4","model":"OpenPose BODY_25 + PAF association","device":"cpu","frames":50,"frames_with_detections":50,"multiperson_frames":50,"poses":"poses.json","latency_ms":{"p50":327.96914799837396,"p95":351.4469654917775},"task":"ch8_openpose","elapsed_seconds":17.18,"packages":{"numpy":"2.5.5","torch":"2.11.0+cu128","torchvision":"0.26.0+cu128","opencv-python":"5.0.0.93","opencv-python-headless":"4.13.0.92","ultralytics":"8.4.24","deep-sort-realtime":"1.3.2","pycocotools":"2.0.11","trackeval":"1.3.0","scikit-learn":"1.10.0"}},"visuals":{"pose_cmp_frames":{"folder":"pose_cmp_frames","pattern":"f_{index:03d}.jpg","count":50,"width":480,"quality":65,"source_frame_step":3,"bytes":726462},"joint_frames":{"folder":"joint_frames","pattern":"f_{index:03d}.jpg","count":205,"width":420,"quality":60,"source_frame_step":1,"bytes":2358336},"pose_3paradigms":{"image":"8b_pose_3paradigms.png","sample":44,"video_frame":132,"people":{"alphapose":5,"openpose":21,"yolov8_pose":7}},"i3d_strips":{"archery":{"image":"8a_archery_strip.png","frames":[0,24,48,71,95],"fps":29.97002997002997},"basketball":{"image":"8a_basketball_strip.png","frames":[0,24,48,71,95],"fps":29.97002997002997}}},"yolov8_pose":{"source":"Course pose.mp4","model":"YOLOv8n-Pose（单阶段，COCO-17）","device":"cpu","frames":50,"frames_with_detections":50,"multiperson_frames":50,"mean_people":5.38,"max_people":8,"latency_ms":{"p50":68.75,"p95":92.53},"poses":"pose-yolov8.json","sampling":"前 150 帧每 3 帧取 1 帧，与 AlphaPose/OpenPose 相同","gpu_latency_ms":{"p50":2.5,"p95":2.61}},"yolov8m_pose":{"source":"Course pose.mp4","model":"YOLOv8m-Pose（单阶段，COCO-17）","device":"cuda:0","frames":50,"frames_with_detections":50,"multiperson_frames":50,"mean_people":5.36,"max_people":9,"gpu_latency_ms":{"p50":3.68,"p95":3.72}},"coco_keypoints":{"dataset":"COCO val2017 Keypoints","images":2693,"device":"RTX 4090","models":[{"model":"YOLOv8n-Pose","params_m":3.3,"ap":0.5034,"ap50":0.7972,"ap75":0.5392,"ap_m":0.4098,"ap_l":0.6311,"ar":0.5781,"p50_ms":4.38,"fps":228.3},{"model":"YOLOv8m-Pose","params_m":26.46,"ap":0.6495,"ap50":0.888,"ap75":0.7217,"ap_m":0.5897,"ap_l":0.7398,"ar":0.7172,"p50_ms":5.34,"fps":187.3},{"model":"YOLOv8l-Pose","params_m":44.49,"ap":0.6733,"ap50":0.897,"ap75":0.7465,"ap_m":0.618,"ap_l":0.7579,"ar":0.7397,"p50_ms":7.35,"fps":136.1}]},
+  "ci_akf_ablation": {
+    "dataset": "YOLOv8m-Pose dance proxy and two raw video sequences",
+    "video_model": "YOLOv8m-Pose",
+    "seed": 42,
+    "frames": 636,
+    "joints": 17,
+    "image": "8d_ci_akf_pareto.png",
+    "noise": {
+      "sigma_px": [
+        1.1769906815107822,
+        1.2489737311105444
+      ],
+      "injected_outliers": 446,
+      "scored_joints": 8493,
+      "scored_fast_joints": 1704
+    },
+    "filter": {
+      "q0": 1.0,
+      "r0": 40.0,
+      "confidence_high": 0.8,
+      "confidence_floor": 0.25,
+      "tau": 4.0,
+      "alpha": 3.0,
+      "max_scale": 120.0
+    },
+    "reference": {
+      "window": 11,
+      "degree": 3,
+      "confidence_floor": 0.5,
+      "max_interpolated_gap": 8
+    },
+    "results": {
+      "raw": {
+        "rmse_px": 10.40145405338328,
+        "jitter_px_frame2": 25.67648609276906,
+        "fast_rmse_px": 10.42203396328245,
+        "angle_mae_deg": 4.172928184512708,
+        "angle_groups_deg": {
+          "Shoulders": 4.08232304157221,
+          "Elbows": 6.045372800755177,
+          "Knees": 3.782009019843336,
+          "Torso": 1.4056363642766116
+        },
+        "lag_frames": 0.018964417356440468
+      },
+      "fixed_15": {
+        "rmse_px": 7.904919954887668,
+        "jitter_px_frame2": 9.189574534245411,
+        "fast_rmse_px": 9.740515558453321,
+        "angle_mae_deg": 4.915165396447205,
+        "angle_groups_deg": {
+          "Shoulders": 5.193376710668692,
+          "Elbows": 7.38413146786103,
+          "Knees": 3.9308939910155907,
+          "Torso": 1.4019966968990885
+        },
+        "lag_frames": 0.6490587258723686
+      },
+      "fixed_100": {
+        "rmse_px": 10.199789898801207,
+        "jitter_px_frame2": 6.195060892182494,
+        "fast_rmse_px": 15.298495039857718,
+        "angle_mae_deg": 6.383816539283911,
+        "angle_groups_deg": {
+          "Shoulders": 7.201109907508617,
+          "Elbows": 10.028109635398144,
+          "Knees": 4.405435493388546,
+          "Torso": 1.41481885521321
+        },
+        "lag_frames": 1.1587290101148033
+      },
+      "confidence_r": {
+        "rmse_px": 6.801966555970297,
+        "jitter_px_frame2": 3.0061187025862304,
+        "fast_rmse_px": 11.13725850525263,
+        "angle_mae_deg": 3.7438471907267594,
+        "angle_groups_deg": {
+          "Shoulders": 4.645712083619427,
+          "Elbows": 6.002560617938873,
+          "Knees": 2.16497632238957,
+          "Torso": 0.5859470117647939
+        },
+        "lag_frames": 0.8751795446208265
+      },
+      "innovation_q": {
+        "rmse_px": 7.2960465444292595,
+        "jitter_px_frame2": 8.773351370261052,
+        "fast_rmse_px": 8.70519363430627,
+        "angle_mae_deg": 4.837188538728075,
+        "angle_groups_deg": {
+          "Shoulders": 5.094214184655652,
+          "Elbows": 7.279129904684213,
+          "Knees": 3.879780659059811,
+          "Torso": 1.3668660078395536
+        },
+        "lag_frames": 0.5320762464389659
+      },
+      "ci_akf": {
+        "rmse_px": 5.072254233129473,
+        "jitter_px_frame2": 3.4215122343737168,
+        "fast_rmse_px": 7.301728588374604,
+        "angle_mae_deg": 3.180007768379554,
+        "angle_groups_deg": {
+          "Shoulders": 3.8254235725930568,
+          "Elbows": 4.921896533087183,
+          "Knees": 2.0942122531572607,
+          "Torso": 0.5834183681165696
+        },
+        "lag_frames": 0.23836944161782217
+      },
+      "innovation_q_ungated_diagnostic": {
+        "rmse_px": 8.101115813422803,
+        "jitter_px_frame2": 12.287127037809508,
+        "fast_rmse_px": 9.293995538330375,
+        "angle_mae_deg": 5.140275995687645,
+        "angle_groups_deg": {
+          "Shoulders": 5.408842087747099,
+          "Elbows": 7.7058271869082295,
+          "Knees": 4.179621534189891,
+          "Torso": 1.4085314471813508
+        },
+        "lag_frames": 0.5315702483808471
+      }
+    },
+    "scan": {
+      "5": {
+        "rmse_px": 7.861154545995137,
+        "jitter_px_frame2": 11.373477415597105,
+        "fast_rmse_px": 8.608980375406711,
+        "angle_mae_deg": 4.52971354017376,
+        "angle_groups_deg": {
+          "Shoulders": 4.733734122435594,
+          "Elbows": 6.568601189488396,
+          "Knees": 3.8569506623428875,
+          "Torso": 1.404852315733348
+        },
+        "lag_frames": 0.40133875155559817
+      },
+      "15": {
+        "rmse_px": 7.904919954887668,
+        "jitter_px_frame2": 9.189574534245411,
+        "fast_rmse_px": 9.740515558453321,
+        "angle_mae_deg": 4.915165396447205,
+        "angle_groups_deg": {
+          "Shoulders": 5.193376710668692,
+          "Elbows": 7.38413146786103,
+          "Knees": 3.9308939910155907,
+          "Torso": 1.4019966968990885
+        },
+        "lag_frames": 0.6490587258723686
+      },
+      "40": {
+        "rmse_px": 8.66426451250485,
+        "jitter_px_frame2": 7.520746784368773,
+        "fast_rmse_px": 11.998953055831464,
+        "angle_mae_deg": 5.501703435501824,
+        "angle_groups_deg": {
+          "Shoulders": 6.0284839190909825,
+          "Elbows": 8.417480070813363,
+          "Knees": 4.1076681620198485,
+          "Torso": 1.407834973896694
+        },
+        "lag_frames": 0.8323440036301601
+      },
+      "100": {
+        "rmse_px": 10.199789898801207,
+        "jitter_px_frame2": 6.195060892182494,
+        "fast_rmse_px": 15.298495039857718,
+        "angle_mae_deg": 6.383816539283911,
+        "angle_groups_deg": {
+          "Shoulders": 7.201109907508617,
+          "Elbows": 10.028109635398144,
+          "Knees": 4.405435493388546,
+          "Torso": 1.41481885521321
+        },
+        "lag_frames": 1.1587290101148033
+      },
+      "200": {
+        "rmse_px": 11.948877535654479,
+        "jitter_px_frame2": 5.331868382065007,
+        "fast_rmse_px": 18.556636316303045,
+        "angle_mae_deg": 7.193211249063133,
+        "angle_groups_deg": {
+          "Shoulders": 8.22678957736537,
+          "Elbows": 11.5417858352088,
+          "Knees": 4.699025411496905,
+          "Torso": 1.4399684194345022
+        },
+        "lag_frames": 1.621257205925478
+      },
+      "400": {
+        "rmse_px": 14.198580602837023,
+        "jitter_px_frame2": 4.578650500348306,
+        "fast_rmse_px": 22.38447776090336,
+        "angle_mae_deg": 8.290659520390959,
+        "angle_groups_deg": {
+          "Shoulders": 9.80170556302955,
+          "Elbows": 13.39867213097591,
+          "Knees": 5.065473151548893,
+          "Torso": 1.4877525243665313
+        },
+        "lag_frames": 1.990545384247013
+      }
+    },
+    "seed_checks": {
+      "43": {
+        "fixed_100": {
+          "rmse_px": 10.033947745856274,
+          "jitter_px_frame2": 6.089849027013667,
+          "fast_rmse_px": 15.009574437532834,
+          "angle_mae_deg": 6.401815011954638,
+          "angle_groups_deg": {
+            "Shoulders": 7.2729855095879685,
+            "Elbows": 10.19569627802047,
+            "Knees": 4.273736100471392,
+            "Torso": 1.3228429297015047
+          },
+          "lag_frames": 0.9870099756614696
+        },
+        "ci_akf": {
+          "rmse_px": 5.095779518913662,
+          "jitter_px_frame2": 3.5426026953283163,
+          "fast_rmse_px": 7.435983879777247,
+          "angle_mae_deg": 3.2628193340021174,
+          "angle_groups_deg": {
+            "Shoulders": 3.958243570205761,
+            "Elbows": 4.962237730189565,
+            "Knees": 2.1815663532081735,
+            "Torso": 0.637948792382618
+          },
+          "lag_frames": 0.2667348400190735
+        }
+      },
+      "44": {
+        "fixed_100": {
+          "rmse_px": 10.29362620184011,
+          "jitter_px_frame2": 6.2959179503896205,
+          "fast_rmse_px": 15.352795944984472,
+          "angle_mae_deg": 6.372141857199146,
+          "angle_groups_deg": {
+            "Shoulders": 7.8464666894976665,
+            "Elbows": 9.782040576499645,
+            "Knees": 4.040513525243377,
+            "Torso": 1.257646245037786
+          },
+          "lag_frames": 1.0948365160497822
+        },
+        "ci_akf": {
+          "rmse_px": 5.142204207143284,
+          "jitter_px_frame2": 3.6199578472028158,
+          "fast_rmse_px": 7.632303452481735,
+          "angle_mae_deg": 3.2402488854897853,
+          "angle_groups_deg": {
+            "Shoulders": 3.9512743985284495,
+            "Elbows": 4.996447099731219,
+            "Knees": 2.118959588954659,
+            "Torso": 0.5550573209753912
+          },
+          "lag_frames": 0.264554841961527
+        }
+      },
+      "45": {
+        "fixed_100": {
+          "rmse_px": 10.305460000182503,
+          "jitter_px_frame2": 6.2244771669987555,
+          "fast_rmse_px": 15.27473607902804,
+          "angle_mae_deg": 6.430740761868871,
+          "angle_groups_deg": {
+            "Shoulders": 7.8284819289168,
+            "Elbows": 9.843362346754581,
+            "Knees": 4.177152064645717,
+            "Torso": 1.3096980467336283
+          },
+          "lag_frames": 1.1081847081501686
+        },
+        "ci_akf": {
+          "rmse_px": 5.143563851108054,
+          "jitter_px_frame2": 3.6512851036461504,
+          "fast_rmse_px": 7.5325839074238905,
+          "angle_mae_deg": 3.163088309001634,
+          "angle_groups_deg": {
+            "Shoulders": 3.854540408482125,
+            "Elbows": 4.814538254370079,
+            "Knees": 2.0994131706182,
+            "Torso": 0.6023091066609436
+          },
+          "lag_frames": 0.33092933761226173
+        }
+      },
+      "46": {
+        "fixed_100": {
+          "rmse_px": 10.283348054120847,
+          "jitter_px_frame2": 6.325264707022866,
+          "fast_rmse_px": 15.268137572040112,
+          "angle_mae_deg": 6.168865504149001,
+          "angle_groups_deg": {
+            "Shoulders": 7.167956420807799,
+            "Elbows": 9.322281207044687,
+            "Knees": 4.479371594080001,
+            "Torso": 1.246359020985736
+          },
+          "lag_frames": 0.9691490649521529
+        },
+        "ci_akf": {
+          "rmse_px": 5.103826183554968,
+          "jitter_px_frame2": 3.5037303262649484,
+          "fast_rmse_px": 7.4112008604778286,
+          "angle_mae_deg": 3.2398112680690327,
+          "angle_groups_deg": {
+            "Shoulders": 3.9012324941180188,
+            "Elbows": 5.016001102612141,
+            "Knees": 2.128544231735122,
+            "Torso": 0.5890553809707118
+          },
+          "lag_frames": 0.31323514914249867
+        }
+      }
+    },
+    "dance_peaks": {
+      "arm": [
+        {
+          "angle_index": 0,
+          "frame": 107,
+          "reference_deg": 159.63633372397916,
+          "fixed_100": {
+            "frame": 110,
+            "degrees": 163.58006175716082
+          },
+          "ci_akf": {
+            "frame": 106,
+            "degrees": 163.93479503612716
+          }
+        },
+        {
+          "angle_index": 0,
+          "frame": 173,
+          "reference_deg": 113.16195552436744,
+          "fixed_100": {
+            "frame": 174,
+            "degrees": 115.8952938388495
+          },
+          "ci_akf": {
+            "frame": 174,
+            "degrees": 117.371959931118
+          }
+        },
+        {
+          "angle_index": 0,
+          "frame": 207,
+          "reference_deg": 111.16579281681506,
+          "fixed_100": {
+            "frame": 207,
+            "degrees": 113.54011188944312
+          },
+          "ci_akf": {
+            "frame": 207,
+            "degrees": 114.09583362888128
+          }
+        },
+        {
+          "angle_index": 0,
+          "frame": 267,
+          "reference_deg": 179.78787816633616,
+          "fixed_100": {
+            "frame": 267,
+            "degrees": 179.1595985898448
+          },
+          "ci_akf": {
+            "frame": 267,
+            "degrees": 179.87323132059697
+          }
+        },
+        {
+          "angle_index": 0,
+          "frame": 322,
+          "reference_deg": 103.17989412159469,
+          "fixed_100": {
+            "frame": 322,
+            "degrees": 106.99143835442003
+          },
+          "ci_akf": {
+            "frame": 322,
+            "degrees": 106.03836991407792
+          }
+        },
+        {
+          "angle_index": 0,
+          "frame": 360,
+          "reference_deg": 117.3874675667389,
+          "fixed_100": {
+            "frame": 362,
+            "degrees": 120.8232718821641
+          },
+          "ci_akf": {
+            "frame": 361,
+            "degrees": 120.8805290899074
+          }
+        },
+        {
+          "angle_index": 1,
+          "frame": 94,
+          "reference_deg": 171.23447537236598,
+          "fixed_100": {
+            "frame": 96,
+            "degrees": 179.7628850050785
+          },
+          "ci_akf": {
+            "frame": 94,
+            "degrees": 174.77367498931648
+          }
+        },
+        {
+          "angle_index": 1,
+          "frame": 120,
+          "reference_deg": 167.78095504638085,
+          "fixed_100": {
+            "frame": 122,
+            "degrees": 173.57176657729497
+          },
+          "ci_akf": {
+            "frame": 122,
+            "degrees": 169.6006698273112
+          }
+        },
+        {
+          "angle_index": 1,
+          "frame": 167,
+          "reference_deg": 179.98581383031967,
+          "fixed_100": {
+            "frame": 169,
+            "degrees": 179.75499467768458
+          },
+          "ci_akf": {
+            "frame": 170,
+            "degrees": 179.4349774305056
+          }
+        },
+        {
+          "angle_index": 1,
+          "frame": 208,
+          "reference_deg": 157.60763947705408,
+          "fixed_100": {
+            "frame": 209,
+            "degrees": 152.470476287066
+          },
+          "ci_akf": {
+            "frame": 208,
+            "degrees": 119.85238847185362
+          }
+        },
+        {
+          "angle_index": 1,
+          "frame": 252,
+          "reference_deg": 52.79169543426235,
+          "fixed_100": {
+            "frame": 254,
+            "degrees": 54.88750742059342
+          },
+          "ci_akf": {
+            "frame": 254,
+            "degrees": 54.04186686134988
+          }
+        },
+        {
+          "angle_index": 1,
+          "frame": 301,
+          "reference_deg": 179.03515376263002,
+          "fixed_100": {
+            "frame": 301,
+            "degrees": 178.36025849578547
+          },
+          "ci_akf": {
+            "frame": 301,
+            "degrees": 176.2191286551501
+          }
+        },
+        {
+          "angle_index": 1,
+          "frame": 358,
+          "reference_deg": 118.30526140188125,
+          "fixed_100": {
+            "frame": 359,
+            "degrees": 123.04075971972482
+          },
+          "ci_akf": {
+            "frame": 359,
+            "degrees": 121.8173894437956
+          }
+        }
+      ],
+      "backbend": []
+    },
+    "videos": {
+      "pose.mp4": {
+        "frames": 205,
+        "visible_joints": 2668,
+        "scored_joints": 2737,
+        "fast_joint_count": 557,
+        "q_activations": 154,
+        "results": {
+          "raw": {
+            "rmse_px": 9.73203010878977,
+            "jitter_px_frame2": 19.752158273847513,
+            "fast_rmse_px": 11.30984515467568,
+            "angle_mae_deg": 4.739654345850933,
+            "angle_groups_deg": {
+              "Shoulders": 4.037542110840998,
+              "Elbows": 12.07014283882808,
+              "Knees": 1.7209172596103284,
+              "Torso": 0.7204877302963698
+            },
+            "lag_frames": -0.8608903009347699
+          },
+          "fixed_100": {
+            "rmse_px": 8.957727808115852,
+            "jitter_px_frame2": 5.242242188271015,
+            "fast_rmse_px": 12.324019532532597,
+            "angle_mae_deg": 4.397784630044696,
+            "angle_groups_deg": {
+              "Shoulders": 2.9189233253236075,
+              "Elbows": 12.022449999725652,
+              "Knees": 1.804768809352454,
+              "Torso": 0.620742262283871
+            },
+            "lag_frames": 1.1519353944448956
+          },
+          "ci_akf": {
+            "rmse_px": 8.409958913127788,
+            "jitter_px_frame2": 9.699153927815525,
+            "fast_rmse_px": 10.391358771459343,
+            "angle_mae_deg": 4.2333699561936005,
+            "angle_groups_deg": {
+              "Shoulders": 3.016894659709698,
+              "Elbows": 11.558933874572551,
+              "Knees": 1.5722860009929083,
+              "Torso": 0.5725081400585385
+            },
+            "lag_frames": 0.8504423338837568
+          }
+        }
+      },
+      "dance_demo.mp4": {
+        "frames": 636,
+        "visible_joints": 8499,
+        "scored_joints": 8493,
+        "fast_joint_count": 1704,
+        "q_activations": 596,
+        "results": {
+          "raw": {
+            "rmse_px": 8.194076467366564,
+            "jitter_px_frame2": 19.298115826279563,
+            "fast_rmse_px": 14.694377026379968,
+            "angle_mae_deg": 3.3269818049787343,
+            "angle_groups_deg": {
+              "Shoulders": 3.1754364922307103,
+              "Elbows": 5.914371206684947,
+              "Knees": 2.282281020409174,
+              "Torso": 0.5491928252230719
+            },
+            "lag_frames": -0.46261387882214133
+          },
+          "fixed_100": {
+            "rmse_px": 9.450093660657094,
+            "jitter_px_frame2": 5.077354772565319,
+            "fast_rmse_px": 15.880678328281245,
+            "angle_mae_deg": 4.980632026029988,
+            "angle_groups_deg": {
+              "Shoulders": 6.067647318518692,
+              "Elbows": 8.378512609799355,
+              "Knees": 2.637775734451627,
+              "Torso": 0.6884654526546465
+            },
+            "lag_frames": 1.0366607098317233
+          },
+          "ci_akf": {
+            "rmse_px": 7.883721100065354,
+            "jitter_px_frame2": 9.925022695909913,
+            "fast_rmse_px": 13.384796503326301,
+            "angle_mae_deg": 4.02206289895924,
+            "angle_groups_deg": {
+              "Shoulders": 4.622115111084671,
+              "Elbows": 6.853336939891081,
+              "Knees": 2.330820188752664,
+              "Torso": 0.5332821317767659
+            },
+            "lag_frames": 0.26094502565918853
+          }
+        }
+      }
+    },
+    "figure_case": {
+      "angle_index": 1,
+      "frame": 94,
+      "reference_deg": 171.23447537236598,
+      "fixed_100": {
+        "frame": 96,
+        "degrees": 179.7628850050785
+      },
+      "ci_akf": {
+        "frame": 94,
+        "degrees": 174.77367498931648
+      }
+    }
+  }
+}

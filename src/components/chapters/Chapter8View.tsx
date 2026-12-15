@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ActionMetrics, JointReplay, PoseComparisonReplay } from '../../types/advancedExperiments'
+import type { ActionMetrics, CiAkfAblation, CiAkfMethod, JointReplay, PoseComparisonReplay } from '../../types/advancedExperiments'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
 import { ColorMath } from '../blueprint/ColorMath'
 import { HorizontalBarList, LineChartSVG, MetricTile } from '../experiments/VisualWidgets'
@@ -148,6 +148,7 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
         </div>
       </BlueprintCard>
 
+      {data.ci_akf_ablation && <AdaptiveKalman benchmark={data.ci_akf_ablation} />}
       <BlueprintCard figNo="UPG. 8-B" title="姿态估计的单帧延迟">
         <ExperimentResource<PoseComparisonReplay> chapter="ch8" filename="pose-comparison.json">{replay => {
           const mean = (key: 'alpha' | 'openpose') => (replay.frames.reduce((sum, frame) => sum + frame[key].length, 0) / replay.frames.length).toFixed(2)
@@ -189,6 +190,58 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
     {tab === 'live' && <Ch8LiveLab {...backend} />}
     {tab === 'lab' && !v && <p className="text-sm">缺少可视化资产，请先运行 python experiments/ch5_8/build_visual_assets.py。</p>}
   </div>
+}
+
+const AKF_METHODS: Array<[CiAkfMethod, string]> = [
+  ['raw', '原始含噪观测'],
+  ['fixed_15', '定参 KF（R=15）'],
+  ['fixed_100', '定参 KF（R=100）'],
+  ['confidence_r', '仅置信度自适应 R'],
+  ['innovation_q', '仅新息自适应 Q'],
+  ['ci_akf', 'CI-AKF 双自适应'],
+]
+
+function AdaptiveKalman({ benchmark }: { benchmark: CiAkfAblation }) {
+  const { results, videos, noise, filter, figure_case: peak } = benchmark
+  const fixed = results.fixed_100
+  const full = results.ci_akf
+  const dance = videos['dance_demo.mp4'].results
+  const number = (n: number) => n.toFixed(2)
+  const decrease = (value: number, baseline: number) => '降低 ' + pct(1 - value / baseline, 1)
+  return <BlueprintCard figNo="UPG. 8-D" tag="自创改进 · 双自适应卡尔曼" title="按关节置信度和运动突变调节滤波">
+    <div className="space-y-4">
+      <p className="text-xs leading-relaxed text-[#52514E]">固定观测噪声能压住骨架抖动，快速挥臂时也会拉迟曲线。CI-AKF 降低低置信观测的权重，在高置信观测明显偏离恒速预测时提高跟随速度。</p>
+      <ColorMath latex={'R_t=\\frac{R_0}{\\max(c_t,0.25)^2},\\quad d_t^2=\\nu_t^\\top S_t^{-1}\\nu_t,\\quad Q_t=Q_0\\begin{cases}\\min(s_{\\max},1+\\alpha(d_t^2-\\tau)), & c_t\\ge c_{\\rm high},\\ d_t^2>\\tau\\\\1, & \\text{otherwise}\\end{cases}'}
+        caption={'新息协方差先用基础 Q 计算，再更新当前帧的预测协方差。两个自适应消融使用 R₀=' + filter.r0 + '，高置信门限 ' + filter.confidence_high + '。'} />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <MetricTile label="关节定位 RMSE" value={number(full.rmse_px) + ' px'} sub={decrease(full.rmse_px, fixed.rmse_px)} accent="positive" />
+        <MetricTile label="高速段 RMSE" value={number(full.fast_rmse_px) + ' px'} sub={decrease(full.fast_rmse_px, fixed.fast_rmse_px)} accent="cobalt" />
+        <MetricTile label="二阶抖动 RMS" value={number(full.jitter_px_frame2) + ' px/帧²'} sub={decrease(full.jitter_px_frame2, fixed.jitter_px_frame2)} />
+        <MetricTile label="相位滞后" value={number(full.lag_frames) + ' 帧'} sub={'定参 R=100 为 ' + number(fixed.lag_frames) + ' 帧'} accent="signal" />
+      </div>
+      <p className="text-xs text-[#52514E]">模拟基准用 {benchmark.frames} 帧舞蹈视频的 {benchmark.joints} 个关节构造平滑参考。固定种子 {benchmark.seed}，注入高斯扰动和 {noise.injected_outliers} 个低置信野点，共 {noise.scored_joints.toLocaleString()} 个关节时刻进入计分。</p>
+      <DataTable label="CI-AKF 六档消融" highlight={5}
+        columns={['方法', '定位 RMSE（px）', '二阶抖动（px/帧²）', '高速段 RMSE（px）', '角度 MAE（°）', '滞后（帧）']}
+        rows={AKF_METHODS.map(([key, label]) => {
+          const score = results[key]
+          return [label, number(score.rmse_px), number(score.jitter_px_frame2), number(score.fast_rmse_px), number(score.angle_mae_deg), number(score.lag_frames)]
+        })} />
+      <Figure chapter="ch8" file={benchmark.image} alt="六档定参卡尔曼误差与抖动扫描，两段快速肩部动作曲线"
+        caption="左图扫描固定 R 取值。右上为含模拟噪声的挥臂片段，右下为真实视频肩角片段。蓝线为零相位平滑后的参考轨迹。" />
+      <DataTable label="真实视频补充验证"
+        columns={['视频', '原始 / 定参 / 双自适应抖动（px/帧²）', '定参 / 双自适应高速段 RMSE（px）', '定参 / 双自适应滞后（帧）']}
+        rows={Object.entries(videos).map(([name, video]) => {
+          const { raw, fixed_100: baseline, ci_akf: adaptive } = video.results
+          return [name + '（' + video.frames + ' 帧）', [raw, baseline, adaptive].map(r => number(r.jitter_px_frame2)).join(' / '),
+            [baseline, adaptive].map(r => number(r.fast_rmse_px)).join(' / '), [baseline, adaptive].map(r => number(r.lag_frames)).join(' / ')]
+        })} />
+      <AnalysisNote>
+        <li>只调 R 最平滑，高速段误差仍为 {number(results.confidence_r.fast_rmse_px)} px。只调 Q 缩短滞后，二阶抖动仍有 {number(results.innovation_q.jitter_px_frame2)} px/帧²。</li>
+        <li>真实舞蹈视频的二阶抖动较原始观测{decrease(dance.ci_akf.jitter_px_frame2, dance.raw.jitter_px_frame2)}，定参 R=100 更平滑。图中肩角参考峰在第 {peak.frame} 帧，定参结果在第 {peak.fixed_100.frame} 帧，CI-AKF 在第 {peak.ci_akf.frame} 帧。</li>
+        <li>参考坐标来自 YOLOv8m-Pose 和零相位平滑，误差与滞后均相对于该参考测量。高速段取各关节速度最高的 20%。</li>
+      </AnalysisNote>
+    </div>
+  </BlueprintCard>
 }
 
 function latencyLabel(value: number | undefined, digits = 2) {
