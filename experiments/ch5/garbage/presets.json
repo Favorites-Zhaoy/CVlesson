@@ -1,0 +1,3062 @@
+{
+  "conf_floor": 0.12,
+  "clip_limit": 8,
+  "presets": [
+    {
+      "id": "mixed_bin",
+      "title": "满盘混投",
+      "scene_tag": "桶内顶视",
+      "description": "纸杯、药板、电池与砖石同处一桶，可观察同一画面内的仓位判定。",
+      "recommended_hint": "none",
+      "image": "garbage/sample_mixed_bin.jpg",
+      "width": 960,
+      "height": 504,
+      "models": {
+        "yolo44": {
+          "candidates": [
+            {
+              "box": [
+                407.96356201171875,
+                218.48516845703125,
+                559.4578857421875,
+                317.4676818847656
+              ],
+              "label": "干电池",
+              "score": 0.8818703889846802,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": {
+                "recyclable": 0.00019550978322513402,
+                "hazardous": 0.9997574687004089,
+                "kitchen": 3.4018046335404506e-07,
+                "other": 4.6741104597458616e-05
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9997574687004089
+            },
+            {
+              "box": [
+                407.8824462890625,
+                218.56924438476562,
+                559.1282958984375,
+                317.28533935546875
+              ],
+              "label": "干电池",
+              "score": 0.8549463748931885,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": {
+                "recyclable": 0.00019550866272766143,
+                "hazardous": 0.9997574687004089,
+                "kitchen": 3.4017654115814366e-07,
+                "other": 4.674074807553552e-05
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9997574687004089
+            },
+            {
+              "box": [
+                407.5998229980469,
+                218.3056640625,
+                559.500244140625,
+                317.2583312988281
+              ],
+              "label": "干电池",
+              "score": 0.85223788022995,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                407.64544677734375,
+                218.24423217773438,
+                559.5618286132812,
+                317.41314697265625
+              ],
+              "label": "干电池",
+              "score": 0.8510383367538452,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                408.00128173828125,
+                218.9586639404297,
+                559.1651000976562,
+                317.3133544921875
+              ],
+              "label": "干电池",
+              "score": 0.8329452276229858,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                407.9975280761719,
+                218.8911895751953,
+                558.7478637695312,
+                317.0451354980469
+              ],
+              "label": "干电池",
+              "score": 0.8248024582862854,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                407.7015380859375,
+                218.77029418945312,
+                559.2280883789062,
+                317.2481689453125
+              ],
+              "label": "干电池",
+              "score": 0.7988208532333374,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                407.49658203125,
+                218.4697723388672,
+                559.5479736328125,
+                316.8794250488281
+              ],
+              "label": "干电池",
+              "score": 0.7935190200805664,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                499.5113525390625,
+                121.01980590820312,
+                622.1266479492188,
+                226.54852294921875
+              ],
+              "label": "干电池",
+              "score": 0.7876111268997192,
+              "vision_bin": "hazardous",
+              "second_score": 0.3035453259944916,
+              "second_bin": "hazardous",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": {
+                "recyclable": 0.015119913965463638,
+                "hazardous": 0.9733657240867615,
+                "kitchen": 0.00014138796541374177,
+                "other": 0.011372887529432774
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9733657240867615
+            },
+            {
+              "box": [
+                407.5122985839844,
+                218.71408081054688,
+                559.0177612304688,
+                317.4430847167969
+              ],
+              "label": "干电池",
+              "score": 0.7821163535118103,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                499.70318603515625,
+                121.52394104003906,
+                622.0546264648438,
+                226.9833984375
+              ],
+              "label": "干电池",
+              "score": 0.5663397908210754,
+              "vision_bin": "hazardous",
+              "second_score": 0.3035453259944916,
+              "second_bin": "hazardous",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                499.2307434082031,
+                121.75506591796875,
+                622.4844970703125,
+                227.068603515625
+              ],
+              "label": "干电池",
+              "score": 0.4851950407028198,
+              "vision_bin": "hazardous",
+              "second_score": 0.3035453259944916,
+              "second_bin": "hazardous",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.5126647949219,
+                330.4210510253906,
+                660.1026000976562,
+                503.6304016113281
+              ],
+              "label": "洗护用品",
+              "score": 0.3942723870277405,
+              "vision_bin": "recyclable",
+              "second_score": 0.3806008994579315,
+              "second_bin": "recyclable",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.02936701476573944,
+                "hazardous": 0.9411081671714783,
+                "kitchen": 0.0015498155262321234,
+                "other": 0.02797509916126728
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9411081671714783
+            },
+            {
+              "box": [
+                388.8505554199219,
+                330.4903564453125,
+                659.8242797851562,
+                502.2832946777344
+              ],
+              "label": "洗护用品",
+              "score": 0.3807976543903351,
+              "vision_bin": "recyclable",
+              "second_score": 0.3806008994579315,
+              "second_bin": "recyclable",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.34979248046875,
+                330.56817626953125,
+                660.0562133789062,
+                503.85736083984375
+              ],
+              "label": "书籍纸张",
+              "score": 0.3806008994579315,
+              "vision_bin": "recyclable",
+              "second_score": 0.3942723870277405,
+              "second_bin": "recyclable",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.02233087830245495,
+                "hazardous": 0.9469558000564575,
+                "kitchen": 0.0015478794230148196,
+                "other": 0.02916548028588295
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9469558000564575
+            },
+            {
+              "box": [
+                388.9075927734375,
+                330.62713623046875,
+                660.2086181640625,
+                503.063232421875
+              ],
+              "label": "洗护用品",
+              "score": 0.34259033203125,
+              "vision_bin": "recyclable",
+              "second_score": 0.3806008994579315,
+              "second_bin": "recyclable",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                499.093505859375,
+                121.84851837158203,
+                621.9874877929688,
+                227.3974151611328
+              ],
+              "label": "充电宝",
+              "score": 0.3035453259944916,
+              "vision_bin": "hazardous",
+              "second_score": 0.7876111268997192,
+              "second_bin": "hazardous",
+              "tip": "勿挤压或拆解，单独投至有害垃圾仓。",
+              "clip_probs": {
+                "recyclable": 0.0167580284178257,
+                "hazardous": 0.9735826253890991,
+                "kitchen": 0.0001582352415425703,
+                "other": 0.009501148946583271
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9735826253890991
+            },
+            {
+              "box": [
+                388.59942626953125,
+                330.088134765625,
+                659.7339477539062,
+                502.5063171386719
+              ],
+              "label": "洗护用品",
+              "score": 0.29858145117759705,
+              "vision_bin": "recyclable",
+              "second_score": 0.3806008994579315,
+              "second_bin": "recyclable",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                248.9388427734375,
+                150.61326599121094,
+                352.24578857421875,
+                277.7593078613281
+              ],
+              "label": "充电宝",
+              "score": 0.2949838936328888,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "勿挤压或拆解，单独投至有害垃圾仓。",
+              "clip_probs": {
+                "recyclable": 0.6555431485176086,
+                "hazardous": 0.11143355816602707,
+                "kitchen": 0.0024565081112086773,
+                "other": 0.23056674003601074
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.6555431485176086
+            },
+            {
+              "box": [
+                248.773681640625,
+                150.7533416748047,
+                350.4588317871094,
+                277.4746398925781
+              ],
+              "label": "充电宝",
+              "score": 0.2804330289363861,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "勿挤压或拆解，单独投至有害垃圾仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                248.8194122314453,
+                151.12506103515625,
+                351.787109375,
+                275.99798583984375
+              ],
+              "label": "充电宝",
+              "score": 0.26658010482788086,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "勿挤压或拆解，单独投至有害垃圾仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                499.0807800292969,
+                121.28913116455078,
+                621.7418212890625,
+                227.29913330078125
+              ],
+              "label": "充电宝",
+              "score": 0.2598988711833954,
+              "vision_bin": "hazardous",
+              "second_score": 0.7876111268997192,
+              "second_bin": "hazardous",
+              "tip": "勿挤压或拆解，单独投至有害垃圾仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                390.3238220214844,
+                329.8446350097656,
+                660.0181274414062,
+                503.1319885253906
+              ],
+              "label": "书籍纸张",
+              "score": 0.2577839493751526,
+              "vision_bin": "recyclable",
+              "second_score": 0.3942723870277405,
+              "second_bin": "recyclable",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                499.4944152832031,
+                121.70475769042969,
+                622.4039306640625,
+                227.39964294433594
+              ],
+              "label": "干电池",
+              "score": 0.2566567659378052,
+              "vision_bin": "hazardous",
+              "second_score": 0.3035453259944916,
+              "second_bin": "hazardous",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.7579345703125,
+                330.2278137207031,
+                660.2631225585938,
+                503.5354919433594
+              ],
+              "label": "洗护用品",
+              "score": 0.2505968511104584,
+              "vision_bin": "recyclable",
+              "second_score": 0.3806008994579315,
+              "second_bin": "recyclable",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.1292419433594,
+                330.6947326660156,
+                660.0377807617188,
+                503.7484436035156
+              ],
+              "label": "书籍纸张",
+              "score": 0.2216288149356842,
+              "vision_bin": "recyclable",
+              "second_score": 0.3942723870277405,
+              "second_bin": "recyclable",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.9480285644531,
+                329.8497314453125,
+                659.9296264648438,
+                502.7978210449219
+              ],
+              "label": "书籍纸张",
+              "score": 0.20614904165267944,
+              "vision_bin": "recyclable",
+              "second_score": 0.3942723870277405,
+              "second_bin": "recyclable",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                499.2471618652344,
+                121.10614013671875,
+                622.000244140625,
+                226.25180053710938
+              ],
+              "label": "干电池",
+              "score": 0.2009660005569458,
+              "vision_bin": "hazardous",
+              "second_score": 0.3035453259944916,
+              "second_bin": "hazardous",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.8147888183594,
+                326.5978088378906,
+                660.1064453125,
+                503.0979309082031
+              ],
+              "label": "书籍纸张",
+              "score": 0.17670704424381256,
+              "vision_bin": "recyclable",
+              "second_score": 0.3942723870277405,
+              "second_bin": "recyclable",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                248.5869140625,
+                150.7254180908203,
+                350.7308654785156,
+                279.7379455566406
+              ],
+              "label": "充电宝",
+              "score": 0.16652660071849823,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "勿挤压或拆解，单独投至有害垃圾仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                248.94851684570312,
+                151.00511169433594,
+                352.1650695800781,
+                278.1559143066406
+              ],
+              "label": "充电宝",
+              "score": 0.1656721979379654,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "勿挤压或拆解，单独投至有害垃圾仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                499.357666015625,
+                123.69694519042969,
+                621.6864013671875,
+                226.37081909179688
+              ],
+              "label": "干电池",
+              "score": 0.1381414830684662,
+              "vision_bin": "hazardous",
+              "second_score": 0.3035453259944916,
+              "second_bin": "hazardous",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                499.75830078125,
+                122.7304916381836,
+                621.4317016601562,
+                226.1230010986328
+              ],
+              "label": "干电池",
+              "score": 0.1259799301624298,
+              "vision_bin": "hazardous",
+              "second_score": 0.3035453259944916,
+              "second_bin": "hazardous",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                246.9832763671875,
+                93.20237731933594,
+                443.1032409667969,
+                326.8995666503906
+              ],
+              "label": "过期药物",
+              "score": 0.12446486204862595,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "保留药品包装，密封后投至有害垃圾仓。",
+              "clip_probs": {
+                "recyclable": 0.00014874832413624972,
+                "hazardous": 0.9995943903923035,
+                "kitchen": 7.27965834812494e-06,
+                "other": 0.0002496788220014423
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9995943903923035
+            }
+          ],
+          "elapsed_ms": 221.87,
+          "clip_ms": 441.4,
+          "device": "cpu"
+        },
+        "yolo4": {
+          "candidates": [
+            {
+              "box": [
+                389.93109130859375,
+                328.7864990234375,
+                659.5294799804688,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.7929674386978149,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.03197518736124039,
+                "hazardous": 0.9028990864753723,
+                "kitchen": 0.0016567726852372289,
+                "other": 0.06346896290779114
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9028990864753723
+            },
+            {
+              "box": [
+                390.113037109375,
+                329.1270751953125,
+                658.204345703125,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.7770465016365051,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.018426835536956787,
+                "hazardous": 0.9337206482887268,
+                "kitchen": 0.0007802915060892701,
+                "other": 0.04707225412130356
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9337206482887268
+            },
+            {
+              "box": [
+                389.944580078125,
+                329.0079650878906,
+                658.2479248046875,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.7675361037254333,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.018426835536956787,
+                "hazardous": 0.9337206482887268,
+                "kitchen": 0.0007802915060892701,
+                "other": 0.04707225412130356
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9337206482887268
+            },
+            {
+              "box": [
+                389.64056396484375,
+                328.72662353515625,
+                659.8417358398438,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.7574774026870728,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.043330736458301544,
+                "hazardous": 0.911507785320282,
+                "kitchen": 0.0017892953474074602,
+                "other": 0.04337216168642044
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.911507785320282
+            },
+            {
+              "box": [
+                388.981201171875,
+                329.5445861816406,
+                659.0758056640625,
+                503.6508483886719
+              ],
+              "label": "recyclable waste",
+              "score": 0.7125446200370789,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                388.9508056640625,
+                329.22418212890625,
+                661.2674560546875,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.697701632976532,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.6844177246094,
+                330.16021728515625,
+                657.7252197265625,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.6333106160163879,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.6328430175781,
+                329.77197265625,
+                657.81005859375,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.6180537939071655,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                247.188232421875,
+                44.9796142578125,
+                627.53125,
+                331.6768798828125
+              ],
+              "label": "recyclable waste",
+              "score": 0.585186243057251,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.003093329956755042,
+                "hazardous": 0.9935664534568787,
+                "kitchen": 0.00041383676580153406,
+                "other": 0.0029264052864164114
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9935664534568787
+            },
+            {
+              "box": [
+                247.7852783203125,
+                43.525146484375,
+                628.4866943359375,
+                331.4710998535156
+              ],
+              "label": "recyclable waste",
+              "score": 0.5481961965560913,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                247.72003173828125,
+                44.419830322265625,
+                625.9012451171875,
+                331.8719482421875
+              ],
+              "label": "recyclable waste",
+              "score": 0.5390816926956177,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                248.4058837890625,
+                45.409332275390625,
+                624.982421875,
+                332.4391784667969
+              ],
+              "label": "recyclable waste",
+              "score": 0.5056127309799194,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                248.89593505859375,
+                43.356658935546875,
+                630.635009765625,
+                331.7490234375
+              ],
+              "label": "recyclable waste",
+              "score": 0.4975043535232544,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                247.57659912109375,
+                44.02490234375,
+                626.204833984375,
+                332.0372314453125
+              ],
+              "label": "recyclable waste",
+              "score": 0.46546581387519836,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                247.51776123046875,
+                43.697265625,
+                628.5271606445312,
+                331.3997497558594
+              ],
+              "label": "recyclable waste",
+              "score": 0.44641199707984924,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                391.26177978515625,
+                329.5863037109375,
+                658.1174926757812,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.39534077048301697,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                247.80577087402344,
+                44.3587646484375,
+                626.3629150390625,
+                330.72119140625
+              ],
+              "label": "recyclable waste",
+              "score": 0.38985297083854675,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                247.6083984375,
+                44.09228515625,
+                631.1868896484375,
+                331.7959289550781
+              ],
+              "label": "recyclable waste",
+              "score": 0.27425694465637207,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                0.06549072265625,
+                341.60107421875,
+                82.52503967285156,
+                501.8013916015625
+              ],
+              "label": "recyclable waste",
+              "score": 0.27180808782577515,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.07504116743803024,
+                "hazardous": 0.7885760068893433,
+                "kitchen": 0.00619447510689497,
+                "other": 0.13018833100795746
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.7885760068893433
+            },
+            {
+              "box": [
+                0.02585601806640625,
+                342.8474426269531,
+                81.70065307617188,
+                500.4295349121094
+              ],
+              "label": "recyclable waste",
+              "score": 0.2689361572265625,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                0.23626708984375,
+                342.536865234375,
+                82.80845642089844,
+                500.35980224609375
+              ],
+              "label": "recyclable waste",
+              "score": 0.2645910084247589,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                0.03176116943359375,
+                342.0504150390625,
+                82.0925064086914,
+                499.8194580078125
+              ],
+              "label": "recyclable waste",
+              "score": 0.255666583776474,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                0.0,
+                341.025390625,
+                81.97106170654297,
+                500.9285888671875
+              ],
+              "label": "recyclable waste",
+              "score": 0.24840614199638367,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                0.2501373291015625,
+                343.44671630859375,
+                82.75619506835938,
+                500.04278564453125
+              ],
+              "label": "recyclable waste",
+              "score": 0.24410153925418854,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                835.4468994140625,
+                8.546600341796875,
+                960.0,
+                368.8677062988281
+              ],
+              "label": "recyclable waste",
+              "score": 0.2229657918214798,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.23000983893871307,
+                "hazardous": 0.3177857995033264,
+                "kitchen": 0.002988166641443968,
+                "other": 0.4492161273956299
+              },
+              "clip_top_bin": "other",
+              "clip_top_score": 0.4492161273956299
+            },
+            {
+              "box": [
+                818.36572265625,
+                20.01715087890625,
+                959.94384765625,
+                500.18035888671875
+              ],
+              "label": "recyclable waste",
+              "score": 0.21033835411071777,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                832.965087890625,
+                7.2196044921875,
+                959.94677734375,
+                369.73236083984375
+              ],
+              "label": "recyclable waste",
+              "score": 0.20838913321495056,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                828.0804443359375,
+                21.825973510742188,
+                960.0,
+                499.13677978515625
+              ],
+              "label": "recyclable waste",
+              "score": 0.2080303579568863,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                822.403564453125,
+                15.63726806640625,
+                959.9189453125,
+                501.07952880859375
+              ],
+              "label": "recyclable waste",
+              "score": 0.2071617692708969,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                831.8427734375,
+                16.881423950195312,
+                959.9866943359375,
+                499.74005126953125
+              ],
+              "label": "recyclable waste",
+              "score": 0.2062419354915619,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                835.8770141601562,
+                3.180389404296875,
+                960.0,
+                360.7137145996094
+              ],
+              "label": "recyclable waste",
+              "score": 0.20134761929512024,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                830.4439086914062,
+                9.4765625,
+                959.9740600585938,
+                455.6690673828125
+              ],
+              "label": "recyclable waste",
+              "score": 0.20118632912635803,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                826.5054321289062,
+                26.410598754882812,
+                960.0,
+                500.92498779296875
+              ],
+              "label": "recyclable waste",
+              "score": 0.19867423176765442,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                835.7013549804688,
+                10.27117919921875,
+                960.0,
+                439.97430419921875
+              ],
+              "label": "recyclable waste",
+              "score": 0.1937170922756195,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                390.1416931152344,
+                329.3329772949219,
+                657.7183837890625,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.19304028153419495,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                410.97222900390625,
+                221.34046936035156,
+                560.9141845703125,
+                314.86279296875
+              ],
+              "label": "hazardous waste",
+              "score": 0.1774854212999344,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "保留包装并防止破损、漏液，单独投至有害垃圾仓。",
+              "clip_probs": {
+                "recyclable": 0.00017482269322499633,
+                "hazardous": 0.9997987151145935,
+                "kitchen": 5.207093067838287e-07,
+                "other": 2.602937092888169e-05
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9997987151145935
+            },
+            {
+              "box": [
+                813.639892578125,
+                30.442306518554688,
+                960.0,
+                502.86126708984375
+              ],
+              "label": "recyclable waste",
+              "score": 0.15668781101703644,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                407.296630859375,
+                219.210205078125,
+                560.8464965820312,
+                312.29559326171875
+              ],
+              "label": "hazardous waste",
+              "score": 0.1457589864730835,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "保留包装并防止破损、漏液，单独投至有害垃圾仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                411.79547119140625,
+                221.05923461914062,
+                560.0444946289062,
+                308.6657409667969
+              ],
+              "label": "hazardous waste",
+              "score": 0.14081016182899475,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "保留包装并防止破损、漏液，单独投至有害垃圾仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                843.5018920898438,
+                97.63494873046875,
+                959.9387817382812,
+                357.63531494140625
+              ],
+              "label": "recyclable waste",
+              "score": 0.12407628446817398,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            }
+          ],
+          "elapsed_ms": 114.85,
+          "clip_ms": 309.47,
+          "device": "cpu"
+        }
+      }
+    },
+    {
+      "id": "after_pick",
+      "title": "夹取后复检",
+      "scene_tag": "分拣中途",
+      "description": "夹走纸杯后再次拍摄，检查仍留在桶内的目标。",
+      "recommended_hint": "none",
+      "image": "garbage/sample_after_pick.jpg",
+      "width": 960,
+      "height": 504,
+      "models": {
+        "yolo44": {
+          "candidates": [
+            {
+              "box": [
+                257.9874267578125,
+                93.69966888427734,
+                609.9628295898438,
+                354.7880859375
+              ],
+              "label": "塑料玩具",
+              "score": 0.5504854917526245,
+              "vision_bin": "recyclable",
+              "second_score": 0.28741705417633057,
+              "second_bin": "hazardous",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.0006538212182931602,
+                "hazardous": 0.9959107637405396,
+                "kitchen": 0.00017803875380195677,
+                "other": 0.0032573738135397434
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9959107637405396
+            },
+            {
+              "box": [
+                258.38580322265625,
+                94.16954803466797,
+                613.2474975585938,
+                356.4552001953125
+              ],
+              "label": "塑料玩具",
+              "score": 0.4254567325115204,
+              "vision_bin": "recyclable",
+              "second_score": 0.28741705417633057,
+              "second_bin": "hazardous",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.0009311398607678711,
+                "hazardous": 0.9925493001937866,
+                "kitchen": 0.0005362273659557104,
+                "other": 0.005983306560665369
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9925493001937866
+            },
+            {
+              "box": [
+                258.0032958984375,
+                93.21304321289062,
+                611.0465698242188,
+                353.90203857421875
+              ],
+              "label": "塑料玩具",
+              "score": 0.42438533902168274,
+              "vision_bin": "recyclable",
+              "second_score": 0.28741705417633057,
+              "second_bin": "hazardous",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.0005729794502258301,
+                "hazardous": 0.9965763688087463,
+                "kitchen": 0.000168855010997504,
+                "other": 0.0026818010956048965
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9965763688087463
+            },
+            {
+              "box": [
+                258.6556396484375,
+                90.93461608886719,
+                612.3588256835938,
+                354.8698425292969
+              ],
+              "label": "塑料玩具",
+              "score": 0.4144497811794281,
+              "vision_bin": "recyclable",
+              "second_score": 0.28741705417633057,
+              "second_bin": "hazardous",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.0008059050305746496,
+                "hazardous": 0.9952164888381958,
+                "kitchen": 0.00022839986195322126,
+                "other": 0.003749195486307144
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9952164888381958
+            },
+            {
+              "box": [
+                389.1265869140625,
+                349.9803466796875,
+                511.4475402832031,
+                425.9224548339844
+              ],
+              "label": "干电池",
+              "score": 0.3814977705478668,
+              "vision_bin": "hazardous",
+              "second_score": 0.30689114332199097,
+              "second_bin": "recyclable",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": {
+                "recyclable": 0.001836316892877221,
+                "hazardous": 0.9980431795120239,
+                "kitchen": 2.1933819027708523e-07,
+                "other": 0.00012023849558318034
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9980431795120239
+            },
+            {
+              "box": [
+                260.0045471191406,
+                91.46272277832031,
+                613.6948852539062,
+                354.6595458984375
+              ],
+              "label": "塑料玩具",
+              "score": 0.35530760884284973,
+              "vision_bin": "recyclable",
+              "second_score": 0.28741705417633057,
+              "second_bin": "hazardous",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.55157470703125,
+                350.2833251953125,
+                511.8380126953125,
+                425.6015625
+              ],
+              "label": "干电池",
+              "score": 0.3230989873409271,
+              "vision_bin": "hazardous",
+              "second_score": 0.30689114332199097,
+              "second_bin": "recyclable",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                257.78997802734375,
+                96.16827392578125,
+                610.6473999023438,
+                353.2926025390625
+              ],
+              "label": "塑料玩具",
+              "score": 0.31876301765441895,
+              "vision_bin": "recyclable",
+              "second_score": 0.28741705417633057,
+              "second_bin": "hazardous",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                402.405029296875,
+                205.3219757080078,
+                556.908203125,
+                354.7431640625
+              ],
+              "label": "干电池",
+              "score": 0.31208962202072144,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": {
+                "recyclable": 0.00010802190809044987,
+                "hazardous": 0.9995884299278259,
+                "kitchen": 5.979933121125214e-06,
+                "other": 0.0002975597162730992
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9995884299278259
+            },
+            {
+              "box": [
+                389.5209045410156,
+                349.7786865234375,
+                511.3222961425781,
+                426.258544921875
+              ],
+              "label": "塑料玩具",
+              "score": 0.30689114332199097,
+              "vision_bin": "recyclable",
+              "second_score": 0.3814977705478668,
+              "second_bin": "hazardous",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.0016024601645767689,
+                "hazardous": 0.9982878565788269,
+                "kitchen": 1.8516847433147632e-07,
+                "other": 0.00010951923468383029
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9982878565788269
+            },
+            {
+              "box": [
+                401.7684631347656,
+                139.74513244628906,
+                609.0368041992188,
+                355.0350036621094
+              ],
+              "label": "干电池",
+              "score": 0.28741705417633057,
+              "vision_bin": "hazardous",
+              "second_score": 0.5504854917526245,
+              "second_bin": "recyclable",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                258.8865051269531,
+                91.33499908447266,
+                613.0646362304688,
+                355.3495788574219
+              ],
+              "label": "塑料玩具",
+              "score": 0.2783723473548889,
+              "vision_bin": "recyclable",
+              "second_score": 0.28741705417633057,
+              "second_bin": "hazardous",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.4781494140625,
+                349.9071960449219,
+                511.59814453125,
+                425.62701416015625
+              ],
+              "label": "干电池",
+              "score": 0.277887761592865,
+              "vision_bin": "hazardous",
+              "second_score": 0.30689114332199097,
+              "second_bin": "recyclable",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.26483154296875,
+                350.2823181152344,
+                511.7816162109375,
+                425.2251892089844
+              ],
+              "label": "干电池",
+              "score": 0.2691389322280884,
+              "vision_bin": "hazardous",
+              "second_score": 0.30689114332199097,
+              "second_bin": "recyclable",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.0783386230469,
+                349.937255859375,
+                511.6061096191406,
+                425.361328125
+              ],
+              "label": "干电池",
+              "score": 0.26431408524513245,
+              "vision_bin": "hazardous",
+              "second_score": 0.30689114332199097,
+              "second_bin": "recyclable",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.7821044921875,
+                350.7364196777344,
+                511.2535400390625,
+                425.36480712890625
+              ],
+              "label": "干电池",
+              "score": 0.24629567563533783,
+              "vision_bin": "hazardous",
+              "second_score": 0.30689114332199097,
+              "second_bin": "recyclable",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                402.9858703613281,
+                212.45541381835938,
+                559.0333862304688,
+                353.9862365722656
+              ],
+              "label": "干电池",
+              "score": 0.2450360208749771,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                403.2762756347656,
+                161.7360076904297,
+                572.6063232421875,
+                355.07073974609375
+              ],
+              "label": "干电池",
+              "score": 0.19623813033103943,
+              "vision_bin": "hazardous",
+              "second_score": 0.10918767750263214,
+              "second_bin": "recyclable",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.5395812988281,
+                350.7379455566406,
+                510.4111633300781,
+                426.1109619140625
+              ],
+              "label": "塑料玩具",
+              "score": 0.18821410834789276,
+              "vision_bin": "recyclable",
+              "second_score": 0.3814977705478668,
+              "second_bin": "hazardous",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                401.8459167480469,
+                145.33828735351562,
+                594.6284790039062,
+                353.4596252441406
+              ],
+              "label": "干电池",
+              "score": 0.17290733754634857,
+              "vision_bin": "hazardous",
+              "second_score": 0.10984240472316742,
+              "second_bin": "recyclable",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                840.7622680664062,
+                0.953887939453125,
+                959.7105102539062,
+                484.439208984375
+              ],
+              "label": "金属厨具",
+              "score": 0.12969675660133362,
+              "vision_bin": "recyclable",
+              "second_score": 0.10901081562042236,
+              "second_bin": "recyclable",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.5112468004226685,
+                "hazardous": 0.2282337099313736,
+                "kitchen": 0.0010182750411331654,
+                "other": 0.25950121879577637
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.5112468004226685
+            },
+            {
+              "box": [
+                261.7591552734375,
+                96.64291381835938,
+                612.9468994140625,
+                354.39105224609375
+              ],
+              "label": "塑料玩具",
+              "score": 0.12686236202716827,
+              "vision_bin": "recyclable",
+              "second_score": 0.28741705417633057,
+              "second_bin": "hazardous",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                402.95819091796875,
+                215.9146728515625,
+                557.451416015625,
+                354.5217590332031
+              ],
+              "label": "干电池",
+              "score": 0.12665170431137085,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                389.68206787109375,
+                350.7065124511719,
+                510.9448547363281,
+                425.1900634765625
+              ],
+              "label": "干电池",
+              "score": 0.12557846307754517,
+              "vision_bin": "hazardous",
+              "second_score": 0.30689114332199097,
+              "second_bin": "recyclable",
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                403.0566101074219,
+                215.87704467773438,
+                557.723388671875,
+                353.30914306640625
+              ],
+              "label": "干电池",
+              "score": 0.12272575497627258,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "完整电池单独投放，漏液电池先密封。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                841.2149047851562,
+                0.0,
+                959.7251586914062,
+                380.5343017578125
+              ],
+              "label": "金属厨具",
+              "score": 0.12135512381792068,
+              "vision_bin": "recyclable",
+              "second_score": 0.10901081562042236,
+              "second_bin": "recyclable",
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            }
+          ],
+          "elapsed_ms": 83.42,
+          "clip_ms": 330.14,
+          "device": "cpu"
+        },
+        "yolo4": {
+          "candidates": [
+            {
+              "box": [
+                253.7303466796875,
+                82.7490234375,
+                614.5299682617188,
+                427.810791015625
+              ],
+              "label": "recyclable waste",
+              "score": 0.5186034440994263,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.0032385161612182856,
+                "hazardous": 0.9922777414321899,
+                "kitchen": 0.00014442649262491614,
+                "other": 0.004339353647083044
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9922777414321899
+            },
+            {
+              "box": [
+                255.012451171875,
+                81.79428100585938,
+                614.138671875,
+                431.7807312011719
+              ],
+              "label": "recyclable waste",
+              "score": 0.511527419090271,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.003364675445482135,
+                "hazardous": 0.9897605776786804,
+                "kitchen": 0.0002204822958447039,
+                "other": 0.006654177326709032
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9897605776786804
+            },
+            {
+              "box": [
+                253.78411865234375,
+                82.22874450683594,
+                614.4884033203125,
+                428.5045166015625
+              ],
+              "label": "recyclable waste",
+              "score": 0.5022554397583008,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.0036606774665415287,
+                "hazardous": 0.9906979203224182,
+                "kitchen": 0.00016693721408955753,
+                "other": 0.005474478006362915
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9906979203224182
+            },
+            {
+              "box": [
+                253.67816162109375,
+                82.57131958007812,
+                614.40625,
+                427.1271667480469
+              ],
+              "label": "recyclable waste",
+              "score": 0.4970259964466095,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.0034271408803761005,
+                "hazardous": 0.9890797734260559,
+                "kitchen": 0.00021416689560282975,
+                "other": 0.0072790710255503654
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9890797734260559
+            },
+            {
+              "box": [
+                253.449951171875,
+                82.77317810058594,
+                614.0737915039062,
+                431.1317138671875
+              ],
+              "label": "recyclable waste",
+              "score": 0.4870200753211975,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.003914546687155962,
+                "hazardous": 0.9874176979064941,
+                "kitchen": 0.00020034497720189393,
+                "other": 0.008467469364404678
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9874176979064941
+            },
+            {
+              "box": [
+                252.699951171875,
+                80.46759033203125,
+                614.4526977539062,
+                431.87884521484375
+              ],
+              "label": "recyclable waste",
+              "score": 0.4754698574542999,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.004072954878211021,
+                "hazardous": 0.9828837513923645,
+                "kitchen": 0.0004217104287818074,
+                "other": 0.012621715664863586
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9828837513923645
+            },
+            {
+              "box": [
+                253.2810821533203,
+                80.55352783203125,
+                614.2676391601562,
+                428.20318603515625
+              ],
+              "label": "recyclable waste",
+              "score": 0.469621479511261,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                253.75848388671875,
+                82.73753356933594,
+                614.75439453125,
+                426.6153564453125
+              ],
+              "label": "recyclable waste",
+              "score": 0.4569531977176666,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                253.65130615234375,
+                81.84344482421875,
+                614.571533203125,
+                426.70623779296875
+              ],
+              "label": "recyclable waste",
+              "score": 0.4461762011051178,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                251.49024963378906,
+                79.92962646484375,
+                613.9013671875,
+                428.26141357421875
+              ],
+              "label": "recyclable waste",
+              "score": 0.44115424156188965,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                841.0455322265625,
+                7.8746337890625,
+                960.0,
+                376.423095703125
+              ],
+              "label": "recyclable waste",
+              "score": 0.22967536747455597,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.13658058643341064,
+                "hazardous": 0.5482749342918396,
+                "kitchen": 0.004362137522548437,
+                "other": 0.3107822835445404
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.5482749342918396
+            },
+            {
+              "box": [
+                842.1304931640625,
+                9.9521484375,
+                960.0,
+                420.4407653808594
+              ],
+              "label": "recyclable waste",
+              "score": 0.22558918595314026,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                840.7952880859375,
+                8.68017578125,
+                959.9810791015625,
+                435.18756103515625
+              ],
+              "label": "recyclable waste",
+              "score": 0.22422491014003754,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                840.5887451171875,
+                6.14654541015625,
+                959.9276123046875,
+                377.3564453125
+              ],
+              "label": "recyclable waste",
+              "score": 0.21284745633602142,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                840.05322265625,
+                13.700088500976562,
+                959.9818115234375,
+                498.1844482421875
+              ],
+              "label": "recyclable waste",
+              "score": 0.19743411242961884,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                841.4122924804688,
+                2.867767333984375,
+                960.0,
+                356.19952392578125
+              ],
+              "label": "recyclable waste",
+              "score": 0.19147077202796936,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                841.4971923828125,
+                14.48291015625,
+                960.0,
+                498.06890869140625
+              ],
+              "label": "recyclable waste",
+              "score": 0.1898273378610611,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                840.392333984375,
+                17.686004638671875,
+                960.0,
+                499.7568054199219
+              ],
+              "label": "recyclable waste",
+              "score": 0.18603657186031342,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                839.06494140625,
+                15.7432861328125,
+                959.978759765625,
+                500.53692626953125
+              ],
+              "label": "recyclable waste",
+              "score": 0.1718759685754776,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                839.6070556640625,
+                18.1793212890625,
+                960.0,
+                501.897216796875
+              ],
+              "label": "recyclable waste",
+              "score": 0.14947299659252167,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                0.02099609375,
+                342.64471435546875,
+                81.68293762207031,
+                500.34576416015625
+              ],
+              "label": "recyclable waste",
+              "score": 0.14400802552700043,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.046236660331487656,
+                "hazardous": 0.8423253893852234,
+                "kitchen": 0.010852236300706863,
+                "other": 0.1005856916308403
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.8423253893852234
+            },
+            {
+              "box": [
+                0.1998748779296875,
+                342.4525146484375,
+                82.51040649414062,
+                500.0938720703125
+              ],
+              "label": "recyclable waste",
+              "score": 0.12628264725208282,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                0.0535430908203125,
+                342.058837890625,
+                82.14727783203125,
+                501.309814453125
+              ],
+              "label": "recyclable waste",
+              "score": 0.1255512237548828,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                0.06406402587890625,
+                341.72698974609375,
+                82.05567169189453,
+                500.16973876953125
+              ],
+              "label": "recyclable waste",
+              "score": 0.12342821061611176,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            }
+          ],
+          "elapsed_ms": 52.53,
+          "clip_ms": 318.69,
+          "device": "cpu"
+        }
+      }
+    },
+    {
+      "id": "arm_occluded",
+      "title": "机械臂半遮挡",
+      "scene_tag": "抓取前遮挡",
+      "description": "机械臂进入画面并遮住部分目标，可降低 Conf 观察候选框和复核门控。",
+      "recommended_hint": "none",
+      "image": "garbage/sample_arm_occluded.jpg",
+      "width": 960,
+      "height": 504,
+      "models": {
+        "yolo44": {
+          "candidates": [
+            {
+              "box": [
+                245.27554321289062,
+                130.31744384765625,
+                717.9364624023438,
+                503.2489929199219
+              ],
+              "label": "充电宝",
+              "score": 0.2145744264125824,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "勿挤压或拆解，单独投至有害垃圾仓。",
+              "clip_probs": {
+                "recyclable": 0.0002004357666010037,
+                "hazardous": 0.9980124235153198,
+                "kitchen": 4.226170403853757e-06,
+                "other": 0.0017827576957643032
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9980124235153198
+            },
+            {
+              "box": [
+                63.294158935546875,
+                83.70927429199219,
+                718.92138671875,
+                504.0
+              ],
+              "label": "充电宝",
+              "score": 0.16816912591457367,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "勿挤压或拆解，单独投至有害垃圾仓。",
+              "clip_probs": {
+                "recyclable": 0.0025727564934641123,
+                "hazardous": 0.9606499671936035,
+                "kitchen": 0.00016915009473450482,
+                "other": 0.03660806268453598
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9606499671936035
+            },
+            {
+              "box": [
+                246.61849975585938,
+                125.05691528320312,
+                721.2130737304688,
+                503.28094482421875
+              ],
+              "label": "充电宝",
+              "score": 0.1614835262298584,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "勿挤压或拆解，单独投至有害垃圾仓。",
+              "clip_probs": {
+                "recyclable": 0.00011775123857660219,
+                "hazardous": 0.9992027878761292,
+                "kitchen": 1.5195665810097125e-06,
+                "other": 0.0006778378156013787
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9992027878761292
+            },
+            {
+              "box": [
+                247.10304260253906,
+                109.08370971679688,
+                721.9381713867188,
+                503.0069274902344
+              ],
+              "label": "充电宝",
+              "score": 0.16054537892341614,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "勿挤压或拆解，单独投至有害垃圾仓。",
+              "clip_probs": {
+                "recyclable": 5.972811777610332e-05,
+                "hazardous": 0.9995884299278259,
+                "kitchen": 5.677342187482282e-07,
+                "other": 0.0003512502589728683
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9995884299278259
+            },
+            {
+              "box": [
+                252.04483032226562,
+                86.93380737304688,
+                720.5758666992188,
+                504.0
+              ],
+              "label": "充电宝",
+              "score": 0.1222522035241127,
+              "vision_bin": "hazardous",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "勿挤压或拆解，单独投至有害垃圾仓。",
+              "clip_probs": {
+                "recyclable": 0.00024199613835662603,
+                "hazardous": 0.9924439787864685,
+                "kitchen": 4.015254307887517e-05,
+                "other": 0.0072739943861961365
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9924439787864685
+            }
+          ],
+          "elapsed_ms": 87.25,
+          "clip_ms": 224.65,
+          "device": "cpu"
+        },
+        "yolo4": {
+          "candidates": [
+            {
+              "box": [
+                0.0,
+                86.81585693359375,
+                718.93408203125,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.6940220594406128,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.0019025689689442515,
+                "hazardous": 0.9742737412452698,
+                "kitchen": 0.00012765784049406648,
+                "other": 0.023696118965744972
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9742737412452698
+            },
+            {
+              "box": [
+                0.3516845703125,
+                77.50747680664062,
+                719.6783447265625,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.6515805125236511,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.002897147089242935,
+                "hazardous": 0.9602258801460266,
+                "kitchen": 0.00022505014203488827,
+                "other": 0.03665197268128395
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9602258801460266
+            },
+            {
+              "box": [
+                0.19049072265625,
+                57.419525146484375,
+                718.9373779296875,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.625113844871521,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.000758790469262749,
+                "hazardous": 0.9910921454429626,
+                "kitchen": 6.4853134972509e-05,
+                "other": 0.008084237575531006
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9910921454429626
+            },
+            {
+              "box": [
+                0.0,
+                113.91278076171875,
+                718.6994018554688,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.6247789263725281,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.00045189892989583313,
+                "hazardous": 0.9906646013259888,
+                "kitchen": 2.4644965378683992e-05,
+                "other": 0.00885878223925829
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9906646013259888
+            },
+            {
+              "box": [
+                0.309326171875,
+                100.64361572265625,
+                720.8905029296875,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.5860644578933716,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.001115290797315538,
+                "hazardous": 0.980491042137146,
+                "kitchen": 4.4687425543088466e-05,
+                "other": 0.018348947167396545
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.980491042137146
+            },
+            {
+              "box": [
+                0.0,
+                70.75726318359375,
+                720.3251953125,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.5379159450531006,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.0007244957378134131,
+                "hazardous": 0.9816904664039612,
+                "kitchen": 0.00010322482557967305,
+                "other": 0.017481757327914238
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9816904664039612
+            },
+            {
+              "box": [
+                0.0,
+                106.022705078125,
+                723.9085083007812,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.490049809217453,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.0008583959424868226,
+                "hazardous": 0.9879639148712158,
+                "kitchen": 1.4541147720592562e-05,
+                "other": 0.011163209564983845
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9879639148712158
+            },
+            {
+              "box": [
+                0.2955322265625,
+                134.4009246826172,
+                719.615478515625,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.4504122734069824,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.0009457641863264143,
+                "hazardous": 0.9810669422149658,
+                "kitchen": 4.019614425487816e-05,
+                "other": 0.017947083339095116
+              },
+              "clip_top_bin": "hazardous",
+              "clip_top_score": 0.9810669422149658
+            },
+            {
+              "box": [
+                0.64752197265625,
+                132.70693969726562,
+                720.2648315429688,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.42119351029396057,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                0.0,
+                140.42913818359375,
+                723.8356323242188,
+                504.0
+              ],
+              "label": "recyclable waste",
+              "score": 0.3623082637786865,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            }
+          ],
+          "elapsed_ms": 52.31,
+          "clip_ms": 369.61,
+          "device": "cpu"
+        }
+      }
+    },
+    {
+      "id": "crusher_can",
+      "title": "压缩仓易拉罐",
+      "scene_tag": "金属反光",
+      "description": "可乐罐位于反光的金属仓内，可对照纯视觉和加入金属先验后的仓位分数。",
+      "recommended_hint": "metal",
+      "image": "garbage/sample_crusher_can.jpg",
+      "width": 951,
+      "height": 465,
+      "models": {
+        "yolo44": {
+          "candidates": [
+            {
+              "box": [
+                10.024455070495605,
+                4.636026859283447,
+                950.05712890625,
+                465.0
+              ],
+              "label": "插头电线",
+              "score": 0.25081291794776917,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.001257059397175908,
+                "kitchen": 1.2454309228360216e-07,
+                "other": 0.00022584997350350022
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                12.957784652709961,
+                5.887292385101318,
+                950.4196166992188,
+                465.0
+              ],
+              "label": "插头电线",
+              "score": 0.22962622344493866,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.00125704740639776,
+                "kitchen": 1.2454356124180777e-07,
+                "other": 0.00022585126862395555
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                10.993252754211426,
+                7.584412097930908,
+                949.1605224609375,
+                462.84112548828125
+              ],
+              "label": "插头电线",
+              "score": 0.15827317535877228,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.00125704740639776,
+                "kitchen": 1.2454356124180777e-07,
+                "other": 0.00022585126862395555
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                6.5732598304748535,
+                3.362314462661743,
+                951.0,
+                465.0
+              ],
+              "label": "插头电线",
+              "score": 0.14804813265800476,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.00125704740639776,
+                "kitchen": 1.2454356124180777e-07,
+                "other": 0.00022585126862395555
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                54.55305862426758,
+                2.745819091796875,
+                951.0,
+                465.0
+              ],
+              "label": "插头电线",
+              "score": 0.14684537053108215,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.00125704740639776,
+                "kitchen": 1.2454356124180777e-07,
+                "other": 0.00022585126862395555
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                76.02142333984375,
+                4.067645072937012,
+                950.91552734375,
+                465.0
+              ],
+              "label": "插头电线",
+              "score": 0.126789391040802,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.00125704740639776,
+                "kitchen": 1.2454356124180777e-07,
+                "other": 0.00022585126862395555
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                1.058948040008545,
+                6.8886494636535645,
+                949.5379638671875,
+                457.0876159667969
+              ],
+              "label": "插头电线",
+              "score": 0.12338969856500626,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.0012570450780913234,
+                "kitchen": 1.2454273701223428e-07,
+                "other": 0.00022585041006095707
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            }
+          ],
+          "elapsed_ms": 91.09,
+          "clip_ms": 299.19,
+          "device": "cpu"
+        },
+        "yolo4": {
+          "candidates": [
+            {
+              "box": [
+                17.726530075073242,
+                0.904767632484436,
+                951.0,
+                461.0200500488281
+              ],
+              "label": "recyclable waste",
+              "score": 0.8356654644012451,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.0012570569524541497,
+                "kitchen": 1.245437886154832e-07,
+                "other": 0.00022585212718695402
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                17.15182876586914,
+                0.0,
+                950.8450317382812,
+                458.3353271484375
+              ],
+              "label": "recyclable waste",
+              "score": 0.8221727609634399,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.00125704740639776,
+                "kitchen": 1.2454356124180777e-07,
+                "other": 0.00022585126862395555
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                24.224241256713867,
+                0.0,
+                950.3059692382812,
+                458.614013671875
+              ],
+              "label": "recyclable waste",
+              "score": 0.8048065304756165,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.00125704740639776,
+                "kitchen": 1.2454356124180777e-07,
+                "other": 0.00022585126862395555
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                52.34223556518555,
+                0.4881778955459595,
+                951.0,
+                456.1358337402344
+              ],
+              "label": "recyclable waste",
+              "score": 0.7446504831314087,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.00125704740639776,
+                "kitchen": 1.2454356124180777e-07,
+                "other": 0.00022585126862395555
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                44.47721481323242,
+                1.1867064237594604,
+                951.0,
+                459.5643005371094
+              ],
+              "label": "recyclable waste",
+              "score": 0.7323539853096008,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.00125704740639776,
+                "kitchen": 1.2454356124180777e-07,
+                "other": 0.00022585126862395555
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                45.83962631225586,
+                0.5716772675514221,
+                951.0,
+                458.4574890136719
+              ],
+              "label": "recyclable waste",
+              "score": 0.7205365300178528,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.00125704740639776,
+                "kitchen": 1.2454356124180777e-07,
+                "other": 0.00022585126862395555
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                71.44145202636719,
+                1.1458032131195068,
+                951.0,
+                428.29949951171875
+              ],
+              "label": "recyclable waste",
+              "score": 0.5816665291786194,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.0012570450780913234,
+                "kitchen": 1.2454273701223428e-07,
+                "other": 0.00022585041006095707
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                59.57427215576172,
+                0.9743000268936157,
+                951.0,
+                441.4852600097656
+              ],
+              "label": "recyclable waste",
+              "score": 0.5365722179412842,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": {
+                "recyclable": 0.9985169768333435,
+                "hazardous": 0.0012570450780913234,
+                "kitchen": 1.2454273701223428e-07,
+                "other": 0.00022585041006095707
+              },
+              "clip_top_bin": "recyclable",
+              "clip_top_score": 0.9985169768333435
+            },
+            {
+              "box": [
+                55.62495040893555,
+                1.0861867666244507,
+                951.0,
+                451.7109680175781
+              ],
+              "label": "recyclable waste",
+              "score": 0.4998646080493927,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            },
+            {
+              "box": [
+                82.00330352783203,
+                2.755901575088501,
+                950.9696655273438,
+                399.8914489746094
+              ],
+              "label": "recyclable waste",
+              "score": 0.4336821138858795,
+              "vision_bin": "recyclable",
+              "second_score": 0.0,
+              "second_bin": null,
+              "tip": "清空残留并保持干燥后投至可回收物仓。",
+              "clip_probs": null,
+              "clip_top_bin": null,
+              "clip_top_score": null
+            }
+          ],
+          "elapsed_ms": 47.67,
+          "clip_ms": 341.35,
+          "device": "cpu"
+        }
+      }
+    }
+  ]
+}
