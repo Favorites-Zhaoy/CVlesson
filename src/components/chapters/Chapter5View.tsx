@@ -426,9 +426,9 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
             <MetricTile label="双视角融合判定率" value="98.0%" sub="单视角 93.7% → +4.3 pp（300 样本）" accent="positive" />
           </div>
           <Figure chapter="ch5" file="lingmou/wbid_compare.jpg" title="典型微小缺陷检测对比"
-            imgClass="w-full object-contain bg-white"
-            alt="四组微小缺陷的原图和右侧局部放大图。上两行是 RT-DETR-r18，下两行是 WBID-DETR"
-            caption="右侧为四组缺陷的局部放大图。上两行的 RT-DETR-r18 在印刷文字与反光背景下出现漏检，下两行的 WBID-DETR 检出了微小黑点、丝状异物，并标出置信度。" />
+            className="mx-auto max-w-lg" imgClass="mx-auto max-h-[44rem] w-auto object-contain bg-white"
+            alt="四组微小缺陷对比图。左侧两列为本文方法 WBID-DETR，右侧两列为 RT-DETR-r18，下方为对应局部放大图"
+            caption="左侧两列为本文方法 WBID-DETR，右侧两列为 RT-DETR-r18，下方为四组红框区域的局部放大。RT-DETR-r18 在文字与反光背景下出现漏检，WBID-DETR 检出了微小黑点与丝状异物。" />
           <div className="space-y-2">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
               <h4 className="font-mono-tech font-bold">WBID-3K 精选模型对比</h4>
@@ -447,12 +447,12 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
               ]} highlight={7} />
           </div>
           <div className="grid items-start gap-4 lg:grid-cols-12">
-            <figure className="min-w-0 space-y-2 lg:col-span-5">
-              <img src={expImgUrl('ch5', 'lingmou/hardware_annotated.jpg')} alt="双视角检测装置的三段斜坡、相机、背光板及分拣机构标注"
-                width={567} height={396} loading="lazy" className="block h-auto w-full border border-[#161615]/40" />
-              <figcaption className="text-xs leading-relaxed text-[#52514E]">三段斜坡装置配有上下相机和双背光板，由隔离电磁铁控制样品停靠，旋转电磁铁执行分拣。300 个样品中，正面与背面采集成功率分别为 99.3% 和 98.7%，双面联合判定率为 98.0%。</figcaption>
+            <figure className="min-w-0 space-y-2 lg:col-span-6">
+              <img src={expImgUrl('ch5', 'lingmou/wbid_arch.jpg')} alt="WBID-DETR 网络结构图：ResNet-18 骨干接高效混合编码器，集成 FGFFO、MSGFF 与 CFFM 三个自研模块"
+                width={1280} height={670} loading="lazy" className="block aspect-video h-auto w-full border border-[#161615]/40 bg-white object-contain" />
+              <figcaption className="text-xs leading-relaxed text-[#52514E]">WBID-DETR 总体网络架构：在 RT-DETR-r18 的高效混合编码器中引入细粒度频域优化（FGFFO）、多尺度全域融合（MSGFF）与互补特征融合（CFFM）三个模块，强化微小异物特征。</figcaption>
             </figure>
-            <figure className="min-w-0 space-y-2 lg:col-span-7">
+            <figure className="min-w-0 space-y-2 lg:col-span-6">
               <video src={expImgUrl('ch5', 'lingmou/demo_sorting.mp4')} controls playsInline muted loop preload="metadata"
                 aria-label="双视角检测与自动分拣实机演示" className="aspect-video w-full border border-[#161615]/40 bg-[#161615]" />
               <figcaption className="text-xs leading-relaxed text-[#52514E]">实机片段展示正反面图像与缺陷判定，以及分拣机构的运行过程。</figcaption>
