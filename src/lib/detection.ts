@@ -11,9 +11,9 @@ export function iou(a: Box, b: Box) {
 }
 
 /** 置信度过滤 + 按类别 NMS：同类框按分数降序，抑制与已保留框 IoU 超过阈值的候选。 */
-export function filterAndSuppress(candidates: Candidate[], confidence: number, nmsIou: number): Candidate[] {
+export function filterAndSuppress<T extends Candidate>(candidates: T[], confidence: number, nmsIou: number): T[] {
   const sorted = candidates.filter(row => row.score >= confidence).sort((a, b) => b.score - a.score)
-  const kept: Candidate[] = []
+  const kept: T[] = []
   for (const row of sorted) {
     if (!kept.some(other => other.label === row.label && iou(other.box, row.box) > nmsIou)) kept.push(row)
   }

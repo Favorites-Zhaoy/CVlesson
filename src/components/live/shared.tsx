@@ -106,14 +106,18 @@ export function strokePath(context: CanvasRenderingContext2D, points: Point[], c
 /** 在图像上用百分比定位叠加检测框。 */
 export function BoxOverlay({ src, width, height, boxes, alt, className = '' }: {
   src: string; width: number; height: number; alt: string; className?: string
-  boxes: Array<{ box: Box; title?: string; color: string; dashed?: boolean; thick?: boolean }>
+  boxes: Array<{ box: Box; title?: string; color: string; dashed?: boolean; thick?: boolean; marker?: string }>
 }) {
   const place = ([x1, y1, x2, y2]: Box) => ({ left: `${x1 / width * 100}%`, top: `${y1 / height * 100}%`, width: `${(x2 - x1) / width * 100}%`, height: `${(y2 - y1) / height * 100}%` })
   return <div className={`relative overflow-hidden border border-[#161615]/40 bg-[#ECE8DD] ${className}`}>
     <img src={src} alt={alt} className="block w-full" />
-    {boxes.map(({ box, title, color, dashed, thick }, index) => (
-      <div key={index} className="pointer-events-none absolute" style={{ ...place(box), border: `${thick ? 3 : 2}px ${dashed ? 'dashed' : 'solid'} ${color}` }}>
-        {title && <span className="absolute start-0 top-0 max-w-[min(30vw,10rem)] -translate-y-full truncate px-1 text-[9px] font-semibold text-white" style={{ backgroundColor: color }}>{title}</span>}
+    {boxes.map(({ box, title, color, dashed, thick, marker }, index) => (
+      <div key={index} className={`pointer-events-none absolute ${thick && marker ? 'z-10 outline outline-1 outline-white' : ''}`} style={{ ...place(box), border: `${thick ? 3 : 2}px ${dashed ? 'dashed' : 'solid'} ${color}` }}>
+        {title && <span className={`absolute start-0 top-0 max-w-[min(30vw,10rem)] truncate px-1 text-[9px] font-semibold text-white ${marker && box[1] < height * .06 ? '' : '-translate-y-full'}`} style={{ backgroundColor: color }}>{title}</span>}
+        {marker && <span className="absolute left-1/2 top-1/2 flex -translate-x-[6px] -translate-y-1/2 items-center gap-0.5 font-mono-tech text-[10px] font-bold text-white">
+          <span className="relative size-3 shrink-0 drop-shadow-[0_0_1px_#161615] before:absolute before:left-1/2 before:h-full before:w-px before:bg-white after:absolute after:top-1/2 after:h-px after:w-full after:bg-white" />
+          <span className="bg-[#161615] px-0.5">{marker}</span>
+        </span>}
       </div>
     ))}
   </div>

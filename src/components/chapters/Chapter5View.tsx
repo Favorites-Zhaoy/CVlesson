@@ -7,6 +7,7 @@ import { ColorMath } from '../blueprint/ColorMath'
 import { SplitComparator } from '../blueprint/SplitComparator'
 import { HorizontalBarList, MetricTile } from '../experiments/VisualWidgets'
 import { Ch5LiveLab } from '../live/Ch5LiveLab'
+import { Ch5SceneComparison } from '../live/Ch5SceneComparison'
 import type { BackendProps } from '../live/LiveStatusBanner'
 import { chipButton } from '../live/shared'
 import { AnalysisNote, ChapterTabs, DataTable, Figure, gain, ParadigmCard, pct, pp, PrincipleNote, type ChapterTab } from './ChapterKit'
@@ -204,7 +205,7 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
       { id: 'basic', label: '01 / 基础原理（PPT 5.1–5.4）', desc: 'IoU · NMS · Anchor 交互图解与三代检测范式' },
       { id: 'lab', label: '02 / 上机实验（上机 5 全套 + 6-1/6-2）', desc: 'HOG+SVM、Viola–Jones、Faster/Mask R-CNN、YOLOv1/v3' },
       { id: 'upgrade', label: '03 / 改进与对比', desc: fused && rtdetr ? '尺度门控 SAHI 融合与五种检测器对比' : 'SAHI 切片推理与检测器对比' },
-      { id: 'live', label: '04 / 实时实验台', desc: '内置样图与上传检测、实时摄像头' },
+      { id: 'live', label: '04 / 实时实验台', desc: '智净云联 · 桶内垃圾检测与多模态分拣决策台' },
     ]} />
 
     {tab === 'basic' && <div className="space-y-6">
@@ -410,6 +411,7 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
           </AnalysisNote>
         </div>
       </BlueprintCard>}
+      <Ch5SceneComparison />
     </div>}
 
     {tab === 'live' && <Ch5LiveLab {...backend} />}

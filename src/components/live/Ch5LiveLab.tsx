@@ -1,352 +1,400 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, Pause, Play, Square } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Camera, Download, Pause, Play, Square } from 'lucide-react'
 import { expImgUrl, postJson } from '../../lib/api'
-import { classCounts, filterAndSuppress, iou } from '../../lib/detection'
-import type { DetectionPreset, DetectionResult, LiveDetector, LivePresetCandidates } from '../../types/advancedExperiments'
+import { BIN_KEYS, GARBAGE_BINS, replayGarbagePreset } from '../../lib/garbageDecision'
+import type { GarbageBinKey, GarbageDetectResponse, GarbageGraspStep, GarbageModelKey, GarbagePreset, GarbagePresetsPayload, GarbageSettings, MaterialHintKey } from '../../types/advancedExperiments'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
-import { HorizontalBarList, MetricTile } from '../experiments/VisualWidgets'
+import { MetricTile } from '../experiments/VisualWidgets'
 import { LiveStatusBanner, type BackendProps } from './LiveStatusBanner'
-import { acceptImages, BoxOverlay, chipButton, downloadUrl, EngineBadge, errorText, ExperimentResource, labButton, ModeTabs, readImageFile, StatusLine } from './shared'
-import { captureFrame, overlayContext, useRateMeter, useSerialLoop, useWebcam, WebcamStage } from './webcam'
+import { acceptImages, BoxOverlay, chipButton, downloadUrl, errorText, ExperimentResource, labButton, ModeTabs, readImageFile, StatusLine } from './shared'
+import { captureFrame, overlayContext, useSerialLoop, useWebcam, WebcamStage } from './webcam'
 
-const ORANGE = '#FF4D00', GREEN = '#53EF67', BLUE = '#1D4ED8'
-const CLASS_COLORS = ['#FF4D00', '#1D4ED8', '#16A34A', '#7340A9', '#D97706', '#0891B2', '#DB2777', '#65A30D']
-type Mode = 'image' | 'webcam'
-type Detector = LiveDetector | 'street_compare'
-const DETECTORS: Array<[LiveDetector, string]> = [
-  ['yolov8n', 'YOLOv8n 全图'], ['yolov8n_tiles', 'YOLOv8n + SAHI'], ['faster_rcnn', 'Faster R-CNN'], ['viola_jones', 'Viola–Jones 人脸'],
-]
-const PRESET_INFO: Record<DetectionPreset, { label: string; hint: string; detector: Detector }> = {
-  dense_traffic: { label: '俯拍路口 · 密集小目标', hint: 'YOLOv8n + SAHI · 差异高亮', detector: 'yolov8n_tiles' },
-  street_occluded: { label: '林荫街景 · 多类别遮挡', hint: 'YOLOv8n / Faster R-CNN 对照', detector: 'street_compare' },
-  group_faces: { label: '多人正面合照', hint: 'Viola–Jones 级联人脸', detector: 'viola_jones' },
+type Mode = 'preset' | 'upload' | 'webcam'
+type RemoteResult = { settings: GarbageSettings; result: GarbageDetectResponse }
+const DEFAULTS: GarbageSettings = { model: 'yolo44', conf: .25, nms_iou: .45, tau_c: .55, tau_d: .15, multimodal: false, material_hint: 'none' }
+const MODELS: Record<GarbageModelKey, { label: string; capability: string }> = {
+  yolo44: { label: '44 类细粒度 YOLO', capability: 'ch5_garbage44' },
+  yolo4: { label: '4 类粗粒度 YOLO', capability: 'ch5_garbage4' },
 }
-
-const colorFor = (label: string) => CLASS_COLORS[[...label].reduce((sum, char) => sum + char.charCodeAt(0), 0) % CLASS_COLORS.length]
+const HINTS: Record<MaterialHintKey, string> = { none: '仅 CLIP', metal: '金属感应', plastic_paper: '塑料·纸张', organic_wet: '湿重厨余', battery_chem: '电芯化学' }
+const LABELS: Record<string, string> = {
+  'recyclable waste': '可回收物', 'hazardous waste': '有害垃圾', 'kitchen waste': '厨余垃圾', 'other waste': '其他垃圾',
+}
+const SLIDERS = [
+  ['conf', 'Conf 置信度', .15, .85], ['nms_iou', 'NMS IoU', .15, .85],
+  ['tau_c', '门控下限 τ_c', .30, .90], ['tau_d', '类间差值 τ_d', .05, .40],
+] as const
+const REVIEW_COLOR = '#FF4D00'
+const labelFor = (label: string) => LABELS[label] ?? label
+const stepColor = (step: GarbageGraspStep) => step.decision === 'review' ? REVIEW_COLOR : GARBAGE_BINS[step.bin].color
+const detect = (image: string, settings: GarbageSettings, signal: AbortSignal) =>
+  postJson<GarbageDetectResponse>('/api/ch5/garbage_detect', { image, ...settings }, signal)
 
 export function Ch5LiveLab(props: BackendProps) {
-  const [mode, setMode] = useState<Mode>('image')
-  return <div className="space-y-6">
+  const [mode, setMode] = useState<Mode>('preset')
+  const [settings, setSettings] = useState(DEFAULTS)
+  const bench = { mode, settings, setSettings, backend: props.backend }
+  return <div className="space-y-5">
     <LiveStatusBanner {...props}
-      offline="三张内置样图可离线切换检测器、置信度与 NMS。连接本机后端后可检测上传图片和摄像头画面。"
-      online="内置样图在浏览器即时重算。上传图片与摄像头调用本机后端。" />
-    <ModeTabs label="目标检测实验模式" value={mode} onChange={setMode} modes={[
-      { id: 'image', label: '多检测器图像检测', hint: '三张内置样图 / 自定义上传' },
-      { id: 'webcam', label: '实时摄像头检测', hint: 'Webcam Live · 串行防堆积推理' },
+      offline="4 张桶内实拍样图使用与后端一致的融合公式在浏览器重算。可切换 44 类和 4 类模型，调整门控阈值并开关多模态补盲。"
+      online="可上传垃圾图片或用摄像头模拟投放口，调用本机后端推理。4 张实拍样图仍可在浏览器即时重算。" />
+    <ModeTabs label="智净云联输入模式" value={mode} onChange={setMode} modes={[
+      { id: 'preset', label: '桶内实拍样图', hint: '离线切换四个现场' },
+      { id: 'upload', label: '上传垃圾图片', hint: '调用本机后端' },
+      { id: 'webcam', label: '摄像头模拟投放口', hint: '480 px 串行推理' },
     ]} />
-    {mode === 'image' && <ExperimentResource<LivePresetCandidates> chapter="ch5" filename="live_presets_candidates.json">{library => <ImageDetection library={library} backend={props.backend} />}</ExperimentResource>}
-    {mode === 'webcam' && <WebcamDetection {...props} />}
+    {mode === 'preset'
+      ? <ExperimentResource<GarbagePresetsPayload> chapter="ch5" filename="garbage/presets.json">
+        {library => <GarbageWorkbench {...bench} library={library} />}
+      </ExperimentResource>
+      : <GarbageWorkbench key={mode} {...bench} />}
+    <BlueprintCard figNo="SYS 05" tag="智净云联原型" title="硬件实机与三视角同步分拣验证">
+      <div className="grid items-start gap-4 lg:grid-cols-12">
+        <figure className="grid gap-2 lg:col-span-5">
+          <img src={expImgUrl('ch5', 'garbage/device_real.jpg')} width={720} height={960} loading="lazy" alt="智净云联实机，包含桶体、机械臂和分拣机构" className="h-64 w-full border border-[#161615]/40 bg-[#ECE8DD] object-contain sm:h-72" />
+          <figcaption className="text-xs leading-relaxed text-[#52514E]">竞赛原型将第 5 章的 44 类目标检测与第 3 章的 CLIP 语义结合，通过不确定性门控决定复核或抓取，再由机械爪将目标送入对应仓位。</figcaption>
+        </figure>
+        <figure className="grid gap-2 lg:col-span-7">
+          <video src={expImgUrl('ch5', 'garbage/demo_sorting.mp4')} controls playsInline muted loop preload="metadata" className="aspect-video w-full border border-[#161615]/40 bg-[#161615]" />
+          <figcaption className="text-xs leading-relaxed text-[#52514E]">11.5 秒实机记录。上方为上位机检测画面，左下为桶内相机，右下为机械臂执行画面。</figcaption>
+        </figure>
+      </div>
+    </BlueprintCard>
   </div>
 }
 
-function WebcamDetection({ backend }: BackendProps) {
-  const webcam = useWebcam()
-  const overlay = useRef<HTMLCanvasElement>(null)
-  const [model, setModel] = useState<'yolov8n' | 'viola_jones'>('yolov8n')
-  const [confidence, setConfidence] = useState(0.35)
-  const [nmsIou, setNmsIou] = useState(0.45)
-  const [paused, setPaused] = useState(false)
-  const [result, setResult] = useState<DetectionResult | null>(null)
-  const [snapshot, setSnapshot] = useState<string | null>(null)
-  const [error, setError] = useState('')
-  const meter = useRateMeter()
-  const caps = backend.capabilities ?? {}
+function GarbageWorkbench({ mode, library, settings, setSettings, backend }: {
+  mode: Mode; library?: GarbagePresetsPayload; settings: GarbageSettings; setSettings: (settings: GarbageSettings) => void; backend: BackendProps['backend']
+}) {
+  const [presetIndex, setPresetIndex] = useState(0)
+  const [remote, setRemote] = useState<RemoteResult | null>(null)
+  const [selected, setSelected] = useState<number | null>(null)
+  const preset = library?.presets[presetIndex]
   const online = backend.status === 'online'
-  const ready = online && (model === 'yolov8n' ? !!caps.ch5_detect : caps.ch5_viola_jones !== false)
-  const live = webcam.state === 'live'
+  const available = online && !!backend.capabilities?.[MODELS[settings.model].capability]
+  const replay = useMemo(() => preset ? replayGarbagePreset(preset, settings) : null, [preset, settings])
+  const output = replay ?? (available && remote?.settings === settings ? remote.result : null)
+  const focused = selected !== null && output?.items[selected] ? selected : null
+  const focusedItem = output?.items[focused ?? output.grasp_queue[0]?.item_index]
+  const change = (patch: Partial<GarbageSettings>) => { setSelected(null); setSettings({ ...settings, ...patch }) }
 
-  function draw(found: DetectionResult) {
-    const video = webcam.video.current
-    if (!video) return
-    const context = overlayContext(overlay.current, video.videoWidth, video.videoHeight)
-    if (!context) return
-    const sx = video.videoWidth / found.width, sy = video.videoHeight / found.height
-    const size = Math.max(12, Math.round(video.videoWidth / 40))
-    context.font = `bold ${size}px "Microsoft YaHei", sans-serif`
-    context.lineWidth = Math.max(2, video.videoWidth / 220)
-    for (const row of found.boxes) {
-      const [x1, y1, x2, y2] = row.box
-      const color = colorFor(row.label)
-      context.strokeStyle = color
-      context.strokeRect(x1 * sx, y1 * sy, (x2 - x1) * sx, (y2 - y1) * sy)
-      const text = model === 'viola_jones' ? 'face' : `${row.label} ${row.score.toFixed(2)}`
-      const width = context.measureText(text).width + 8
-      const top = Math.max(0, y1 * sy - size - 6)
-      context.fillStyle = color
-      context.fillRect(x1 * sx, top, width, size + 6)
-      context.fillStyle = '#FFFFFF'
-      context.fillText(text, x1 * sx + 4, top + size)
-    }
+  function choose(entry: GarbagePreset, index: number) {
+    setPresetIndex(index)
+    change({ material_hint: entry.recommended_hint })
   }
 
-  useSerialLoop(live && !paused && ready, async () => {
-    const video = webcam.video.current
-    const frame = video && captureFrame(video, 480, 0.72)
-    if (!frame) return
-    const started = performance.now()
-    const body = model === 'viola_jones' ? { image: frame.url, model: 'viola_jones' }
-      : { image: frame.url, model: 'yolov8n', mode: 'full', threshold: confidence, nms_iou: nmsIou }
-    const found = await postJson<DetectionResult>('/api/ch5/detect', body)
-    meter.tick(performance.now() - started)
-    setResult(found)
-    draw(found)
-  }, cause => { setPaused(true); setError(`实时检测已暂停：${errorText(cause)}`) })
-
-  useEffect(() => { if (!live) { setResult(null); setPaused(false) } }, [live])
-
-  function togglePause() {
-    const video = webcam.video.current
-    if (!video) return
-    if (paused) { setError(''); void video.play(); setPaused(false) } else { video.pause(); setPaused(true) }
-  }
-  function freeze() {
-    const video = webcam.video.current
-    if (!video || !video.videoWidth) return
-    const canvas = document.createElement('canvas')
-    canvas.width = video.videoWidth
-    canvas.height = video.videoHeight
-    const context = canvas.getContext('2d')!
-    context.drawImage(video, 0, 0)
-    if (overlay.current) context.drawImage(overlay.current, 0, 0)
-    setSnapshot(canvas.toDataURL('image/jpeg', 0.9))
-  }
-  const counts = Object.entries(result?.class_counts ?? {})
-
-  return <BlueprintCard figNo="LIVE 05-B" tag="Webcam Live" title="实时摄像头目标检测：480 px 截帧 → 后端推理 → 叠加画布" headerRight={<EngineBadge online={ready} offlineText="需本机后端" />}>
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      <div className="space-y-3 lg:col-span-8">
-        <WebcamStage webcam={webcam} overlay={overlay} idleText={online ? '点击「开启摄像头」，浏览器会请求摄像头权限；画面只在本机浏览器与本机后端之间传输。' : '实时检测需要本机后端在线。'}>
-          {live && <span className="absolute start-2 top-2 bg-[#161615]/80 px-2 py-1 font-mono-tech text-[11px] text-[#F6F4EE]">
-            {paused ? '已暂停' : `${meter.stats.fps.toFixed(1)} FPS · ${meter.stats.ms.toFixed(0)} ms/帧`}
-          </span>}
-        </WebcamStage>
-        <div className="flex flex-wrap gap-2">
-          {!live ? <button type="button" disabled={!ready || webcam.state === 'starting'} onClick={() => { setError(''); meter.reset(); void webcam.start() }}
-            className="inline-flex items-center gap-1.5 border-[1.5px] border-[#161615] bg-[#FF4D00] px-4 py-2 text-xs font-bold text-white shadow-[2px_2px_0_0_#161615] disabled:opacity-40">
-            <Camera className="size-4" />开启摄像头实时识别</button>
-            : <>
-              <button type="button" className={`${labButton} inline-flex items-center gap-1.5`} onClick={togglePause}>{paused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}{paused ? '继续' : '暂停画面'}</button>
-              <button type="button" className={`${labButton} inline-flex items-center gap-1.5`} onClick={freeze}><Camera className="size-3.5" />截帧定格</button>
-              <button type="button" className={`${labButton} inline-flex items-center gap-1.5`} onClick={() => webcam.stop()}><Square className="size-3.5" />停止摄像头</button>
-            </>}
+  return <BlueprintCard figNo="LIVE 05" tag="竞赛项目迁移" title="桶内垃圾检测与多模态分拣决策">
+    <div className="grid items-start gap-4 lg:grid-cols-12">
+      <div className="min-w-0 space-y-2.5 lg:col-span-7">
+        {preset && <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="桶内实拍样图">
+            {library?.presets.map((entry, index) => <button type="button" key={entry.id} aria-pressed={index === presetIndex}
+              onClick={() => choose(entry, index)} className="min-w-0 border border-[#161615]/40 bg-white p-1 text-left hover:border-[#161615] aria-pressed:border-[#161615] aria-pressed:bg-[#ECE8DD] aria-pressed:shadow-[2px_2px_0_0_#FF4D00]">
+              <img src={expImgUrl('ch5', entry.image)} alt="" className="h-14 w-full border border-[#161615]/30 object-cover" />
+              <span className="block px-1 pt-1 text-xs font-bold">{entry.title}</span>
+              <span className="block px-1 text-[10px] text-[#52514E]">{entry.scene_tag}</span>
+            </button>)}
+          </div>
+          <StillFrame image={expImgUrl('ch5', preset.image)} alt={preset.title} output={output} selected={focused} />
+          <p className="text-xs leading-relaxed text-[#52514E]">{preset.description}</p>
+        </div>}
+        {mode === 'upload' && <UploadPanel available={available} settings={settings} output={output} selected={focused}
+          onResult={setRemote} onInput={() => setSelected(null)} />}
+        {mode === 'webcam' && <GarbageWebcam available={available} settings={settings} output={output} selected={focused} onResult={setRemote} />}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#52514E]">
+          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 border-2 border-[#1D4ED8]" />仓位色实框为自动分拣</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 border-2 border-dashed border-[#FF4D00]" />橙色虚框为拦截复核</span>
+          <span className="font-mono-tech">+ #n 为抓取中心与队列序号</span>
         </div>
-        <StatusLine error={webcam.error || error} />
-        {snapshot && <figure className="space-y-1.5 border border-[#161615]/30 bg-[#F6F4EE] p-2">
-          <img src={snapshot} alt="定格帧与检测框" className="w-full max-w-md border border-[#161615]/40" />
-          <figcaption className="flex flex-wrap items-center gap-2 text-xs text-[#52514E]">定格帧（含检测框）仅保存在浏览器内存中。
-            <button type="button" className={labButton} onClick={() => downloadUrl(snapshot, 'cv-atlas-webcam-detect.jpg')}>下载</button>
-            <button type="button" className={labButton} onClick={() => setSnapshot(null)}>清除</button></figcaption>
-        </figure>}
+        {settings.multimodal && <div className="space-y-1 border-l-2 border-[#1D4ED8] bg-[#1D4ED8]/5 px-2.5 py-2 text-xs text-[#52514E]">
+          <p>融合得分 = 视觉权重 × 视觉分布 + CLIP 权重 × 语义分布 + 材质权重 × 传感先验</p>
+          {focusedItem && <p className="font-mono-tech">当前目标权重　视觉 {focusedItem.weights.vision.toFixed(2)} / CLIP {focusedItem.weights.clip.toFixed(2)} / 材质 {focusedItem.weights.sensor.toFixed(2)}</p>}
+          {output?.items.some(row => !row.clip_probs) && <p>当前有候选缺少 CLIP 得分，系统对该框的可用权重重新归一化。每批实测最多 {library?.clip_limit ?? 8} 个裁剪。</p>}
+        </div>}
       </div>
-      <div className="space-y-4 lg:col-span-4">
-        <div className="space-y-2">
-          <div className="font-mono-tech text-[11px] font-bold">检测器</div>
-          <div className="grid grid-cols-2 gap-1.5">
-            <button type="button" className={chipButton} aria-pressed={model === 'yolov8n'} disabled={online && !caps.ch5_detect} onClick={() => setModel('yolov8n')}>YOLOv8n（COCO 80 类）</button>
-            <button type="button" className={chipButton} aria-pressed={model === 'viola_jones'} onClick={() => setModel('viola_jones')}>Viola–Jones 人脸</button>
+      <div className="min-w-0 space-y-3 lg:col-span-5">
+        <fieldset className="space-y-1.5">
+          <legend className="mb-1 text-xs font-bold">检测模型</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.keys(MODELS) as GarbageModelKey[]).map(key => <button key={key} type="button" className={chipButton}
+              aria-pressed={settings.model === key} disabled={mode !== 'preset' && online && !backend.capabilities?.[MODELS[key].capability]}
+              onClick={() => change({ model: key })}>{MODELS[key].label}</button>)}
+          </div>
+        </fieldset>
+        {mode !== 'preset' && !available && <p className="text-xs text-[#52514E]">{online ? '当前后端缺少所选模型权重。' : '此输入模式需要连接本机后端。'}</p>}
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+          {SLIDERS.map(([key, label, min, max]) => <label key={key} className="block text-xs font-mono-tech">
+            <span className="flex justify-between gap-1"><span>{label}</span><strong>{settings[key].toFixed(2)}</strong></span>
+            <input type="range" className={`bp-slider mt-1 ${key === 'conf' ? '' : 'bp-slider-cobalt'}`}
+              min={min} max={max} step={.01} value={settings[key]} onChange={event => change({ [key]: Number(event.target.value) })} />
+          </label>)}
+        </div>
+        <div className="space-y-2 border border-[#1D4ED8]/50 bg-[#1D4ED8]/5 p-2.5">
+          <label className="flex items-start gap-2 text-xs font-bold">
+            <input type="checkbox" className="mt-0.5 accent-[#1D4ED8]" checked={settings.multimodal} onChange={event => change({ multimodal: event.target.checked })} />
+            启用多模态补盲（CLIP 语义 + 传感融合）
+          </label>
+          <div className="flex flex-wrap gap-1" role="group" aria-label="材质传感模拟">
+            {(Object.keys(HINTS) as MaterialHintKey[]).map(key => <button type="button" key={key} className={chipButton} disabled={!settings.multimodal}
+              aria-pressed={settings.material_hint === key} onClick={() => change({ material_hint: key })}>{HINTS[key]}</button>)}
           </div>
         </div>
-        {model === 'yolov8n' && <>
-          <label className="block text-xs"><span className="font-mono-tech">Conf 置信度阈值 = {confidence.toFixed(2)}</span>
-            <input type="range" className="bp-slider mt-2" min={0.05} max={0.95} step={0.05} value={confidence} onChange={event => setConfidence(Number(event.target.value))} /></label>
-          <label className="block text-xs"><span className="font-mono-tech">NMS IoU 阈值 = {nmsIou.toFixed(2)}</span>
-            <input type="range" className="bp-slider bp-slider-cobalt mt-2" min={0.1} max={0.9} step={0.05} value={nmsIou} onChange={event => setNmsIou(Number(event.target.value))} /></label>
-        </>}
-        <div className="grid grid-cols-2 gap-2">
-          <MetricTile label="实时帧率" value={live ? `${meter.stats.fps.toFixed(1)} FPS` : '—'} sub={`已处理 ${meter.stats.frames} 帧`} accent="positive" />
-          <MetricTile label="单帧往返" value={live ? `${meter.stats.ms.toFixed(0)} ms` : '—'} sub={result ? `后端推理 ${result.elapsed_ms} ms` : '截帧 + 传输 + 推理'} accent="cobalt" />
-          <MetricTile label="当前目标数" value={result ? result.boxes.length : '—'} sub={result ? `${result.width}×${result.height} 输入` : ''} accent="signal" />
-          <MetricTile label="推理设备" value={result?.device ?? '—'} sub={result?.model} />
-        </div>
-        <div className="border border-[#161615] bg-[#F6F4EE] p-3">
-          <div className="mb-2 font-mono-tech text-[11px] font-bold">当前帧类别计数</div>
-          {counts.length ? <HorizontalBarList unit="" items={counts.map(([label, value]) => ({ label, value, color: colorFor(label) }))} />
-            : <p className="text-xs text-[#52514E]">{live ? '当前帧未检出目标' : '开启摄像头后实时更新'}</p>}
-        </div>
-        <p className="text-xs leading-relaxed text-[#52514E]">每次只有一个请求在途：上一帧结果返回后才截取下一帧，网络或 CPU 较慢时帧率自动降低，而不会积压请求、画面越来越滞后。离开本页、切换模式或页面切到后台时摄像头会被释放。</p>
+        <GarbageMetrics output={output} mode={mode} />
       </div>
     </div>
+    <QueueTable output={output} selected={focused} onSelect={index => setSelected(index === focused ? null : index)} />
   </BlueprintCard>
 }
 
-function ImageDetection({ library, backend }: { library: LivePresetCandidates; backend: BackendProps['backend'] }) {
-  const [preset, setPreset] = useState<DetectionPreset>('dense_traffic')
-  const [upload, setUpload] = useState<string | null>(null)
-  const [detector, setDetector] = useState<Detector>('yolov8n_tiles')
-  const [highlight, setHighlight] = useState(true)
-  const [confidence, setConfidence] = useState(.25)
-  const [nmsIou, setNmsIou] = useState(.45)
-  const [scaleFactor, setScaleFactor] = useState(1.1)
-  const [neighbors, setNeighbors] = useState(5)
-  const [result, setResult] = useState<DetectionResult | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const active = useRef<AbortController | null>(null)
-  const inputVersion = useRef(0)
-  const sample = library.presets[preset]
-  const image = upload ?? expImgUrl(sample.chapter, sample.image)
-  const online = backend.status === 'online'
-  const caps = backend.capabilities
-  const available: Record<LiveDetector, boolean> = {
-    yolov8n: online && !!caps?.ch5_detect,
-    yolov8n_tiles: online && !!caps?.ch5_detect,
-    faster_rcnn: online && !!caps?.ch5_faster_rcnn,
-    viola_jones: online && caps?.ch5_viola_jones !== false,
-  }
-  const selected = detector === 'street_compare' ? 'faster_rcnn' : detector
-  const comparison = !upload && detector === 'street_compare'
-  const offline = useMemo(() => {
-    if (upload) return null
-    const matched = sample.detectors[selected]
-    const kept = filterAndSuppress(matched.boxes, confidence, nmsIou).slice(0, 300)
-    const full = selected === 'yolov8n_tiles' || comparison
-      ? filterAndSuppress(sample.detectors.yolov8n.boxes, confidence, nmsIou).slice(0, 300) : []
-    const boxes = selected === 'yolov8n_tiles' ? kept.map(row => ({ ...row, new_from_tiles: !full.some(other => other.label === row.label && iou(other.box, row.box) >= .5) })) : kept
-    return { ...matched, boxes, width: sample.width, height: sample.height, device: library.device,
-      full_count: full.length, new_count: boxes.filter(row => row.new_from_tiles).length, full }
-  }, [upload, sample, selected, confidence, nmsIou, comparison, library.device])
-  const output = upload ? result : offline
-  const counts = classCounts(output?.boxes ?? [])
-  const showDiff = selected === 'yolov8n_tiles' && highlight
-  const hasHaarControls = upload !== null && selected === 'viola_jones'
-
-  useEffect(() => () => { ++inputVersion.current; active.current?.abort() }, [])
-
-  function clearResult() {
-    active.current?.abort()
-    active.current = null
-    setResult(null)
-    setBusy(false)
-    setError('')
-  }
-
-  function choose(id: DetectionPreset) {
-    ++inputVersion.current
-    clearResult()
-    setPreset(id)
-    setUpload(null)
-    setDetector(PRESET_INFO[id].detector)
-    setHighlight(true)
-    setConfidence(.25)
-    setNmsIou(.45)
-  }
-
-  async function run(target: string, model: LiveDetector) {
-    if (!available[model]) return
-    active.current?.abort()
-    const request = new AbortController()
-    active.current = request
-    setBusy(true)
-    setResult(null)
-    setError('')
-    try {
-      const settings = model === 'viola_jones' ? { model, scale_factor: scaleFactor, min_neighbors: neighbors }
-        : { model: model === 'faster_rcnn' ? model : 'yolov8n', mode: model === 'yolov8n_tiles' ? 'tiles' : 'full', threshold: confidence, nms_iou: nmsIou }
-      const found = await postJson<DetectionResult>('/api/ch5/detect', { image: target, ...settings }, request.signal)
-      if (!request.signal.aborted) setResult(found)
-    } catch (cause) {
-      if (!request.signal.aborted) setError(errorText(cause))
-    } finally {
-      if (active.current === request) {
-        active.current = null
-        setBusy(false)
-      }
-    }
-  }
-
-  function annotations(boxes: DetectionResult['boxes'], color: string, difference = false) {
-    return boxes.map(row => {
-      const added = difference && row.new_from_tiles
-      return { box: row.box, color: added ? GREEN : color, thick: added,
-        title: hasHaarControls ? 'face' : `${added ? '切片新增 · ' : ''}${row.label} ${row.score.toFixed(2)}` }
-    })
-  }
-
-  return <BlueprintCard figNo="LIVE 05-A" tag="目标检测" title="三张实景样图与自定义检测" headerRight={upload ? <EngineBadge online={online} offlineText="需本机后端" /> : <EngineBadge online={false} offlineText="浏览器筛选实测候选框" />}>
-    <div className="space-y-4">
-      <div className="grid gap-2 sm:grid-cols-3" aria-label="内置检测样图">
-        {(Object.keys(PRESET_INFO) as DetectionPreset[]).map(id => {
-          const info = PRESET_INFO[id]
-          const entry = library.presets[id]
-          return <button key={id} type="button" aria-pressed={!upload && id === preset} onClick={() => choose(id)}
-            className="flex min-w-0 items-center gap-2 border border-[#161615]/40 bg-white p-1.5 text-left hover:border-[#161615] aria-pressed:border-[#161615] aria-pressed:bg-[#ECE8DD] aria-pressed:shadow-[2px_2px_0_0_#FF4D00] sm:block">
-            <img src={expImgUrl(entry.chapter, entry.image)} alt="" className="h-16 w-24 shrink-0 border border-[#161615]/30 object-cover sm:h-24 sm:w-full" />
-            <span className="block p-1 text-xs font-bold">{info.label}<span className="mt-1 block font-mono-tech text-[10px] font-normal text-[#52514E]">{info.hint}</span></span>
-          </button>
-        })}
-      </div>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-3">
-          {comparison && offline ? <div className="grid gap-2 sm:grid-cols-2">
-            <figure className="space-y-1.5">
-              <figcaption className="font-mono-tech text-xs font-bold">YOLOv8n · {offline.full_count} 框</figcaption>
-              <BoxOverlay src={image} width={offline.width} height={offline.height} boxes={annotations(offline.full, ORANGE)} alt="林荫街景的 YOLOv8n 检测框" />
-            </figure>
-            <figure className="space-y-1.5">
-              <figcaption className="font-mono-tech text-xs font-bold">Faster R-CNN · {offline.boxes.length} 框</figcaption>
-              <BoxOverlay src={image} width={offline.width} height={offline.height} boxes={annotations(offline.boxes, BLUE)} alt="同一林荫街景的 Faster R-CNN 检测框" />
-            </figure>
-          </div> : output ? <BoxOverlay src={image} width={output.width} height={output.height}
-            boxes={annotations(output.boxes, selected === 'faster_rcnn' || selected === 'viola_jones' ? BLUE : ORANGE, showDiff)} alt="当前图像及检测框" />
-            : <img src={image} alt="待检测图片" className="w-full border border-[#161615]/40" />}
-          {showDiff && output && <p className="text-xs text-[#52514E]">全图 {output.full_count} 框 → 切片 {output.boxes.length} 框。亮绿框为切片预测中与全图同类框 IoU 均低于 0.5 的框。</p>}
-        </div>
-        <div className="min-w-0 space-y-3">
-          <label className="block text-xs font-semibold">上传自定义图片（≤ 8 MiB）
-            <input type="file" accept={acceptImages} disabled={!online} className="mt-1 block w-full text-xs disabled:opacity-40" onChange={async event => {
-              const file = event.currentTarget.files?.[0]
-              event.currentTarget.value = ''
-              if (!file) return
-              const version = ++inputVersion.current
-              try {
-                const next = await readImageFile(file)
-                if (version !== inputVersion.current) return
-                const model = available[selected] ? selected : DETECTORS.find(([id]) => available[id])?.[0] ?? selected
-                clearResult()
-                setUpload(next)
-                setDetector(model)
-                void run(next, model)
-              } catch (cause) { if (version === inputVersion.current) setError(errorText(cause)) }
-            }} />
-          </label>
-          <div className="flex flex-wrap gap-1.5" aria-label="检测器">
-            {DETECTORS.map(([id, name]) => <button type="button" key={id} className={chipButton} disabled={!!upload && !available[id]} aria-pressed={detector === id} onClick={() => {
-              clearResult()
-              setDetector(id)
-              if (upload) void run(upload, id)
-            }}>{name}</button>)}
-            {!upload && preset === 'street_occluded' && <button type="button" className={chipButton} aria-pressed={comparison} onClick={() => setDetector('street_compare')}>同图对照</button>}
-          </div>
-          {selected === 'yolov8n_tiles' && <div className="flex flex-wrap gap-1.5" aria-label="SAHI 叠框视图">
-            <button type="button" className={chipButton} aria-pressed={!highlight} onClick={() => setHighlight(false)}>切片框</button>
-            <button type="button" className={chipButton} aria-pressed={highlight} onClick={() => setHighlight(true)}>差异高亮</button>
-          </div>}
-          {hasHaarControls ? <>
-            <label className="block text-xs">scaleFactor {scaleFactor.toFixed(2)}
-              <input type="range" className="bp-slider mt-2" min={1.05} max={1.4} step={.05} value={scaleFactor} onChange={event => { clearResult(); setScaleFactor(Number(event.target.value)) }} /></label>
-            <label className="block text-xs">minNeighbors {neighbors}
-              <input type="range" className="bp-slider bp-slider-cobalt mt-2" min={1} max={12} value={neighbors} onChange={event => { clearResult(); setNeighbors(Number(event.target.value)) }} /></label>
-          </> : <>
-            <label className="block text-xs font-mono-tech">Conf 置信度 {confidence.toFixed(2)}
-              <input type="range" className="bp-slider mt-2" min={library.conf_floor} max={.95} step={.05} value={confidence} onChange={event => { clearResult(); setConfidence(Number(event.target.value)) }} /></label>
-            <label className="block text-xs font-mono-tech">NMS IoU {nmsIou.toFixed(2)}
-              <input type="range" className="bp-slider bp-slider-cobalt mt-2" min={.1} max={.9} step={.05} value={nmsIou} onChange={event => { clearResult(); setNmsIou(Number(event.target.value)) }} /></label>
-          </>}
-          {!upload && selected === 'viola_jones' && <p className="text-xs text-[#52514E]">Haar 滑块使用级联判别分数的 sigmoid 映射，范围为 0–1。</p>}
-          {upload && <button type="button" className={`${labButton} w-full`} disabled={!available[selected] || busy} onClick={() => void run(upload, selected)}>按当前参数检测</button>}
-          <StatusLine busy={busy ? '正在调用本机后端…' : ''} error={error} />
-          {output && <div className="grid grid-cols-2 gap-2">
-            <MetricTile label={comparison ? 'YOLOv8n → Faster R-CNN' : '保留检测框'} value={comparison ? `${offline?.full_count} → ${output.boxes.length}` : output.boxes.length} accent="cobalt" />
-            <MetricTile label={upload ? '后端推理' : '候选导出时实测推理'} value={`${output.elapsed_ms} ms`} sub={`${output.tiles} 次输入 · ${output.device}${comparison ? ' · Faster R-CNN' : ''}`} />
-            {showDiff && <MetricTile label="切片新增框" value={`+${output.new_count ?? 0}`} accent="positive" />}
-          </div>}
-          <div className="border border-[#161615] bg-[#F6F4EE] p-3">
-            <div className="mb-2 font-mono-tech text-xs font-bold">{comparison ? 'Faster R-CNN 类别计数' : '当前类别计数'}</div>
-            {counts.length ? <HorizontalBarList unit="" items={counts.map(([label, value]) => ({ label, value, color: colorFor(label) }))} />
-              : <p className="text-xs text-[#52514E]">{output ? '当前阈值下无检测框' : '检测完成后更新'}</p>}
-          </div>
-        </div>
+function GarbageMetrics({ output, mode }: { output: GarbageDetectResponse | null; mode: Mode }) {
+  const auto = output?.grasp_queue.filter(row => row.decision === 'auto_sort').length ?? 0
+  const counts: Record<GarbageBinKey, number> = { recyclable: 0, hazardous: 0, kitchen: 0, other: 0 }
+  output?.grasp_queue.forEach(row => { counts[row.bin]++ })
+  const rescued = output?.items.filter(row => row.rescued).length ?? 0
+  const changed = output?.items.filter(row => row.bin_corrected).length ?? 0
+  const changes = output?.multimodal && (rescued > 0 || changed > 0) ? `补盲救回 ${rescued} 件，仓位改判 ${changed} 件` : undefined
+  return <>
+    <div className="grid grid-cols-2 gap-2">
+      <MetricTile label="检出总数" value={output?.items.length ?? '—'} accent="cobalt" />
+      <MetricTile label="自动分拣" value={output ? auto : '—'} sub={changes} accent="positive" />
+      <MetricTile label="拦截复核" value={output ? output.items.length - auto : '—'} accent="signal" />
+      <MetricTile label={mode === 'preset' ? '离线重算 / 实测耗时' : '本机推理耗时'}
+        value={output ? `${(output.elapsed_ms + output.clip_ms).toFixed(1)} ms` : '—'}
+        sub={output ? `${mode === 'preset' ? '导出实测' : '后端'} ${output.device}，YOLO ${output.elapsed_ms} ms${output.clip_ms ? ` + CLIP ${output.clip_ms} ms` : ''}` : undefined} />
+    </div>
+    <div className="space-y-1.5">
+      <h3 className="text-xs font-bold">国标四分类仓位</h3>
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+        {BIN_KEYS.map(key => <div key={key} className="flex items-center justify-between gap-1 border border-[#161615]/20 bg-white px-1.5 py-1 text-[11px]"
+          style={{ borderTop: `2px solid ${GARBAGE_BINS[key].color}` }}>
+          <span>{GARBAGE_BINS[key].label}</span><strong className="font-mono-tech" style={{ color: GARBAGE_BINS[key].color }}>{output ? counts[key] : '—'}</strong>
+        </div>)}
       </div>
     </div>
-  </BlueprintCard>
+  </>
+}
+
+function frameAnnotations(output: GarbageDetectResponse, selected: number | null) {
+  return output.grasp_queue.map(step => {
+    const row = output.items[step.item_index]
+    return { box: row.box, color: stepColor(step), marker: `#${step.step}`, thick: step.item_index === selected,
+      dashed: step.decision === 'review', title: `${labelFor(row.label)}${row.rescued || row.bin_corrected ? ' 补盲' : ''}` }
+  })
+}
+
+function StillFrame({ image, alt, output, selected }: { image: string; alt: string; output: GarbageDetectResponse | null; selected: number | null }) {
+  return output ? <BoxOverlay src={image} width={output.width} height={output.height} boxes={frameAnnotations(output, selected)} alt={alt} />
+    : <img src={image} alt={alt} className="block w-full border border-[#161615]/40 bg-[#ECE8DD]" />
+}
+
+function UploadPanel({ available, settings, output, selected, onResult, onInput }: {
+  available: boolean; settings: GarbageSettings; output: GarbageDetectResponse | null; selected: number | null
+  onResult: (result: RemoteResult | null) => void; onInput: () => void
+}) {
+  const [image, setImage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const picked = useRef(0)
+  useEffect(() => () => { picked.current++ }, [])
+  useEffect(() => {
+    if (!available || !image) { setBusy(false); return }
+    const request = new AbortController()
+    setBusy(true)
+    setError('')
+    const timer = window.setTimeout(() => {
+      void detect(image, settings, request.signal)
+        .then(result => { if (!request.signal.aborted) onResult({ settings, result }) })
+        .catch(cause => { if (!request.signal.aborted) setError(errorText(cause)) })
+        .finally(() => { if (!request.signal.aborted) setBusy(false) })
+    }, 250)
+    return () => { window.clearTimeout(timer); request.abort() }
+  }, [available, image, settings, attempt, onResult])
+
+  return <div className="space-y-2">
+    <label className="block border border-[#161615]/40 bg-white p-3 text-xs font-bold">上传垃圾图片（≤ 8 MiB）
+      <input type="file" accept={acceptImages} disabled={!available} className="mt-2 block w-full text-xs disabled:opacity-45" onChange={async event => {
+        const file = event.currentTarget.files?.[0]
+        event.currentTarget.value = ''
+        if (!file) return
+        const current = ++picked.current
+        try {
+          const next = await readImageFile(file)
+          if (current !== picked.current) return
+          onInput()
+          onResult(null)
+          setImage(next)
+          setAttempt(value => value + 1)
+        } catch (cause) { if (current === picked.current) setError(errorText(cause)) }
+      }} />
+    </label>
+    {image ? <StillFrame image={image} alt="上传的垃圾图片" output={output} selected={selected} />
+      : <div className="grid aspect-video place-items-center border border-[#161615]/40 bg-[#ECE8DD] p-4 text-center text-xs text-[#52514E]">选择一张 JPEG、PNG、WebP 或 BMP 图片</div>}
+    <StatusLine busy={busy ? '正在分析图片…' : ''} error={error} />
+    {error && image && <button type="button" className={labButton} disabled={!available || busy} onClick={() => setAttempt(value => value + 1)}>重新检测</button>}
+  </div>
+}
+
+function drawFrame(context: CanvasRenderingContext2D, output: GarbageDetectResponse, selected: number | null) {
+  const annotations = frameAnnotations(output, selected).sort((a, b) => Number(a.thick) - Number(b.thick))
+  context.save()
+  context.font = 'bold 11px system-ui, sans-serif'
+  context.textBaseline = 'top'
+  for (const { box: [left, top, right, bottom], color, title, marker, dashed, thick } of annotations) {
+    context.lineWidth = thick ? 3 : 2
+    context.strokeStyle = color
+    context.setLineDash(dashed ? [5, 3] : [])
+    context.strokeRect(left, top, right - left, bottom - top)
+    context.setLineDash([])
+    const badgeWidth = Math.min(output.width, context.measureText(title).width + 8)
+    const badgeLeft = Math.max(0, Math.min(left, output.width - badgeWidth))
+    const badgeTop = top < 15 ? top : top - 15
+    context.fillStyle = color
+    context.fillRect(badgeLeft, badgeTop, badgeWidth, 15)
+    context.fillStyle = '#FFFFFF'
+    context.fillText(title, badgeLeft + 4, badgeTop + 2, badgeWidth - 8)
+    const cx = (left + right) / 2, cy = (top + bottom) / 2
+    context.beginPath()
+    context.moveTo(cx - 5, cy)
+    context.lineTo(cx + 5, cy)
+    context.moveTo(cx, cy - 5)
+    context.lineTo(cx, cy + 5)
+    context.strokeStyle = '#161615'
+    context.lineWidth = 3
+    context.stroke()
+    context.strokeStyle = '#FFFFFF'
+    context.lineWidth = 1
+    context.stroke()
+    context.fillStyle = '#161615'
+    context.fillRect(cx + 6, cy - 7, context.measureText(marker).width + 4, 14)
+    context.fillStyle = '#FFFFFF'
+    context.fillText(marker, cx + 8, cy - 6)
+  }
+  context.restore()
+}
+
+function GarbageWebcam({ available, settings, output, selected, onResult }: {
+  available: boolean; settings: GarbageSettings; output: GarbageDetectResponse | null; selected: number | null
+  onResult: (result: RemoteResult | null) => void
+}) {
+  const webcam = useWebcam()
+  const overlay = useRef<HTMLCanvasElement>(null)
+  const request = useRef<AbortController | null>(null)
+  const lastFrame = useRef<{ url: string; result: GarbageDetectResponse } | null>(null)
+  const [paused, setPaused] = useState(false)
+  const [error, setError] = useState('')
+  const live = webcam.state === 'live'
+  const active = live && available && !paused
+
+  useEffect(() => () => request.current?.abort(), [])
+  const stop = webcam.stop
+  useEffect(() => {
+    if (!available && live) stop()
+    if (!available || !live) {
+      request.current?.abort()
+      lastFrame.current = null
+      onResult(null)
+    }
+  }, [available, live, onResult, stop])
+  useLayoutEffect(() => {
+    const canvas = overlay.current
+    if (!output) { canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height); return }
+    const context = overlayContext(canvas, output.width, output.height)
+    if (context) drawFrame(context, output, selected)
+  }, [output, selected])
+
+  useSerialLoop(active, async () => {
+    const video = webcam.video.current
+    const frame = video ? captureFrame(video, 480) : null
+    if (!frame) return
+    const controller = new AbortController()
+    request.current = controller
+    try {
+      const result = await detect(frame.url, settings, controller.signal)
+      if (!controller.signal.aborted) {
+        lastFrame.current = { url: frame.url, result }
+        onResult({ settings, result })
+      }
+    } catch (cause) {
+      if (!controller.signal.aborted) throw cause
+    } finally {
+      if (request.current === controller) request.current = null
+    }
+  }, cause => { setError(errorText(cause)); setPaused(true); webcam.video.current?.pause() })
+
+  async function snapshot() {
+    const frame = lastFrame.current
+    if (!frame || frame.result !== output) return
+    try {
+      const image = new Image()
+      image.src = frame.url
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      const context = overlayContext(canvas, frame.result.width, frame.result.height)
+      if (!context) return
+      context.drawImage(image, 0, 0)
+      drawFrame(context, frame.result, selected)
+      downloadUrl(canvas.toDataURL('image/png'), 'zhijing-garbage-frame.png')
+    } catch (cause) { setError(errorText(cause)) }
+  }
+
+  return <div className="space-y-2">
+    <WebcamStage webcam={webcam} overlay={overlay} idleText={available ? '开启摄像头，将垃圾放在镜头前模拟投放。' : '摄像头检测需要已连接的本机后端和所选模型。'}>
+      {live && paused && <span className="absolute right-2 top-2 bg-[#161615] px-2 py-1 text-xs text-white">已暂停</span>}
+    </WebcamStage>
+    <div className="flex flex-wrap gap-1.5">
+      {!live ? <button type="button" className={labButton} disabled={!available || webcam.state === 'starting'} onClick={() => {
+        setError(''); setPaused(false); void webcam.start()
+      }}><Camera className="mr-1 inline size-4" />开启摄像头</button> : <>
+        <button type="button" className={labButton} onClick={() => {
+          if (paused) {
+            setError('')
+            void webcam.video.current?.play().then(() => setPaused(false)).catch(cause => setError(errorText(cause)))
+          } else {
+            request.current?.abort()
+            webcam.video.current?.pause()
+            setPaused(true)
+          }
+        }}>{paused ? <Play className="mr-1 inline size-4" /> : <Pause className="mr-1 inline size-4" />}{paused ? '继续检测' : '暂停'}</button>
+        <button type="button" className={labButton} disabled={!output} onClick={() => void snapshot()}><Download className="mr-1 inline size-4" />截帧下载</button>
+        <button type="button" className={labButton} onClick={() => { request.current?.abort(); stop(); setError('') }}><Square className="mr-1 inline size-4" />停止</button>
+      </>}
+    </div>
+    <StatusLine busy={active && !output ? '正在分析摄像头画面…' : ''} error={webcam.error || error} />
+    <p className="text-xs text-[#52514E]">新的一帧会在上一帧返回后发送。下载图使用最后一张带检测结果的输入帧。</p>
+  </div>
+}
+
+function QueueTable({ output, selected, onSelect }: { output: GarbageDetectResponse | null; selected: number | null; onSelect: (index: number) => void }) {
+  return <section className="mt-4 space-y-2 border-t border-[#161615]/30 pt-3">
+    <h3 className="text-sm font-bold">机械爪抓取优先级队列</h3>
+    {!output?.grasp_queue.length ? <p className="text-xs text-[#52514E]">{output ? '当前 Conf 阈值下无检出，可下调阈值查看候选框。' : '检测完成后显示抓取队列和仓位明细。'}</p>
+      : <div className="overflow-x-auto border border-[#161615]/40 bg-white">
+        <table className="w-full min-w-[630px] text-left text-xs">
+          <thead className="bg-[#ECE8DD] text-[#161615]"><tr>
+            {['序号 / 目标', '单视觉仓位与得分', '融合仓位与状态', '中心 / 开度', '抓取与投放建议'].map(title => <th scope="col" key={title} className="px-2 py-2">{title}</th>)}
+          </tr></thead>
+          <tbody>{output.grasp_queue.map(step => {
+            const row = output.items[step.item_index]
+            const active = step.item_index === selected
+            return <tr key={step.item_index} className={`border-t border-[#161615]/20 align-top ${active ? 'bg-[#1D4ED8]/10' : 'hover:bg-[#F6F4EE]'}`}
+              onClick={() => onSelect(step.item_index)}>
+              <th scope="row" className="px-2 py-1.5 font-normal">
+                <button type="button" className={chipButton} aria-pressed={active} onClick={event => { event.stopPropagation(); onSelect(step.item_index) }}>
+                  #{step.step} {labelFor(step.label)}
+                </button>
+              </th>
+              <td className="px-2 py-1.5"><span style={{ color: GARBAGE_BINS[row.vision_bin].color }}>{GARBAGE_BINS[row.vision_bin].label}</span> {row.score.toFixed(2)}
+                <div className="mt-0.5 text-[#52514E]">{row.uncertain ? '复核' : '自动'}，Δs {row.vision_margin.toFixed(2)}</div></td>
+              <td className="px-2 py-1.5">{output.multimodal ? <>
+                <span style={{ color: GARBAGE_BINS[row.fused_bin].color }}>{GARBAGE_BINS[row.fused_bin].label}</span> {row.fused_score.toFixed(2)}
+                <div className="mt-0.5 text-[#52514E]">{row.fused_decision === 'auto_sort' ? '自动' : '复核'}{row.rescued ? '，补盲救回' : ''}{row.bin_corrected ? '，仓位改判' : ''}</div>
+              </> : <span className="text-[#52514E]">多模态已关闭</span>}</td>
+              <td className="px-2 py-1.5 whitespace-nowrap font-mono-tech">({step.center.map(value => value.toFixed(2)).join(', ')})<div>{step.gripper_mm} mm</div></td>
+              <td className="px-2 py-1.5"><strong>{step.action}</strong><div className="mt-0.5 text-[#52514E]">{step.tip}</div></td>
+            </tr>
+          })}</tbody>
+        </table>
+      </div>}
+  </section>
 }

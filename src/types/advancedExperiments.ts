@@ -101,6 +101,90 @@ export interface LivePresetCandidates {
   }>
 }
 
+export type GarbageBinKey = 'recyclable' | 'hazardous' | 'kitchen' | 'other'
+export type GarbageModelKey = 'yolo44' | 'yolo4'
+export type MaterialHintKey = 'none' | 'metal' | 'plastic_paper' | 'organic_wet' | 'battery_chem'
+export type GarbageDecision = 'auto_sort' | 'review'
+export type GarbageScores = Record<GarbageBinKey, number>
+
+export interface GarbageSettings {
+  model: GarbageModelKey
+  conf: number
+  nms_iou: number
+  tau_c: number
+  tau_d: number
+  multimodal: boolean
+  material_hint: MaterialHintKey
+}
+
+export interface GarbageCandidate extends Detection {
+  vision_bin: GarbageBinKey
+  second_score: number
+  second_bin: GarbageBinKey | null
+  tip: string
+  clip_probs: GarbageScores | null
+  clip_top_bin: GarbageBinKey | null
+  clip_top_score: number | null
+}
+
+export interface GarbageItem extends GarbageCandidate {
+  vision_probs: GarbageScores
+  vision_margin: number
+  vision_decision: GarbageDecision
+  uncertain: boolean
+  decision: GarbageDecision
+  weights: { vision: number; clip: number; sensor: number }
+  fused_probs: GarbageScores
+  fused_bin: GarbageBinKey
+  fused_score: number
+  fused_margin: number
+  fused_decision: GarbageDecision
+  rescued: boolean
+  bin_corrected: boolean
+  center: Point
+  size: Point
+  gripper_mm: number
+}
+
+export interface GarbageGraspStep {
+  step: number
+  item_index: number
+  label: string
+  bin: GarbageBinKey
+  decision: GarbageDecision
+  center: Point
+  gripper_mm: number
+  action: string
+  tip: string
+}
+
+interface GarbageTimings { elapsed_ms: number; clip_ms: number; device: string }
+
+export interface GarbageDetectResponse extends GarbageTimings {
+  width: number
+  height: number
+  model: GarbageModelKey
+  multimodal: boolean
+  material_hint: MaterialHintKey
+  items: GarbageItem[]
+  grasp_queue: GarbageGraspStep[]
+}
+
+export interface GarbagePreset extends SampleComparison {
+  id: string
+  title: string
+  scene_tag: string
+  description: string
+  recommended_hint: MaterialHintKey
+  models: Record<GarbageModelKey, GarbageTimings & { candidates: GarbageCandidate[] }>
+}
+
+export interface GarbagePresetsPayload {
+  conf_floor: number
+  clip_limit: number
+  presets: GarbagePreset[]
+}
+
 export interface FaceFold { fold: number; threshold: number; accuracy: number; true_accepts_at_target: number; false_accepts_at_target: number }
 interface FaceEvaluation {
   accuracy: number; auc: number; tar: number; far: number; false_accepts: number; negative_count: number; folds: FaceFold[]

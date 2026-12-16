@@ -152,12 +152,50 @@ def mobilesam_ok(data, *, expected_shape, cached, cutout=False):
             and 0 <= data["iou_score"] <= 1 and 0 < data["foreground_pct"] < 100)
 
 
+def garbage_ok(data, model, multimodal=False):
+    items, queue = data["items"], data["grasp_queue"]
+    bins = ("hazardous", "recyclable", "kitchen", "other")
+    width, height = ((951, 465) if multimodal else (960, 504))
+    if (data["model"] != model or data["multimodal"] is not multimodal or not items
+            or (data["width"], data["height"]) != (width, height) or data["elapsed_ms"] <= 0
+            or len(queue) != len(items) or sorted(step["item_index"] for step in queue) != list(range(len(items)))):
+        return False
+    order = []
+    for number, step in enumerate(queue, 1):
+        row = items[step["item_index"]]
+        x1, y1, x2, y2 = row["box"]
+        vision_margin = max(0, row["score"] - row["second_score"])
+        score = row["fused_score"] if multimodal else row["score"]
+        margin = row["fused_margin"] if multimodal else vision_margin
+        decision = "review" if score < .55 or margin < .15 else "auto_sort"
+        bin_key = row["fused_bin"] if multimodal else row["vision_bin"]
+        if not (0 <= x1 < x2 <= width and 0 <= y1 < y2 <= height and row["score"] >= .25
+                and abs(row["vision_margin"] - vision_margin) < 1e-6
+                and row["uncertain"] == (row["score"] < .55 or vision_margin < .15)
+                and step["step"] == number and step["bin"] == bin_key and step["decision"] == decision
+                and np.allclose(step["center"], [(x1 + x2) / (2 * width), (y1 + y2) / (2 * height)])
+                and 25 <= step["gripper_mm"] <= 95 and step["tip"] and step["action"]):
+            return False
+        order.append((decision == "review", bins.index(bin_key), -score))
+    if order != sorted(order):
+        return False
+    if multimodal:
+        return (data["material_hint"] == "metal" and data["clip_ms"] > 0
+                and any(row["clip_top_bin"] == "recyclable" for row in items)
+                and all(set(row["clip_probs"]) == set(bins) and np.isclose(sum(row["clip_probs"].values()), 1)
+                        and np.isclose(sum(row["weights"].values()), 1) and row["weights"]["sensor"] > 0 for row in items))
+    return (data["clip_ms"] == 0 and all(row["clip_probs"] is None for row in items)
+            and (model != "yolo44" or any(row["label"] == "干电池" and row["vision_bin"] == "hazardous" for row in items)))
+
+
 def main():
     client = TestClient(app)
     state = {}
     lena, rice, voc = PUBLIC / "ch2/2a_lena_orig.png", PUBLIC / "ch4/4a_rice_orig.png", PUBLIC / "ch4/4fg_s0_orig.png"
     group = PUBLIC / "ch6/6_group_probe.jpg"
     traffic, street = PUBLIC / "ch5/sample_dense_traffic.jpg", PUBLIC / "ch5/sample_street_occluded.jpg"
+    mixed = original_url(PUBLIC / "ch5/garbage/sample_mixed_bin.jpg")
+    crusher = original_url(PUBLIC / "ch5/garbage/sample_crusher_can.jpg")
     sam = original_url(voc)
     sam_shape = cv2.imdecode(np.fromfile(str(voc), np.uint8), cv2.IMREAD_COLOR).shape[:2]
     positive = {"x": .55, "y": .45, "label": 1}
@@ -204,7 +242,8 @@ def main():
         ("GET", "/api/health", None, lambda r: r["capabilities"]["ch7_track"] is True
          and r["capabilities"]["ch7_sot"] is True and r["engines"]["ch7_sot"] in ("vittrack", "mil")
          and r["capabilities"]["ch8_pose"] is True and r["capabilities"]["ch2_xfeat"] is True
-         and r["capabilities"]["ch4_mobilesam"] is True),
+         and r["capabilities"]["ch4_mobilesam"] is True
+         and r["capabilities"]["ch5_garbage44"] is True and r["capabilities"]["ch5_garbage4"] is True),
         ("POST", "/api/ch2/process", {"image": data_url(lena), "op": "canny", "param": 100}, lambda r: r["result_image"]),
         ("POST", "/api/ch2/match", {"image1": data_url(PUBLIC / "ch2/2e_in1.png", 480), "image2": data_url(PUBLIC / "ch2/2e_in2.png", 480),
                                     "method": "orb"}, lambda r: r["inliers"] >= 0),
@@ -257,6 +296,12 @@ def main():
          lambda r: r["class_counts"].get("person", 0) > 0),
         ("POST", "/api/ch5/detect", {"image": original_url(street), "model": "faster_rcnn", "threshold": .25, "nms_iou": .45},
          lambda r: r["class_counts"].get("person", 0) >= 1),
+        ("POST", "/api/ch5/garbage_detect", {"image": mixed, "model": "yolo44", "multimodal": False},
+         lambda r: garbage_ok(r, "yolo44")),
+        ("POST", "/api/ch5/garbage_detect", {"image": mixed, "model": "yolo4", "multimodal": False},
+         lambda r: garbage_ok(r, "yolo4")),
+        ("POST", "/api/ch5/garbage_detect", {"image": crusher, "model": "yolo44", "multimodal": True, "material_hint": "metal"},
+         lambda r: garbage_ok(r, "yolo44", multimodal=True)),
         ("POST", "/api/ch6/embeddings", {"image": data_url(group)},
          lambda r: len(r["faces"]) == 3 and all(len(f["landmarks"]) == 5 and f["aligned_crop"] for f in r["faces"])),
         ("GET", "/api/ch6/class/summary", "class",
@@ -327,6 +372,8 @@ def main():
                                          f" 接缝梯度 {d['seam_gradient_direct']}→{d['seam_gradient_blend']}（{-d['seam_reduction_pct']:+.1f}%）",
             "/api/ch3/clip_zero_shot": lambda d: " ".join(f"{s['label']}:{s['prob_pct']}%" for s in d["scores"][:3]) + f" · {d['weights_source']}",
             "/api/ch5/detect": lambda d: f"{d.get('detector')} counts={d.get('class_counts')} new={d.get('new_count', '-')}",
+            "/api/ch5/garbage_detect": lambda d: f"检出 {len(d['items'])}，自动 {sum(s['decision'] == 'auto_sort' for s in d['grasp_queue'])}，"
+                                                f"补盲救回 {sum(row['rescued'] for row in d['items'])}，CLIP {d['clip_ms']} ms",
             "/api/ch4/mobilesam": lambda d: f"cached={d['encoder_cached']} Encoder {d['encoder_ms']} ms · Decoder {d['decoder_ms']} ms",
             "/api/ch6/embeddings": lambda d: f"faces={len(d['faces'])} landmarks={len(d['faces'][0]['landmarks']) if d['faces'] else 0}",
             "/api/ch6/class/summary": lambda d: f"成员 {len(d['members'])} 照片 {len(d['photos'])} 留一 Top-1 {d['cluster_stats']['loo_top1_pct']}%",

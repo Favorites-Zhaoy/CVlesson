@@ -29,6 +29,7 @@ from ch2_apps import router as ch2_apps_router
 from ch2_xfeat import DEVICE, TOP_K, load_xfeat, xfeat_cached, xfeat_correspondences
 from ch3_clip import clip_capabilities, router as clip_router, warm_up as clip_warm_up
 from ch4_mobilesam import mobilesam_available, router as mobilesam_router
+from ch5_garbage import garbage_capabilities, router as garbage_router
 from class_attendance import class_ready, router as class_router
 from ch7_sot import router as sot_router, sot_engine
 
@@ -49,6 +50,7 @@ app.include_router(sot_router)
 app.include_router(ch2_apps_router)
 app.include_router(clip_router)
 app.include_router(mobilesam_router)
+app.include_router(garbage_router)
 app.include_router(class_router)
 app.add_middleware(
     CORSMiddleware,
@@ -188,6 +190,7 @@ def health():
         "ch4_mobilesam": mobilesam_available(),
         **clip_capabilities(),
         **inference_capabilities(),
+        **garbage_capabilities(),
         **sequence_capabilities(),
         "ch7_sot": True,
     }
@@ -207,6 +210,10 @@ def health():
         avail.append("YOLOv8n 检测 / SAHI 切片")
     if capabilities.get("ch5_faster_rcnn"):
         avail.append("Faster R-CNN R50-FPN v2")
+    if capabilities["ch5_garbage44"]:
+        avail.append("智净云联 YOLOv8 桶内垃圾检测（44 类）")
+    if capabilities["ch5_garbage4"]:
+        avail.append("智净云联 YOLOv8 桶内垃圾检测（4 类）")
     avail.append("Viola–Jones Haar 级联")
     if capabilities.get("ch6_embed"):
         avail.append("YuNet + SFace 人脸" + ("（班级出勤库已就绪）" if capabilities["ch6_class"] else ""))
