@@ -204,7 +204,7 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
     <ChapterTabs tab={tab} onChange={setTab} items={[
       { id: 'basic', label: '01 / 基础原理（PPT 5.1–5.4）', desc: 'IoU · NMS · Anchor 交互图解与三代检测范式' },
       { id: 'lab', label: '02 / 上机实验（上机 5 全套 + 6-1/6-2）', desc: 'HOG+SVM、Viola–Jones、Faster/Mask R-CNN、YOLOv1/v3' },
-      { id: 'upgrade', label: '03 / 改进与对比', desc: fused && rtdetr ? '尺度门控 SAHI 融合与五种检测器对比' : 'SAHI 切片推理与检测器对比' },
+      { id: 'upgrade', label: '03 / 改进与对比', desc: 'SAHI 尺度门控、检测器对比与工业微缺拓展' },
       { id: 'live', label: '04 / 实时实验台', desc: '智净云联 · 桶内垃圾检测与多模态分拣决策台' },
     ]} />
 
@@ -412,6 +412,59 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
         </div>
       </BlueprintCard>}
       <Ch5SceneComparison />
+      <BlueprintCard figNo="UPG. 5-D" tag="工业微缺落地 · 灵眸智检"
+        title="透明柔性包装微小异物检测：基于 RT-DETR 的 WBID-DETR 与双视角闭环"
+        className="[&>header>div]:flex-wrap [&>header_h3]:whitespace-normal">
+        <div className="space-y-4">
+          <PrincipleNote title="竞赛任务与方法要点">
+            水样采集袋、输液袋等透明柔性包装容易反光，印刷文字也会干扰识别，微小异物容易漏检。项目以端到端免 NMS 的 RT-DETR-r18 为基线，加入细粒度频域特征优化器、多尺度全域特征融合和互补特征融合，形成 WBID-DETR。自制装置从正反两面交叉成像，在决策层联合判定，并按结果自动分拣。
+          </PrincipleNote>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <MetricTile label="WBID-3K mAP@0.5" value="91.8%" sub="相对 RT-DETR-r18 +3.5 pp" accent="positive" />
+            <MetricTile label="精确率 / 召回率" value="92.9% / 93.1%" sub="基线 88.7% / 87.5%" accent="signal" />
+            <MetricTile label="参数量 / 推理速度" value="23.38 M / 51.6 FPS" sub="68.2 GFLOPs" accent="cobalt" />
+            <MetricTile label="双视角融合判定率" value="98.0%" sub="单视角 93.7% → +4.3 pp（300 样本）" accent="positive" />
+          </div>
+          <Figure chapter="ch5" file="lingmou/wbid_compare.jpg" title="典型微小缺陷检测对比"
+            imgClass="w-full object-contain bg-white"
+            alt="四组微小缺陷的原图和右侧局部放大图。上两行是 RT-DETR-r18，下两行是 WBID-DETR"
+            caption="右侧为四组缺陷的局部放大图。上两行的 RT-DETR-r18 在印刷文字与反光背景下出现漏检，下两行的 WBID-DETR 检出了微小黑点、丝状异物，并标出置信度。" />
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+              <h4 className="font-mono-tech font-bold">WBID-3K 精选模型对比</h4>
+              <span className="text-[#52514E]">模型与实机数据分别来自竞赛文档《智检微缺》表 4-1 与表 4-3</span>
+            </div>
+            <DataTable label="WBID-3K 精选模型对比" columns={['模型', '来源', 'Precision', 'Recall', 'mAP@0.5', 'GFLOPs', '参数量', 'FPS']}
+              rows={[
+                ['YOLOv8L', '2023', '82.5%', '85.2%', '85.3%', '164.8', '43.61 M', '40.95'],
+                ['YOLOv12L', '2025', '84.4%', '82.5%', '87.4%', '88.5', '26.34 M', '45.32'],
+                ['DETR-DC5', 'ECCV 2020', '82.2%', '81.5%', '83.7%', '187.0', '41.00 M', '12.16'],
+                ['RT-DETR-r18（基线）', 'CVPR 2024', '88.7%', '87.5%', '88.3%', '56.9', '19.87 M', '81.50'],
+                ['RT-DETR-r34', 'CVPR 2024', '88.8%', '87.8%', '91.1%', '88.8', '31.11 M', '56.98'],
+                ['UAV-DETR', '2025', '89.2%', '88.5%', '90.2%', '72.5', '21.24 M', '122.68'],
+                ['DEIM-D-Fine-L', 'CVPR 2025', '91.4%', '90.2%', '91.0%', '91.0', '31.00 M', '124.35'],
+                ['WBID-DETR（本项目）', '自研改进', '92.9%', '93.1%', '91.8%', '68.2', '23.38 M', '51.56'],
+              ]} highlight={7} />
+          </div>
+          <div className="grid items-start gap-4 lg:grid-cols-12">
+            <figure className="min-w-0 space-y-2 lg:col-span-5">
+              <img src={expImgUrl('ch5', 'lingmou/hardware_annotated.jpg')} alt="双视角检测装置的三段斜坡、相机、背光板及分拣机构标注"
+                width={567} height={396} loading="lazy" className="block h-auto w-full border border-[#161615]/40" />
+              <figcaption className="text-xs leading-relaxed text-[#52514E]">三段斜坡装置配有上下相机和双背光板，由隔离电磁铁控制样品停靠，旋转电磁铁执行分拣。300 个样品中，正面与背面采集成功率分别为 99.3% 和 98.7%，双面联合判定率为 98.0%。</figcaption>
+            </figure>
+            <figure className="min-w-0 space-y-2 lg:col-span-7">
+              <video src={expImgUrl('ch5', 'lingmou/demo_sorting.mp4')} controls playsInline muted loop preload="metadata"
+                aria-label="双视角检测与自动分拣实机演示" className="aspect-video w-full border border-[#161615]/40 bg-[#161615]" />
+              <figcaption className="text-xs leading-relaxed text-[#52514E]">实机片段展示正反面图像与缺陷判定，以及分拣机构的运行过程。</figcaption>
+            </figure>
+          </div>
+          <AnalysisNote>
+            <li>UPG. 5-B 的 COCO 对比中，端到端免 NMS 的 RT-DETR-L 在检测精度上表现领先。针对透明包装的反光和文字干扰，在 RT-DETR-r18 上加入频域细节优化与互补特征融合后，精确率从 88.7% 升至 92.9%（+4.2 pp），mAP@0.5 从 88.3% 升至 91.8%（+3.5 pp）。</li>
+            <li>300 个样品的实机测试中，单视角缺陷识别成功率为 93.7%（281/300）。正反面结果在决策层融合后，联合判定率升至 98.0%（294/300），缓解了单面反光和文字遮挡造成的盲区。</li>
+            <li>相比 31.00 M 参数的 DEIM-D-Fine-L，WBID-DETR 以 23.38 M 参数和 68.2 GFLOPs 获得更高的精确率（+1.5 pp）与 mAP@0.5（+0.8 pp）。模型推理速度为 51.56 FPS，为产线实时检测提供了基础。</li>
+          </AnalysisNote>
+        </div>
+      </BlueprintCard>
     </div>}
 
     {tab === 'live' && <Ch5LiveLab {...backend} />}
