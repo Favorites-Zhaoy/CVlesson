@@ -102,13 +102,13 @@ export interface LivePresetCandidates {
 }
 
 export type GarbageBinKey = 'recyclable' | 'hazardous' | 'kitchen' | 'other'
-export type GarbageModelKey = 'yolo44' | 'yolo4'
+export type GarbageModelKey = 'yolo6' | 'yolo44' | 'yolo4'
 export type MaterialHintKey = 'none' | 'metal' | 'plastic_paper' | 'organic_wet' | 'battery_chem'
 export type GarbageDecision = 'auto_sort' | 'review'
 export type GarbageScores = Record<GarbageBinKey, number>
 
 export interface GarbageSettings {
-  model: GarbageModelKey
+  model: 'yolo6'
   conf: number
   nms_iou: number
   tau_c: number
@@ -176,12 +176,11 @@ export interface GarbagePreset extends SampleComparison {
   scene_tag: string
   description: string
   recommended_hint: MaterialHintKey
-  models: Record<GarbageModelKey, GarbageTimings & { candidates: GarbageCandidate[] }>
+  models: Record<GarbageSettings['model'], GarbageTimings & { candidates: GarbageCandidate[] }>
 }
 
 export interface GarbagePresetsPayload {
   conf_floor: number
-  clip_limit: number
   presets: GarbagePreset[]
 }
 

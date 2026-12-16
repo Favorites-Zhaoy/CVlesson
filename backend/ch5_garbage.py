@@ -16,13 +16,14 @@ from advanced import WEIGHTS, decode_upload, format_boxes
 from ch3_clip import CLIP_LOCK, clip_cached, load_clip
 
 router = APIRouter(prefix="/api/ch5")
-ModelKey = Literal["yolo44", "yolo4"]
+ModelKey = Literal["yolo6", "yolo44", "yolo4"]
 MaterialHint = Literal["none", "metal", "plastic_paper", "organic_wet", "battery_chem"]
-MODEL_PATHS = {key: WEIGHTS / f"garbage_{key}.pt" for key in ("yolo44", "yolo4")}
+DEFAULT_MODEL: ModelKey = "yolo6"
+MODEL_PATHS = {key: WEIGHTS / f"garbage_{key}.pt" for key in ("yolo6", "yolo44", "yolo4")}
 MODEL_LOCK = Lock()
 DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
 COMPETITOR_IOU = 0.45
-CLIP_LIMIT = 8
+CLIP_BATCH_SIZE = 8
 
 # Dict order determines ties; the browser uses the same order.
 BINS = {
@@ -42,6 +43,14 @@ FINE_CLASSES = {
 }
 LABEL_BINS = {label: key for key, labels in FINE_CLASSES.items() for label in labels}
 COARSE_LABEL_BINS = {f"{key} waste": key for key in BINS}
+MATERIAL_CLASSES = {
+    "biodegradable": ("厨余果蔬", "kitchen", "沥干水分后投入绿色厨余垃圾桶。"),
+    "cardboard": ("纸板纸箱", "recyclable", "拆扁叠放后投入蓝色可回收物桶。"),
+    "glass": ("玻璃制品", "recyclable", "清空内容物，轻放入蓝色可回收物桶。"),
+    "metal": ("金属罐器", "recyclable", "清空内容物并压扁后投入蓝色可回收物桶。"),
+    "paper": ("废纸纸杯", "recyclable", "保持干燥后投入蓝色可回收物桶。沾有油污时改投其他垃圾。"),
+    "plastic": ("塑料瓶盒", "recyclable", "清空内容物并压扁后投入蓝色可回收物桶。"),
+}
 LABEL_TIPS = {
     "干电池": "完整电池单独投放，漏液电池先密封。",
     "过期药物": "保留药品包装，密封后投至有害垃圾仓。",
@@ -51,6 +60,11 @@ LABEL_TIPS = {
     "陶瓷器皿": "先包好碎片，再投至其他垃圾仓。",
     "饮料瓶": "清空并简单冲洗，再投至可回收物仓。",
 }
+MODEL_CLASSES = {
+    "yolo6": MATERIAL_CLASSES,
+    "yolo44": {label: (label, key, LABEL_TIPS.get(label, BINS[key][1])) for label, key in LABEL_BINS.items()},
+    "yolo4": {label: (label, key, BINS[key][1]) for label, key in COARSE_LABEL_BINS.items()},
+}
 SENSOR_PRIORS = {
     "metal": {"recyclable": .72, "hazardous": .20, "kitchen": .02, "other": .06},
     "plastic_paper": {"recyclable": .62, "hazardous": .05, "kitchen": .03, "other": .30},
@@ -58,16 +72,20 @@ SENSOR_PRIORS = {
     "battery_chem": {"recyclable": .08, "hazardous": .84, "kitchen": .02, "other": .06},
 }
 PROMPTS = {
-    "recyclable": ("an aluminum cola soda can", "an empty plastic beverage bottle", "a dry cardboard box or paper book"),
-    "hazardous": ("a cylindrical AA dry battery", "a silver blister pack of medicine pills", "a tube of medicinal ointment or a power bank"),
-    "kitchen": ("fruit peel and vegetable scraps", "leftover food and wet tea leaves", "broken eggshells or fish bones"),
-    "other": ("a disposable white paper cup", "a brick or a rough stone", "dirty plastic or broken ceramic"),
+    "recyclable": ("an aluminum soda can or a metal food tin", "an empty plastic beverage bottle or container",
+                   "a dry cardboard box or clean paper", "an empty glass bottle or glass jar"),
+    "hazardous": ("a cylindrical AA dry battery", "a silver blister pack of medicine pills",
+                  "a tube of medicinal ointment", "a used lithium battery or power bank"),
+    "kitchen": ("fruit peel and vegetable scraps", "leftover food and wet tea leaves",
+                "broken eggshells or fish bones", "discarded fruit and vegetables"),
+    "other": ("a greasy stained paper cup", "a brick or a rough stone",
+              "dirty plastic or broken ceramic", "used disposable tissues"),
 }
 
 
 class GarbageRequest(BaseModel):
     image: str = Field(max_length=12_000_000)
-    model: ModelKey = "yolo44"
+    model: ModelKey = DEFAULT_MODEL
     conf: float = Field(.25, ge=0, le=1)
     nms_iou: float = Field(.45, ge=0, le=1)
     tau_c: float = Field(.55, ge=0, le=1)
@@ -88,8 +106,7 @@ def load_detector(key):
     if not path.is_file():
         raise HTTPException(503, f"缺少垃圾检测权重 {path.name}")
     model = YOLO(str(path), task="detect")
-    label_bins = LABEL_BINS if key == "yolo44" else COARSE_LABEL_BINS
-    if set(model.names.values()) != label_bins.keys():
+    if set(model.names.values()) != MODEL_CLASSES[key].keys():
         raise HTTPException(503, f"{path.name} 的类别表与分拣仓位映射不一致")
     return model
 
@@ -112,20 +129,20 @@ def detect_candidates(image, model_key, conf):
         raw = sorted(format_boxes(result), key=lambda row: -row["score"])
         elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
     candidates = []
-    label_bins = LABEL_BINS if model_key == "yolo44" else COARSE_LABEL_BINS
+    classes = MODEL_CLASSES[model_key]
     for row in raw:
         x1, y1, x2, y2 = row["box"]
         if x2 <= x1 or y2 <= y1 or row["score"] < conf:
             continue
-        label = row["label"]
-        competitor = next((other for other in raw if other["label"] != label
+        raw_label = row["label"]
+        competitor = next((other for other in raw if other["label"] != raw_label
                            and box_iou(row["box"], other["box"]) >= COMPETITOR_IOU), None)
-        vision_bin = label_bins[label]
+        label, vision_bin, tip = classes[raw_label]
         candidates.append({
             "box": row["box"], "label": label, "score": row["score"], "vision_bin": vision_bin,
             "second_score": competitor["score"] if competitor else 0.0,
-            "second_bin": label_bins[competitor["label"]] if competitor else None,
-            "tip": LABEL_TIPS.get(label, BINS[vision_bin][1]),
+            "second_bin": classes[competitor["label"]][1] if competitor else None,
+            "tip": tip,
             "clip_probs": None, "clip_top_bin": None, "clip_top_score": None,
         })
     return candidates, elapsed_ms
@@ -156,25 +173,27 @@ def clip_text_features(model, processor):
 
 
 def score_clip_crops(image, candidates):
-    """Score up to eight crops in one image batch using Ch.3's cached CLIP model."""
+    """Score every candidate in bounded batches using Ch.3's cached CLIP model."""
     if not candidates or not clip_cached():
         return 0.0
-    selected = sorted(candidates, key=lambda row: -row["score"])[:CLIP_LIMIT]
     with CLIP_LOCK:
         model, processor = load_clip()
         started = time.perf_counter()
         rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-        crops = [crop_with_context(rgb, row["box"]) for row in selected]
-        inputs = processor(images=crops, return_tensors="pt").to(model.device)
         with torch.inference_mode():
-            features = torch.nn.functional.normalize(model.get_image_features(**inputs), dim=-1)
-            scores = model.logit_scale.exp() * features @ clip_text_features(model, processor).T
-            per_bin = torch.stack([part.amax(dim=1) for part in scores.split([len(PROMPTS[key]) for key in BINS], dim=1)], dim=1)
-            probabilities = per_bin.softmax(dim=1).cpu().tolist()
-        for row, probs in zip(selected, probabilities):
-            row["clip_probs"] = dict(zip(BINS, probs))
-            row["clip_top_bin"] = max(BINS, key=row["clip_probs"].get)
-            row["clip_top_score"] = row["clip_probs"][row["clip_top_bin"]]
+            text_features = clip_text_features(model, processor)
+            prompt_counts = [len(PROMPTS[key]) for key in BINS]
+            for start in range(0, len(candidates), CLIP_BATCH_SIZE):
+                batch = candidates[start:start + CLIP_BATCH_SIZE]
+                crops = [crop_with_context(rgb, row["box"]) for row in batch]
+                inputs = processor(images=crops, return_tensors="pt").to(model.device)
+                features = torch.nn.functional.normalize(model.get_image_features(**inputs), dim=-1)
+                scores = model.logit_scale.exp() * features @ text_features.T
+                per_bin = torch.stack([part.amax(dim=1) for part in scores.split(prompt_counts, dim=1)], dim=1)
+                for row, probs in zip(batch, per_bin.softmax(dim=1).cpu().tolist()):
+                    row["clip_probs"] = dict(zip(BINS, probs))
+                    row["clip_top_bin"] = max(BINS, key=row["clip_probs"].get)
+                    row["clip_top_score"] = row["clip_probs"][row["clip_top_bin"]]
         return round((time.perf_counter() - started) * 1000, 2)
 
 
@@ -189,7 +208,9 @@ def vision_probs(row):
         assigned[key] = assigned.get(key, 0) + row["second_score"]
     remaining = max(0, 1 - sum(assigned.values())) / (len(BINS) - len(assigned))
     scores = {key: assigned.get(key, remaining) for key in BINS}
-    total = sum(scores.values())
+    total = 0.0
+    for score in scores.values():
+        total += score
     return {key: value / total for key, value in scores.items()}
 
 

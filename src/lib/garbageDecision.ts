@@ -56,7 +56,7 @@ export function decideGarbageItem(row: GarbageCandidate, width: number, height: 
     uncertain: visionDecision === 'review', decision: visionDecision, weights, fused_probs: fused,
     fused_bin: fusedBin, fused_score: fusedScore, fused_margin: fusedMargin, fused_decision: fusedDecision,
     rescued: multimodal && visionDecision === 'review' && fusedDecision === 'auto_sort', bin_corrected: multimodal && fusedBin !== row.vision_bin,
-    center: [(x1 + x2) / (2 * width), (y1 + y2) / (2 * height)], size, gripper_mm: Math.round(25 + 70 * Math.min(1, ...size)) }
+    center: [(x1 + x2) / (2 * width), (y1 + y2) / (2 * height)], size, gripper_mm: Math.floor(25 + 70 * Math.min(1, ...size) + .5) }
 }
 
 export function planGarbageGrasps(items: GarbageItem[], multimodal: boolean) {
@@ -74,7 +74,9 @@ export function replayGarbagePreset(preset: GarbagePreset, settings: GarbageSett
   const { model, multimodal, material_hint } = settings
   const record = preset.models[model]
   const items = filterAndSuppress(record.candidates, settings.conf, settings.nms_iou)
-    .map(candidate => decideGarbageItem(candidate, width, height, settings))
+    .map(candidate => decideGarbageItem(multimodal ? candidate : {
+      ...candidate, clip_probs: null, clip_top_bin: null, clip_top_score: null,
+    }, width, height, settings))
   return { width, height, model, multimodal, material_hint, device: record.device, elapsed_ms: record.elapsed_ms,
     clip_ms: multimodal ? record.clip_ms : 0, items, grasp_queue: planGarbageGrasps(items, multimodal) }
 }

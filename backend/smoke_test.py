@@ -152,13 +152,16 @@ def mobilesam_ok(data, *, expected_shape, cached, cutout=False):
             and 0 <= data["iou_score"] <= 1 and 0 < data["foreground_pct"] < 100)
 
 
-def garbage_ok(data, model, multimodal=False):
+def garbage_ok(data, model, size, *, multimodal=False, material_hint="none", expected=None):
     items, queue = data["items"], data["grasp_queue"]
     bins = ("hazardous", "recyclable", "kitchen", "other")
-    width, height = ((951, 465) if multimodal else (960, 504))
+    width, height = size
     if (data["model"] != model or data["multimodal"] is not multimodal or not items
+            or data["material_hint"] != material_hint
             or (data["width"], data["height"]) != (width, height) or data["elapsed_ms"] <= 0
             or len(queue) != len(items) or sorted(step["item_index"] for step in queue) != list(range(len(items)))):
+        return False
+    if expected is not None and sorted((row["label"], row["vision_bin"]) for row in items) != sorted(expected):
         return False
     order = []
     for number, step in enumerate(queue, 1):
@@ -180,12 +183,13 @@ def garbage_ok(data, model, multimodal=False):
     if order != sorted(order):
         return False
     if multimodal:
-        return (data["material_hint"] == "metal" and data["clip_ms"] > 0
-                and any(row["clip_top_bin"] == "recyclable" for row in items)
-                and all(set(row["clip_probs"]) == set(bins) and np.isclose(sum(row["clip_probs"].values()), 1)
-                        and np.isclose(sum(row["weights"].values()), 1) and row["weights"]["sensor"] > 0 for row in items))
-    return (data["clip_ms"] == 0 and all(row["clip_probs"] is None for row in items)
-            and (model != "yolo44" or any(row["label"] == "干电池" and row["vision_bin"] == "hazardous" for row in items)))
+        return (data["clip_ms"] > 0
+                and all(row["clip_probs"] and set(row["clip_probs"]) == set(bins)
+                        and np.isclose(sum(row["clip_probs"].values()), 1)
+                        and np.isclose(sum(row["weights"].values()), 1)
+                        and row["weights"]["clip"] > 0
+                        and (row["weights"]["sensor"] > 0) == (material_hint != "none") for row in items))
+    return data["clip_ms"] == 0 and all(row["clip_probs"] is None for row in items)
 
 
 def main():
@@ -194,8 +198,11 @@ def main():
     lena, rice, voc = PUBLIC / "ch2/2a_lena_orig.png", PUBLIC / "ch4/4a_rice_orig.png", PUBLIC / "ch4/4fg_s0_orig.png"
     group = PUBLIC / "ch6/6_group_probe.jpg"
     traffic, street = PUBLIC / "ch5/sample_dense_traffic.jpg", PUBLIC / "ch5/sample_street_occluded.jpg"
-    mixed = original_url(PUBLIC / "ch5/garbage/sample_mixed_bin.jpg")
     crusher = original_url(PUBLIC / "ch5/garbage/sample_crusher_can.jpg")
+    glass = original_url(PUBLIC / "ch5/garbage/sample_glass_group.jpg")
+    kitchen = data_url(PUBLIC / "ch5/garbage/sample_moldy_orange.jpg", 480)
+    crusher_size = (928, 454)
+    metal = [("金属罐器", "recyclable")]
     sam = original_url(voc)
     sam_shape = cv2.imdecode(np.fromfile(str(voc), np.uint8), cv2.IMREAD_COLOR).shape[:2]
     positive = {"x": .55, "y": .45, "label": 1}
@@ -243,6 +250,7 @@ def main():
          and r["capabilities"]["ch7_sot"] is True and r["engines"]["ch7_sot"] in ("vittrack", "mil")
          and r["capabilities"]["ch8_pose"] is True and r["capabilities"]["ch2_xfeat"] is True
          and r["capabilities"]["ch4_mobilesam"] is True
+         and r["capabilities"]["ch5_garbage6"] is True and "智净云联 YOLOv8s 垃圾检测" in r["models"]
          and r["capabilities"]["ch5_garbage44"] is True and r["capabilities"]["ch5_garbage4"] is True),
         ("POST", "/api/ch2/process", {"image": data_url(lena), "op": "canny", "param": 100}, lambda r: r["result_image"]),
         ("POST", "/api/ch2/match", {"image1": data_url(PUBLIC / "ch2/2e_in1.png", 480), "image2": data_url(PUBLIC / "ch2/2e_in2.png", 480),
@@ -296,12 +304,21 @@ def main():
          lambda r: r["class_counts"].get("person", 0) > 0),
         ("POST", "/api/ch5/detect", {"image": original_url(street), "model": "faster_rcnn", "threshold": .25, "nms_iou": .45},
          lambda r: r["class_counts"].get("person", 0) >= 1),
-        ("POST", "/api/ch5/garbage_detect", {"image": mixed, "model": "yolo44", "multimodal": False},
-         lambda r: garbage_ok(r, "yolo44")),
-        ("POST", "/api/ch5/garbage_detect", {"image": mixed, "model": "yolo4", "multimodal": False},
-         lambda r: garbage_ok(r, "yolo4")),
-        ("POST", "/api/ch5/garbage_detect", {"image": crusher, "model": "yolo44", "multimodal": True, "material_hint": "metal"},
-         lambda r: garbage_ok(r, "yolo44", multimodal=True)),
+        ("POST", "/api/ch5/garbage_detect", {"image": crusher, "model": "yolo6", "multimodal": False},
+         lambda r: garbage_ok(r, "yolo6", crusher_size, expected=metal) and r["items"][0]["score"] >= .55),
+        ("POST", "/api/ch5/garbage_detect", {"image": crusher, "multimodal": True, "material_hint": "metal"},
+         lambda r: garbage_ok(r, "yolo6", crusher_size, multimodal=True, material_hint="metal", expected=metal)
+         and r["items"][0]["clip_top_bin"] == "recyclable" and r["grasp_queue"][0]["bin"] == "recyclable"),
+        ("POST", "/api/ch5/garbage_detect", {"image": glass, "model": "yolo6", "multimodal": True},
+         lambda r: garbage_ok(r, "yolo6", (896, 896), multimodal=True, expected=[("玻璃制品", "recyclable")] * 3)
+         and sum(row["rescued"] for row in r["items"]) == 1
+         and all(row["fused_bin"] == "recyclable" and row["fused_decision"] == "auto_sort" for row in r["items"])),
+        ("POST", "/api/ch5/garbage_detect", {"image": kitchen, "model": "yolo6"},
+         lambda r: garbage_ok(r, "yolo6", (480, 480), expected=[("厨余果蔬", "kitchen")])),
+        ("POST", "/api/ch5/garbage_detect", {"image": glass, "model": "yolo44"},
+         lambda r: garbage_ok(r, "yolo44", (896, 896))),
+        ("POST", "/api/ch5/garbage_detect", {"image": crusher, "model": "yolo4"},
+         lambda r: garbage_ok(r, "yolo4", crusher_size)),
         ("POST", "/api/ch6/embeddings", {"image": data_url(group)},
          lambda r: len(r["faces"]) == 3 and all(len(f["landmarks"]) == 5 and f["aligned_crop"] for f in r["faces"])),
         ("GET", "/api/ch6/class/summary", "class",

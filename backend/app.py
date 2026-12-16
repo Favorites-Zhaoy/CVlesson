@@ -210,10 +210,10 @@ def health():
         avail.append("YOLOv8n 检测 / SAHI 切片")
     if capabilities.get("ch5_faster_rcnn"):
         avail.append("Faster R-CNN R50-FPN v2")
-    if capabilities["ch5_garbage44"]:
-        avail.append("智净云联 YOLOv8 桶内垃圾检测（44 类）")
-    if capabilities["ch5_garbage4"]:
-        avail.append("智净云联 YOLOv8 桶内垃圾检测（4 类）")
+    if capabilities["ch5_garbage6"]:
+        avail.append("智净云联 YOLOv8s 垃圾检测")
+    elif capabilities["ch5_garbage44"] or capabilities["ch5_garbage4"]:
+        avail.append("智净云联 YOLOv8 垃圾检测")
     avail.append("Viola–Jones Haar 级联")
     if capabilities.get("ch6_embed"):
         avail.append("YuNet + SFace 人脸" + ("（班级出勤库已就绪）" if capabilities["ch6_class"] else ""))
