@@ -44,10 +44,10 @@ export function Figure({ chapter, file, title, caption, alt, className = '', img
 export function DataTable({ label, columns, rows, highlight, wrapCells = false }: {
   label: string; columns: string[]; rows: Array<Array<ReactNode>>; highlight?: number; wrapCells?: boolean
 }) {
-  const cellWrapping = wrapCells ? 'min-w-24' : 'whitespace-nowrap'
+  const cellWrapping = wrapCells ? 'whitespace-normal [overflow-wrap:anywhere]' : 'whitespace-nowrap'
   return <div className="overflow-x-auto border border-[#161615]">
     <table aria-label={label} className="w-full border-collapse text-left text-xs tabular-nums">
-      <thead className="bg-[#ECE8DD]"><tr>{columns.map(column => <th key={column} scope="col" className="whitespace-nowrap border-b border-[#161615] px-2.5 py-2 font-mono-tech text-[11px]">{column}</th>)}</tr></thead>
+      <thead className="bg-[#ECE8DD]"><tr>{columns.map(column => <th key={column} scope="col" className={cellWrapping + ' border-b border-[#161615] px-2.5 py-2 font-mono-tech text-[11px]'}>{column}</th>)}</tr></thead>
       <tbody>{rows.map((row, index) => <tr key={index} className={`border-b border-[#161615]/15 last:border-0 ${index === highlight ? 'bg-[#FF4D00]/8 font-semibold' : 'bg-white'}`}>
         {row.map((cell, column) => column === 0
           ? <th key={column} scope="row" className={cellWrapping + ' px-2.5 py-1.5 text-left font-semibold'}>{cell}</th>

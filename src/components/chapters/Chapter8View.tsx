@@ -1,3 +1,4 @@
+import { ChapterKnowledgeDeck } from './ChapterKnowledgeDeck'
 import { useState } from 'react'
 import type { ActionMetrics, CiAkfAblation, CiAkfMethod, JointReplay, PoseComparisonReplay } from '../../types/advancedExperiments'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
@@ -78,6 +79,7 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
             tokens={[{ symbol: 'τ', label: '时间偏移', meaning: '卷积核覆盖相邻 N 帧', color: 'signal' }, { symbol: '1/N', label: '膨胀归一化', meaning: '保证静止重复帧视频的激活输出与 2D 网络一致', color: 'cobalt' }]} />
         </div>
       </BlueprintCard>
+      <ChapterKnowledgeDeck chapter="ch8" />
     </div>}
 
     {tab === 'lab' && v && <div className="space-y-6">

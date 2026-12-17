@@ -1,3 +1,4 @@
+import { ChapterKnowledgeDeck } from './ChapterKnowledgeDeck'
 import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
@@ -146,6 +147,7 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
               </AnalysisNote>
             </div>
           </BlueprintCard>
+          <ChapterKnowledgeDeck chapter="ch3" />
         </div>
       )}
 

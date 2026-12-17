@@ -1,3 +1,4 @@
+import { ChapterKnowledgeDeck } from '../components/chapters/ChapterKnowledgeDeck'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, Cpu, Layers } from 'lucide-react'
@@ -94,6 +95,7 @@ export function HomePage() {
 
       {/* 第 1 章核心：计算机视觉任务全景图 */}
       <VisionTaskMap ch1Data={ch1Data} />
+      <ChapterKnowledgeDeck chapter="ch1" />
 
       {/* 第 2–8 章入口 */}
       <section className="space-y-4">

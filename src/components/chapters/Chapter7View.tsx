@@ -1,3 +1,4 @@
+import { ChapterKnowledgeDeck } from './ChapterKnowledgeDeck'
 import { useState } from 'react'
 import type { LazyReidAblation, LazyReidMethod, MotMetric, TrackingMetrics } from '../../types/advancedExperiments'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
@@ -76,6 +77,7 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
           </div>
         </div>
       </BlueprintCard>
+      <ChapterKnowledgeDeck chapter="ch7" />
     </div>}
 
     {tab === 'lab' && v && <div className="space-y-6">

@@ -1,3 +1,4 @@
+import { ChapterKnowledgeDeck } from './ChapterKnowledgeDeck'
 import { useState } from 'react'
 import { expImgUrl } from '../../lib/api'
 import type { FaceMetrics } from '../../types/advancedExperiments'
@@ -76,6 +77,7 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
           </>}
         </div>
       </BlueprintCard>
+      <ChapterKnowledgeDeck chapter="ch6" />
     </div>}
 
     {tab === 'lab' && v && <div className="space-y-6">

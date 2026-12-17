@@ -1,3 +1,4 @@
+import { ChapterKnowledgeDeck } from './ChapterKnowledgeDeck'
 import { useMemo, useState } from 'react'
 import { expImgUrl } from '../../lib/api'
 import { iou } from '../../lib/detection'
@@ -242,6 +243,7 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
           </AnalysisNote>}
         </div>
       </BlueprintCard>
+      <ChapterKnowledgeDeck chapter="ch5" />
     </div>}
 
     {tab === 'lab' && v && <div className="space-y-6">

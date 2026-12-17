@@ -1,3 +1,4 @@
+import { ChapterKnowledgeDeck } from './ChapterKnowledgeDeck'
 import { useState } from 'react'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
 import { ColorMath } from '../blueprint/ColorMath'
@@ -256,6 +257,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
               </AnalysisNote>
             </div>
           </BlueprintCard>
+          <ChapterKnowledgeDeck chapter="ch2" />
         </div>
       )}
 
