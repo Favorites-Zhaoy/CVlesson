@@ -16,14 +16,14 @@ from advanced import WEIGHTS, decode_upload, format_boxes
 from ch3_clip import CLIP_LOCK, clip_cached, load_clip
 
 router = APIRouter(prefix="/api/ch5")
-ModelKey = Literal["yolo6", "yolo44", "yolo4"]
+ModelKey = Literal["yolo44", "yolo6", "yolo4"]
 MaterialHint = Literal["none", "metal", "plastic_paper", "organic_wet", "battery_chem"]
-DEFAULT_MODEL: ModelKey = "yolo6"
+DEFAULT_MODEL: ModelKey = "yolo44"
 MODEL_PATHS = {key: WEIGHTS / f"garbage_{key}.pt" for key in ("yolo6", "yolo44", "yolo4")}
 MODEL_LOCK = Lock()
 DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
 COMPETITOR_IOU = 0.45
-CLIP_BATCH_SIZE = 8
+CLIP_BATCH_SIZE = 16
 
 # Dict order determines ties; the browser uses the same order.
 BINS = {
@@ -90,7 +90,7 @@ class GarbageRequest(BaseModel):
     nms_iou: float = Field(.45, ge=0, le=1)
     tau_c: float = Field(.55, ge=0, le=1)
     tau_d: float = Field(.15, ge=0, le=1)
-    multimodal: bool = False
+    multimodal: bool = True
     material_hint: MaterialHint = "none"
 
 
@@ -201,6 +201,10 @@ def gate(score, margin, tau_c, tau_d):
     return "review" if score < tau_c or margin < tau_d else "auto_sort"
 
 
+def vision_weight(score):
+    return min(.72, max(.30, .25 + .50 * score))
+
+
 def vision_probs(row):
     assigned = {row["vision_bin"]: row["score"]}
     if row["second_bin"] is not None:
@@ -214,6 +218,15 @@ def vision_probs(row):
     return {key: value / total for key, value in scores.items()}
 
 
+def fuse_probs(vision, clip, sensor, raw_v):
+    raw_c = 1.0 - raw_v if clip else 0.0
+    raw_s = .28 if sensor else 0.0
+    total = raw_v + raw_c + raw_s
+    wv, wc, ws = raw_v / total, raw_c / total, raw_s / total
+    fused = {key: wv * vision[key] + wc * (clip[key] if clip else 0) + ws * (sensor[key] if sensor else 0) for key in BINS}
+    return fused, {"vision": wv, "clip": wc, "sensor": ws}
+
+
 def decide_items(candidates, width, height, tau_c, tau_d, multimodal=False, material_hint="none"):
     """Equations 3-1 and 3-2; mirrored by src/lib/garbageDecision.ts."""
     items = []
@@ -224,12 +237,8 @@ def decide_items(candidates, width, height, tau_c, tau_d, multimodal=False, mate
         vision_decision = gate(score, margin, tau_c, tau_d)
         vision = vision_probs(row)
         clip = row["clip_probs"] if multimodal else None
-        raw_v = min(.72, max(.30, .25 + .50 * score)) if multimodal else 1.0
-        raw_c = 1.0 - raw_v if clip else 0.0
-        raw_s = .28 if sensor else 0.0
-        total = raw_v + raw_c + raw_s
-        wv, wc, ws = raw_v / total, raw_c / total, raw_s / total
-        fused = {key: wv * vision[key] + wc * (clip[key] if clip else 0) + ws * (sensor[key] if sensor else 0) for key in BINS}
+        raw_v = vision_weight(score) if multimodal else 1.0
+        fused, weights = fuse_probs(vision, clip, sensor, raw_v)
         ranked = sorted(BINS, key=lambda key: -fused[key])
         fused_bin, second = ranked[:2]
         fused_score = fused[fused_bin]
@@ -239,7 +248,7 @@ def decide_items(candidates, width, height, tau_c, tau_d, multimodal=False, mate
         size = [(x2 - x1) / width, (y2 - y1) / height]
         items.append({**row, "vision_probs": vision, "vision_margin": margin, "vision_decision": vision_decision,
                       "uncertain": vision_decision == "review", "decision": vision_decision,
-                      "weights": {"vision": wv, "clip": wc, "sensor": ws}, "fused_probs": fused,
+                      "weights": weights, "fused_probs": fused,
                       "fused_bin": fused_bin, "fused_score": fused_score, "fused_margin": fused_margin,
                       "fused_decision": fused_decision, "rescued": multimodal and vision_decision == "review" and fused_decision == "auto_sort",
                       "bin_corrected": multimodal and fused_bin != row["vision_bin"],
@@ -248,7 +257,25 @@ def decide_items(candidates, width, height, tau_c, tau_d, multimodal=False, mate
     return items
 
 
-def grasp_queue(items, multimodal):
+def grasp_action(row, decision, multimodal, material_hint, tau_c, tau_d):
+    if decision == "review":
+        if not multimodal:
+            return "单视觉置信不足，建议开启 CLIP 修缮"
+        if material_hint == "none":
+            return "缺少 4×4 材质传感模块，需硬件复核"
+        return "置信度偏低，人工复核"
+    if row["rescued"] or row["bin_corrected"]:
+        if row["weights"]["sensor"] > 0:
+            baseline, _ = fuse_probs(row["vision_probs"], row["clip_probs"], None, vision_weight(row["score"]))
+            first, second = sorted(BINS, key=lambda key: -baseline[key])[:2]
+            if first != row["fused_bin"] or gate(baseline[first], baseline[first] - baseline[second], tau_c, tau_d) == "review":
+                return "多模态融合自动投放"
+        if row["clip_probs"]:
+            return "CLIP 修缮后自动投放"
+    return "自动抓取投放"
+
+
+def grasp_queue(items, multimodal, material_hint="none", tau_c=.55, tau_d=.15):
     queue = []
     for index, row in enumerate(items):
         key = row["fused_bin"] if multimodal else row["vision_bin"]
@@ -256,7 +283,7 @@ def grasp_queue(items, multimodal):
         score = row["fused_score"] if multimodal else row["score"]
         queue.append((score, {"item_index": index, "label": row["label"], "bin": key, "decision": decision,
                               "center": row["center"], "gripper_mm": row["gripper_mm"],
-                              "action": f"抓取并投至{BINS[key][0]}仓" if decision == "auto_sort" else "暂停抓取，人工复核",
+                              "action": grasp_action(row, decision, multimodal, material_hint, tau_c, tau_d),
                               "tip": row["tip"] if key == row["vision_bin"] else BINS[key][1]}))
     queue.sort(key=lambda entry: (entry[1]["decision"] == "review", SAFETY_ORDER[entry[1]["bin"]], -entry[0]))
     return [{"step": step, **row} for step, (_, row) in enumerate(queue, 1)]
@@ -272,4 +299,5 @@ def garbage_detect(request: GarbageRequest):
     items = decide_items(kept, width, height, request.tau_c, request.tau_d, request.multimodal, request.material_hint)
     return {"width": width, "height": height, "model": request.model, "device": DEVICE,
             "multimodal": request.multimodal, "material_hint": request.material_hint, "elapsed_ms": elapsed_ms,
-            "clip_ms": clip_ms, "items": items, "grasp_queue": grasp_queue(items, request.multimodal)}
+            "clip_ms": clip_ms, "items": items,
+            "grasp_queue": grasp_queue(items, request.multimodal, request.material_hint, request.tau_c, request.tau_d)}

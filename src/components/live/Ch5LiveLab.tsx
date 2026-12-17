@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Camera, Download, Pause, Play, Square } from 'lucide-react'
 import { expImgUrl, postJson } from '../../lib/api'
 import { BIN_KEYS, GARBAGE_BINS, replayGarbagePreset } from '../../lib/garbageDecision'
-import type { GarbageBinKey, GarbageDetectResponse, GarbageGraspStep, GarbagePreset, GarbagePresetsPayload, GarbageSettings, MaterialHintKey } from '../../types/advancedExperiments'
+import type { GarbageBinKey, GarbageDetectResponse, GarbageGraspStep, GarbagePresetsPayload, GarbageSettings, MaterialHintKey } from '../../types/advancedExperiments'
 import { BlueprintCard } from '../blueprint/BlueprintCard'
 import { MetricTile } from '../experiments/VisualWidgets'
 import { LiveStatusBanner, type BackendProps } from './LiveStatusBanner'
@@ -11,7 +11,7 @@ import { captureFrame, overlayContext, useSerialLoop, useWebcam, WebcamStage } f
 
 type Mode = 'preset' | 'upload' | 'webcam'
 type RemoteResult = { settings: GarbageSettings; result: GarbageDetectResponse }
-const DEFAULTS: GarbageSettings = { model: 'yolo6', conf: .25, nms_iou: .45, tau_c: .55, tau_d: .15, multimodal: false, material_hint: 'none' }
+const DEFAULTS: GarbageSettings = { model: 'yolo44', conf: .25, nms_iou: .45, tau_c: .55, tau_d: .15, multimodal: true, material_hint: 'none' }
 const HINTS: Record<MaterialHintKey, string> = { none: '仅 CLIP', metal: '金属感应', plastic_paper: '塑料·纸张', organic_wet: '湿重厨余', battery_chem: '电芯化学' }
 const SLIDERS = [
   ['conf', 'Conf 置信度', .15, .85], ['nms_iou', 'NMS IoU', .15, .85],
@@ -28,11 +28,11 @@ export function Ch5LiveLab(props: BackendProps) {
   const bench = { mode, settings, setSettings, backend: props.backend }
   return <div className="space-y-5">
     <LiveStatusBanner {...props}
-      offline="可在 4 张实拍样图上调整门控，观察预计算检测结果与 CLIP 分数如何影响抓取队列。"
+      offline="可用 4 张竞赛实机样图和预计算的真实推理结果比较门控、CLIP 修缮与材质传感模拟。"
       online="可上传垃圾图片或开启摄像头进行本地推理，也可用预置样图比较不同门控设置。" />
-    <p className="text-sm leading-relaxed text-[#52514E]">系统先用经俯拍场景增强的检测器定位目标，默认采用泛化更稳定的六类材质模型，并将结果映射到国标四类仓位。双门控拦截低置信度目标和类别得分接近的目标，再动态融合 CLIP 语义与材质传感信息，补回可确认的目标或修正类别。通过复核的目标按安全优先级进入抓取队列。</p>
+    <p className="text-sm leading-relaxed text-[#52514E]">竞赛 YOLOv8 44 类模型定位目标并映射到四类仓位，CLIP 根据目标裁剪图修缮仓位。置信分或类间差低于门控阈值时，系统暂停抓取。可切换材质传感模拟，查看 4×4 阵列先验如何影响融合得分和抓取优先级。</p>
     <ModeTabs label="智净云联输入模式" value={mode} onChange={setMode} modes={[
-      { id: 'preset', label: '桶内与垃圾实拍样图', hint: '4 张离线可用' },
+      { id: 'preset', label: '竞赛实机样图', hint: '4 张离线可用' },
       { id: 'upload', label: '上传垃圾图片', hint: '调用本机后端' },
       { id: 'webcam', label: '摄像头模拟投放口', hint: '480 px 串行推理' },
     ]} />
@@ -41,13 +41,18 @@ export function Ch5LiveLab(props: BackendProps) {
         {library => <GarbageWorkbench {...bench} library={library} />}
       </ExperimentResource>
       : <GarbageWorkbench key={mode} {...bench} />}
-    <BlueprintCard figNo="实机验证" tag="智净云联原型" title="硬件实机与三视角同步分拣验证">
-      <div className="mx-auto grid max-w-4xl items-start gap-3 sm:grid-cols-[minmax(0,27fr)_minmax(0,64fr)]">
-        <figure className="grid gap-1.5">
+    <BlueprintCard figNo="SYS 05" tag="智净云联 · 知融多模" title="算法原理、硬件实机与三视角同步分拣验证">
+      <div className="grid items-start gap-4 sm:grid-cols-12">
+        <figure className="grid gap-1.5 sm:col-span-12">
+          <img src={expImgUrl('ch5', 'garbage/multimodal_arch.jpg')} width={1400} height={675} loading="lazy"
+            alt="知融多模原版架构图，展示特征提取、模态对齐与融合流程" className="block w-full border border-[#161615]/40" />
+          <figcaption className="text-xs leading-relaxed text-[#52514E]">完整架构由 RGB-D 视觉、4×4 材质传感阵列与 CLIP 文本编码器经模态适配、FiLM 调制与余弦注意力融合后送入 YOLOv8 检测头。网页在线与离线复现 YOLOv8 + CLIP 语义修缮主干，对缺失的 4×4 硬件传感提供门控拦截与先验模拟。</figcaption>
+        </figure>
+        <figure className="grid gap-1.5 sm:col-span-5">
           <img src={expImgUrl('ch5', 'garbage/device_real.jpg')} width={720} height={960} loading="lazy" alt="智净云联实机，包含桶体、机械臂和分拣机构" className="mx-auto aspect-[3/4] w-full max-w-64 border border-[#161615]/40 bg-[#ECE8DD] object-contain sm:max-w-none" />
           <figcaption className="text-xs leading-relaxed text-[#52514E]">竞赛实机。机械爪将识别后的目标送入对应仓位。</figcaption>
         </figure>
-        <figure className="grid gap-1.5">
+        <figure className="grid gap-1.5 sm:col-span-7">
           <video src={expImgUrl('ch5', 'garbage/demo_sorting.mp4')} controls playsInline muted loop preload="metadata" className="aspect-video w-full border border-[#161615]/40 bg-[#161615]" />
           <figcaption className="text-xs leading-relaxed text-[#52514E]">11.5 秒实机记录。上方为上位机检测画面，左下为桶内相机，右下为机械臂执行画面。</figcaption>
         </figure>
@@ -64,25 +69,27 @@ function GarbageWorkbench({ mode, library, settings, setSettings, backend }: {
   const [selected, setSelected] = useState<number | null>(null)
   const preset = library?.presets[presetIndex]
   const online = backend.status === 'online'
-  const available = online && !!backend.capabilities?.ch5_garbage6
+  const available = online && !!backend.capabilities?.ch5_garbage44
   const replay = useMemo(() => preset ? replayGarbagePreset(preset, settings) : null, [preset, settings])
   const output = replay ?? (available && remote?.settings === settings ? remote.result : null)
   const focused = selected !== null && output?.items[selected] ? selected : null
   const focusedItem = output?.items[focused ?? output.grasp_queue[0]?.item_index]
+  const needsHardwareReview = output?.multimodal && output.material_hint === 'none'
+    && (output.grasp_queue.some(step => step.decision === 'review') || (preset && !output.items.length))
   const change = (patch: Partial<GarbageSettings>) => { setSelected(null); setSettings({ ...settings, ...patch }) }
 
-  function choose(entry: GarbagePreset, index: number) {
+  function choose(index: number) {
     setPresetIndex(index)
-    change({ material_hint: entry.recommended_hint })
+    change({ material_hint: 'none' })
   }
 
   return <BlueprintCard figNo="实践 5" tag="竞赛项目迁移" title="桶内垃圾检测与多模态分拣决策">
     <div className="grid items-start gap-4 lg:grid-cols-12">
       <div className="min-w-0 space-y-2.5 lg:col-span-7">
         {preset && <div className="space-y-2">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="桶内与垃圾实拍样图">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="竞赛实机样图">
             {library?.presets.map((entry, index) => <button type="button" key={entry.id} aria-pressed={index === presetIndex}
-              onClick={() => choose(entry, index)} className="min-w-0 border border-[#161615]/40 bg-white p-1 text-left hover:border-[#161615] aria-pressed:border-[#161615] aria-pressed:bg-[#ECE8DD] aria-pressed:shadow-[2px_2px_0_0_#FF4D00]">
+              onClick={() => choose(index)} className="min-w-0 border border-[#161615]/40 bg-white p-1 text-left hover:border-[#161615] aria-pressed:border-[#161615] aria-pressed:bg-[#ECE8DD] aria-pressed:shadow-[2px_2px_0_0_#FF4D00]">
               <img src={expImgUrl('ch5', entry.image)} alt="" className="h-14 w-full border border-[#161615]/30 object-cover" />
               <span className="block px-1 pt-1 text-xs font-bold">{entry.title}</span>
               <span className="block px-1 text-[10px] text-[#52514E]">{entry.scene_tag}</span>
@@ -94,6 +101,13 @@ function GarbageWorkbench({ mode, library, settings, setSettings, backend }: {
         {mode === 'upload' && <UploadPanel available={available} settings={settings} output={output} selected={focused}
           onResult={setRemote} onInput={() => setSelected(null)} />}
         {mode === 'webcam' && <GarbageWebcam available={available} settings={settings} output={output} selected={focused} onResult={setRemote} />}
+        {needsHardwareReview && <p role="status" className="border-l-2 border-[#FF4D00] bg-[#FF4D00]/5 px-2.5 py-2 text-xs leading-relaxed text-[#52514E]">
+          网页使用 RGB（YOLOv8）与 CLIP，实机 4×4 材质传感阵列尚未接入。
+          {output?.items.length
+            ? '强反光、遮挡或近似材质可能使目标未通过门控，此类目标已拦截。'
+            : '当前 Conf 阈值下未检出目标，可降至 0.15 查看低分候选。'}
+          选择「材质传感模拟」可比较先验对已检出目标的影响。
+        </p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#52514E]">
           <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 border-2 border-[#1D4ED8]" />仓位色实框为自动分拣</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 border-2 border-dashed border-[#FF4D00]" />橙色虚框为拦截复核</span>
@@ -107,8 +121,8 @@ function GarbageWorkbench({ mode, library, settings, setSettings, backend }: {
         </div>}
       </div>
       <div className="min-w-0 space-y-3 lg:col-span-5">
-        <p className="border-l-2 border-[#161615]/40 pl-2 text-xs font-bold">YOLOv8s 俯拍域增强权重 + 多模态不确定性门控</p>
-        {mode !== 'preset' && !available && <p className="text-xs text-[#52514E]">{online ? '当前后端缺少 YOLOv8s 垃圾检测权重。' : '此输入模式需要连接本机后端。'}</p>}
+        <p className="border-l-2 border-[#161615]/40 pl-2 text-xs font-bold">竞赛 YOLOv8 · 44 类垃圾检测</p>
+        {mode !== 'preset' && !available && <p className="text-xs text-[#52514E]">{online ? '当前后端缺少 YOLOv8 44 类垃圾检测权重。' : '此输入模式需要连接本机后端。'}</p>}
         <div className="grid grid-cols-2 gap-x-3 gap-y-2">
           {SLIDERS.map(([key, label, min, max]) => <label key={key} className="block text-xs font-mono-tech">
             <span className="flex justify-between gap-1"><span>{label}</span><strong>{settings[key].toFixed(2)}</strong></span>
@@ -119,8 +133,9 @@ function GarbageWorkbench({ mode, library, settings, setSettings, backend }: {
         <div className="space-y-2 border border-[#1D4ED8]/50 bg-[#1D4ED8]/5 p-2.5">
           <label className="flex items-start gap-2 text-xs font-bold">
             <input type="checkbox" className="mt-0.5 accent-[#1D4ED8]" checked={settings.multimodal} onChange={event => change({ multimodal: event.target.checked })} />
-            启用多模态补盲（CLIP 语义 + 传感融合）
+            启用 CLIP 语义修缮
           </label>
+          <p className="text-xs font-bold">材质传感模拟</p>
           <div className="flex flex-wrap gap-1" role="group" aria-label="材质传感模拟">
             {(Object.keys(HINTS) as MaterialHintKey[]).map(key => <button type="button" key={key} className={chipButton} disabled={!settings.multimodal}
               aria-pressed={settings.material_hint === key} onClick={() => change({ material_hint: key })}>{HINTS[key]}</button>)}
@@ -145,7 +160,7 @@ function GarbageMetrics({ output, mode }: { output: GarbageDetectResponse | null
       <MetricTile label="检出总数" value={output?.items.length ?? '—'} accent="cobalt" />
       <MetricTile label="自动分拣" value={output ? auto : '—'} sub={changes} accent="positive" />
       <MetricTile label="拦截复核" value={output ? output.items.length - auto : '—'} accent="signal" />
-      <MetricTile label={mode === 'preset' ? '实测推理耗时' : '本机推理耗时'}
+      <MetricTile label={mode === 'preset' ? '预设生成耗时' : '本机推理耗时'}
         value={output ? `${(output.elapsed_ms + output.clip_ms).toFixed(1)} ms` : '—'}
         sub={output ? `${mode === 'preset' ? '预计算实测' : '本地实测'} ${output.device}，YOLO ${output.elapsed_ms} ms${output.clip_ms ? ` + CLIP ${output.clip_ms} ms` : ''}` : undefined} />
     </div>
@@ -164,8 +179,13 @@ function GarbageMetrics({ output, mode }: { output: GarbageDetectResponse | null
 function frameAnnotations(output: GarbageDetectResponse, selected: number | null) {
   return output.grasp_queue.map(step => {
     const row = output.items[step.item_index]
+    const repairSource = row.weights.sensor > 0 ? '融合' : 'CLIP'
+    const label = output.multimodal && row.bin_corrected
+      ? `${GARBAGE_BINS[row.fused_bin].label}（${repairSource}修缮）`
+      : output.multimodal && row.rescued ? `${row.label}（${repairSource}救回）` : row.label
+    const score = output.multimodal ? row.fused_score : row.score
     return { box: row.box, color: stepColor(step), marker: `#${step.step}`, thick: step.item_index === selected,
-      dashed: step.decision === 'review', title: `${row.label} ${(row.score * 100).toFixed(1)}%${row.rescued || row.bin_corrected ? ' 补盲' : ''}` }
+      dashed: step.decision === 'review', title: `${label} ${(score * 100).toFixed(1)}%` }
   })
 }
 
@@ -359,7 +379,7 @@ function QueueTable({ output, selected, onSelect }: { output: GarbageDetectRespo
       : <div className="overflow-x-auto border border-[#161615]/40 bg-white">
         <table className="w-full min-w-[630px] text-left text-xs">
           <thead className="bg-[#ECE8DD] text-[#161615]"><tr>
-            {['序号 / 目标', '单视觉仓位与得分', '融合仓位与状态', '中心 / 开度', '抓取与投放建议'].map(title => <th scope="col" key={title} className="px-2 py-2">{title}</th>)}
+            {['队列序号', 'YOLO 原判', 'CLIP / 多模态修缮结果', '中心 / 开度', '抓取与投放建议'].map(title => <th scope="col" key={title} className="px-2 py-2">{title}</th>)}
           </tr></thead>
           <tbody>{output.grasp_queue.map(step => {
             const row = output.items[step.item_index]
@@ -368,14 +388,17 @@ function QueueTable({ output, selected, onSelect }: { output: GarbageDetectRespo
               onClick={() => onSelect(step.item_index)}>
               <th scope="row" className="px-2 py-1.5 font-normal">
                 <button type="button" className={chipButton} aria-pressed={active} onClick={event => { event.stopPropagation(); onSelect(step.item_index) }}>
-                  #{step.step} {step.label}
+                  #{step.step}
                 </button>
               </th>
-              <td className="px-2 py-1.5"><span style={{ color: GARBAGE_BINS[row.vision_bin].color }}>{GARBAGE_BINS[row.vision_bin].label}</span> {row.score.toFixed(2)}
-                <div className="mt-0.5 text-[#52514E]">{row.uncertain ? '复核' : '自动'}，Δs {row.vision_margin.toFixed(2)}</div></td>
+              <td className="px-2 py-1.5"><strong>{row.label}</strong> {row.score.toFixed(2)}
+                <div className="mt-0.5 text-[#52514E]">{GARBAGE_BINS[row.vision_bin].label} · {row.uncertain ? '复核' : '自动'} · Δs {row.vision_margin.toFixed(2)}</div></td>
               <td className="px-2 py-1.5">{output.multimodal ? <>
                 <span style={{ color: GARBAGE_BINS[row.fused_bin].color }}>{GARBAGE_BINS[row.fused_bin].label}</span> {row.fused_score.toFixed(2)}
-                <div className="mt-0.5 text-[#52514E]">{row.fused_decision === 'auto_sort' ? '自动' : '复核'}{row.rescued ? '，补盲救回' : ''}{row.bin_corrected ? '，仓位改判' : ''}</div>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {[step.decision === 'auto_sort' ? '自动投放' : '拦截复核', ...(row.rescued ? ['救回'] : []), ...(row.bin_corrected ? ['仓位修缮'] : [])]
+                    .map(status => <span key={status} className="border px-1 py-0.5 text-[10px] font-bold" style={{ color: stepColor(step) }}>{status}</span>)}
+                </div>
               </> : <span className="text-[#52514E]">多模态已关闭</span>}</td>
               <td className="px-2 py-1.5 whitespace-nowrap font-mono-tech">({step.center.map(value => value.toFixed(2)).join(', ')})<div>{step.gripper_mm} mm</div></td>
               <td className="px-2 py-1.5"><strong>{step.action}</strong><div className="mt-0.5 text-[#52514E]">{step.tip}</div></td>

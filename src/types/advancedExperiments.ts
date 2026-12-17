@@ -102,13 +102,13 @@ export interface LivePresetCandidates {
 }
 
 export type GarbageBinKey = 'recyclable' | 'hazardous' | 'kitchen' | 'other'
-export type GarbageModelKey = 'yolo6' | 'yolo44' | 'yolo4'
+export type GarbageModelKey = 'yolo44' | 'yolo6' | 'yolo4'
 export type MaterialHintKey = 'none' | 'metal' | 'plastic_paper' | 'organic_wet' | 'battery_chem'
 export type GarbageDecision = 'auto_sort' | 'review'
 export type GarbageScores = Record<GarbageBinKey, number>
 
 export interface GarbageSettings {
-  model: 'yolo6'
+  model: 'yolo44'
   conf: number
   nms_iou: number
   tau_c: number

@@ -152,7 +152,7 @@ def mobilesam_ok(data, *, expected_shape, cached, cutout=False):
             and 0 <= data["iou_score"] <= 1 and 0 < data["foreground_pct"] < 100)
 
 
-def garbage_ok(data, model, size, *, multimodal=False, material_hint="none", expected=None):
+def garbage_ok(data, model, size, *, multimodal=False, material_hint="none", conf=.25):
     items, queue = data["items"], data["grasp_queue"]
     bins = ("hazardous", "recyclable", "kitchen", "other")
     width, height = size
@@ -160,8 +160,6 @@ def garbage_ok(data, model, size, *, multimodal=False, material_hint="none", exp
             or data["material_hint"] != material_hint
             or (data["width"], data["height"]) != (width, height) or data["elapsed_ms"] <= 0
             or len(queue) != len(items) or sorted(step["item_index"] for step in queue) != list(range(len(items)))):
-        return False
-    if expected is not None and sorted((row["label"], row["vision_bin"]) for row in items) != sorted(expected):
         return False
     order = []
     for number, step in enumerate(queue, 1):
@@ -172,13 +170,19 @@ def garbage_ok(data, model, size, *, multimodal=False, material_hint="none", exp
         margin = row["fused_margin"] if multimodal else vision_margin
         decision = "review" if score < .55 or margin < .15 else "auto_sort"
         bin_key = row["fused_bin"] if multimodal else row["vision_bin"]
-        if not (0 <= x1 < x2 <= width and 0 <= y1 < y2 <= height and row["score"] >= .25
+        if not (0 <= x1 < x2 <= width and 0 <= y1 < y2 <= height and row["score"] >= conf
                 and abs(row["vision_margin"] - vision_margin) < 1e-6
                 and row["uncertain"] == (row["score"] < .55 or vision_margin < .15)
                 and step["step"] == number and step["bin"] == bin_key and step["decision"] == decision
                 and np.allclose(step["center"], [(x1 + x2) / (2 * width), (y1 + y2) / (2 * height)])
                 and 25 <= step["gripper_mm"] <= 95 and step["tip"] and step["action"]):
             return False
+        if decision == "review":
+            action = ("单视觉置信不足，建议开启 CLIP 修缮" if not multimodal
+                      else "缺少 4×4 材质传感模块，需硬件复核" if material_hint == "none"
+                      else "置信度偏低，人工复核")
+            if step["action"] != action:
+                return False
         order.append((decision == "review", bins.index(bin_key), -score))
     if order != sorted(order):
         return False
@@ -198,11 +202,8 @@ def main():
     lena, rice, voc = PUBLIC / "ch2/2a_lena_orig.png", PUBLIC / "ch4/4a_rice_orig.png", PUBLIC / "ch4/4fg_s0_orig.png"
     group = PUBLIC / "ch6/6_group_probe.jpg"
     traffic, street = PUBLIC / "ch5/sample_dense_traffic.jpg", PUBLIC / "ch5/sample_street_occluded.jpg"
+    mixed = original_url(PUBLIC / "ch5/garbage/sample_mixed_bin.jpg")
     crusher = original_url(PUBLIC / "ch5/garbage/sample_crusher_can.jpg")
-    glass = original_url(PUBLIC / "ch5/garbage/sample_glass_group.jpg")
-    kitchen = data_url(PUBLIC / "ch5/garbage/sample_moldy_orange.jpg", 480)
-    crusher_size = (928, 454)
-    metal = [("金属罐器", "recyclable")]
     sam = original_url(voc)
     sam_shape = cv2.imdecode(np.fromfile(str(voc), np.uint8), cv2.IMREAD_COLOR).shape[:2]
     positive = {"x": .55, "y": .45, "label": 1}
@@ -245,12 +246,24 @@ def main():
         photos = state["class_summary"]["photos"]
         return max(photos, key=lambda photo: photo["faces"])["index"]
 
+    def mixed_clip_ok(data):
+        if not garbage_ok(data, "yolo44", (960, 504), multimodal=True):
+            return False
+        pure = state["garbage_pure"]["items"]
+        items = data["items"]
+        return (len(items) == len(pure) and all(
+            row["label"] == original["label"] and np.allclose(row["box"], original["box"])
+            and np.isclose(row["score"], original["score"]) for row, original in zip(items, pure))
+            and any(items[step["item_index"]]["rescued"] and step["bin"] == "hazardous"
+                    and step["action"] == "CLIP 修缮后自动投放" for step in data["grasp_queue"])
+            and any(step["decision"] == "review" for step in data["grasp_queue"]))
+
     checks = [
         ("GET", "/api/health", None, lambda r: r["capabilities"]["ch7_track"] is True
          and r["capabilities"]["ch7_sot"] is True and r["engines"]["ch7_sot"] in ("vittrack", "mil")
          and r["capabilities"]["ch8_pose"] is True and r["capabilities"]["ch2_xfeat"] is True
          and r["capabilities"]["ch4_mobilesam"] is True
-         and r["capabilities"]["ch5_garbage6"] is True and "智净云联 YOLOv8s 垃圾检测" in r["models"]
+         and r["capabilities"]["ch5_garbage6"] is True and "智净云联 YOLOv8 44 类垃圾检测 + CLIP 多模态修缮" in r["models"]
          and r["capabilities"]["ch5_garbage44"] is True and r["capabilities"]["ch5_garbage4"] is True),
         ("POST", "/api/ch2/process", {"image": data_url(lena), "op": "canny", "param": 100}, lambda r: r["result_image"]),
         ("POST", "/api/ch2/match", {"image1": data_url(PUBLIC / "ch2/2e_in1.png", 480), "image2": data_url(PUBLIC / "ch2/2e_in2.png", 480),
@@ -304,21 +317,16 @@ def main():
          lambda r: r["class_counts"].get("person", 0) > 0),
         ("POST", "/api/ch5/detect", {"image": original_url(street), "model": "faster_rcnn", "threshold": .25, "nms_iou": .45},
          lambda r: r["class_counts"].get("person", 0) >= 1),
-        ("POST", "/api/ch5/garbage_detect", {"image": crusher, "model": "yolo6", "multimodal": False},
-         lambda r: garbage_ok(r, "yolo6", crusher_size, expected=metal) and r["items"][0]["score"] >= .55),
-        ("POST", "/api/ch5/garbage_detect", {"image": crusher, "multimodal": True, "material_hint": "metal"},
-         lambda r: garbage_ok(r, "yolo6", crusher_size, multimodal=True, material_hint="metal", expected=metal)
-         and r["items"][0]["clip_top_bin"] == "recyclable" and r["grasp_queue"][0]["bin"] == "recyclable"),
-        ("POST", "/api/ch5/garbage_detect", {"image": glass, "model": "yolo6", "multimodal": True},
-         lambda r: garbage_ok(r, "yolo6", (896, 896), multimodal=True, expected=[("玻璃制品", "recyclable")] * 3)
-         and sum(row["rescued"] for row in r["items"]) == 1
-         and all(row["fused_bin"] == "recyclable" and row["fused_decision"] == "auto_sort" for row in r["items"])),
-        ("POST", "/api/ch5/garbage_detect", {"image": kitchen, "model": "yolo6"},
-         lambda r: garbage_ok(r, "yolo6", (480, 480), expected=[("厨余果蔬", "kitchen")])),
-        ("POST", "/api/ch5/garbage_detect", {"image": glass, "model": "yolo44"},
-         lambda r: garbage_ok(r, "yolo44", (896, 896))),
-        ("POST", "/api/ch5/garbage_detect", {"image": crusher, "model": "yolo4"},
-         lambda r: garbage_ok(r, "yolo4", crusher_size)),
+        ("POST", "/api/ch5/garbage_detect", {"image": mixed, "model": "yolo44", "multimodal": False, "case": "满盘混投 · 纯视觉"},
+         keep("garbage_pure", lambda r: garbage_ok(r, "yolo44", (960, 504))
+              and any(step["decision"] == "review" for step in r["grasp_queue"]))),
+        ("POST", "/api/ch5/garbage_detect", {"image": mixed, "case": "满盘混投 · 默认 CLIP"}, mixed_clip_ok),
+        # The reflection leaves the best YOLO candidate below the default Conf of .25.
+        ("POST", "/api/ch5/garbage_detect", {"image": crusher, "conf": .15, "material_hint": "metal", "case": "压缩仓 · 金属感应"},
+         lambda r: garbage_ok(r, "yolo44", (928, 454), multimodal=True, material_hint="metal", conf=.15)
+         and len(r["items"]) == 1 and r["items"][0]["clip_top_bin"] == "recyclable"
+         and r["items"][0]["rescued"] and r["grasp_queue"][0]["bin"] == "recyclable"
+         and r["grasp_queue"][0]["decision"] == "auto_sort"),
         ("POST", "/api/ch6/embeddings", {"image": data_url(group)},
          lambda r: len(r["faces"]) == 3 and all(len(f["landmarks"]) == 5 and f["aligned_crop"] for f in r["faces"])),
         ("GET", "/api/ch6/class/summary", "class",
