@@ -434,8 +434,8 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
           </div>
           <Figure chapter="ch5" file="lingmou/wbid_compare.jpg" title="典型微小缺陷检测对比"
             className="mx-auto max-w-lg" imgClass="mx-auto max-h-[44rem] w-auto object-contain bg-white"
-            alt="四组微小缺陷对比图。左侧两列为本文方法 WBID-DETR，右侧两列为 RT-DETR-r18，下方为对应局部放大图"
-            caption="左侧两列为本文方法 WBID-DETR，右侧两列为 RT-DETR-r18，下方为四组红框区域的局部放大。RT-DETR-r18 在文字与反光背景下出现漏检，WBID-DETR 检出了微小黑点与丝状异物。" />
+            alt="四组微小缺陷对比图。左侧两列为 RT-DETR-r18，右侧两列为本文方法 WBID-DETR，下方为对应局部放大图"
+            caption="左侧两列为基线 RT-DETR-r18，右侧两列为本文方法 WBID-DETR，下方为四组红框区域的局部放大。RT-DETR-r18 在文字与反光背景下出现漏检，WBID-DETR 检出了微小黑点与丝状异物。" />
           <div className="space-y-2">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
               <h4 className="font-mono-tech font-bold">WBID-3K 精选模型对比</h4>
