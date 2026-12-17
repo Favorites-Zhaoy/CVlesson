@@ -15,7 +15,7 @@ export function MotReplay({ backend }: Pick<BackendProps, 'backend'>) {
   const background = useMemo(() => frameUrls('ch7', 'vtest_frames', 100), [])
   return <ExperimentResource<TrackingReplay> chapter="ch7" filename="tracks.json">{replay =>
     <SequenceUpload baseline={replay} baselineFrames={background} endpoint="/api/ch7/track_frames" ready={ready}
-      notReady="连接本机后端后可处理自己的视频。">
+      notReady="连接本地计算服务后，可上传视频并分析跟踪事件。">
       {(result, frames, uploaded) => <TrackingCanvas replay={result} frames={frames} uploaded={uploaded} />}
     </SequenceUpload>
   }</ExperimentResource>
@@ -119,8 +119,8 @@ function TrackingCanvas({ replay, frames, uploaded }: { replay: TrackingReplay; 
       <button type="button" className={chipButton} aria-pressed={edit === 'gate'} onClick={() => { setGate([]); setEdit('gate'); player.setPlaying(false) }}>画计数线</button>
       <button type="button" className={chipButton} aria-pressed={edit === 'zone'} onClick={() => { setZone([]); setEdit('zone'); player.setPlaying(false) }}>画多边形围栏</button>
       {edit === 'zone' && <button type="button" className={chipButton} disabled={zone.length < 3} onClick={() => setEdit(null)}>完成围栏</button>}
-      <button type="button" className={chipButton} onClick={() => { setGate(defaultGate); setZone(defaultZone); setEdit(null) }}>恢复默认线区</button>
-      <label className="ml-auto flex items-center gap-2 text-xs">轨迹尾迹 {trail} 帧<input type="range" className="bp-slider w-28" min={0} max={30} value={trail} onChange={event => setTrail(Number(event.target.value))} /></label>
+      <button type="button" className={chipButton} onClick={() => { setGate(defaultGate); setZone(defaultZone); setEdit(null) }}>恢复默认计数线与围栏</button>
+      <label className="ml-auto flex items-center gap-2 text-xs">显示最近 {trail} 帧轨迹<input type="range" className="bp-slider w-28" min={0} max={30} value={trail} onChange={event => setTrail(Number(event.target.value))} /></label>
     </div>
     <p aria-live="polite" className="text-xs text-[#52514E]">{edit === 'gate' ? `点击画面选择计数线端点（${gate.length}/2）` : edit === 'zone' ? `点击画面依次放置围栏顶点（${zone.length}/8），至少 3 个后点“完成围栏”` : '橙线为计数线，蓝色虚线区域为电子围栏；彩色折线为各 ID 最近若干帧的脚点轨迹。'}</p>
     <canvas ref={canvas} width={768} height={Math.round(768 * replay.height / replay.width)} role="img" aria-label="视频帧、跟踪框、轨迹尾迹、计数线与围栏"
@@ -145,6 +145,6 @@ function TrackingCanvas({ replay, frames, uploaded }: { replay: TrackingReplay; 
           {event.time.toFixed(1)} s · ID {event.track} · {eventLabel[event.kind]}</button></li>)}
       </ul>
       <button type="button" className={`${labButton} self-start`} onClick={downloadEvents}>下载全片事件 CSV</button>
-    </div> : <p className="text-xs text-[#52514E]">当前线区没有产生事件，可重画计数线或围栏。</p>}
+    </div> : <p className="text-xs text-[#52514E]">当前计数线和围栏内未统计到事件，可重新绘制后查看变化。</p>}
   </div>
 }

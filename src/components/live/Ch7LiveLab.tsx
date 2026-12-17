@@ -220,7 +220,7 @@ function WebcamTracking({ ready, sam }: { ready: boolean; sam: boolean }) {
         onClick={() => { if (active) { clear(); webcam.stop() } else void webcam.start() }}>
         {active ? '关闭摄像头' : '打开摄像头'}
       </button>
-      <label className="flex items-center gap-1.5"><input type="checkbox" checked={drag} onChange={event => setDrag(event.target.checked)} />极速拉框模式</label>
+      <label className="flex items-center gap-1.5"><input type="checkbox" checked={drag} onChange={event => setDrag(event.target.checked)} />手动框选初始化</label>
       <label className="flex items-center gap-1.5"><input type="checkbox" checked={showRaw} onChange={event => setShowRaw(event.target.checked)} />显示原始框</label>
       <button type="button" className={labButton} disabled={!initial && !busy} onClick={clear}>清空锁定，重新选择</button>
     </div>
@@ -251,7 +251,7 @@ function WebcamTracking({ ready, sam }: { ready: boolean; sam: boolean }) {
         {result && <p className="text-xs text-[#52514E]">{result.engine} / {initNames[result.init_method]}（{result.total_ms.toFixed(1)} ms）</p>}
         <div className="grid grid-cols-2 gap-2">
           <MetricTile label="实时帧率" value={rate.stats.fps ? rate.stats.fps.toFixed(1) : '—'} sub="FPS" accent="cobalt" />
-          <MetricTile label="单帧往返" value={rate.stats.frames ? rate.stats.ms.toFixed(1) : '—'} sub="ms" />
+          <MetricTile label="单帧处理耗时" value={rate.stats.frames ? rate.stats.ms.toFixed(1) : '—'} sub="ms" />
           <div className="col-span-2"><MetricTile label="速度 (vx, vy)" value={step ? step.velocity.map(v => v.toFixed(1)).join(', ') : '—'} sub="px/帧" /></div>
         </div>
         {initial && initial.result.polygon.length > 0 && <div className="space-y-1">
@@ -359,7 +359,7 @@ function SotReplay({ demo, ready, sam }: { demo: SotDemo; ready: boolean; sam: b
             if (file) void upload(file)
           }} />
       </label>
-      {picking && <label><input type="checkbox" checked={drag} onChange={event => setDrag(event.target.checked)} /> 极速拉框模式</label>}
+      {picking && <label><input type="checkbox" checked={drag} onChange={event => setDrag(event.target.checked)} /> 手动框选初始化</label>}
     </div>
     <p className="text-xs text-[#52514E]">{picking ? (drag ? '在首帧拖框，松开鼠标后开始跟踪。' : '点击首帧里的目标，后端会跟踪整段视频。')
       : ready ? '橙色虚线为原始框，钴蓝实线为平滑框。首帧显示分割轮廓。'
@@ -375,7 +375,7 @@ function SotReplay({ demo, ready, sam }: { demo: SotDemo; ready: boolean; sam: b
       <div className="space-y-3">
         {frame && <TrackingStatus state={replayState(frame)} score={frame.frame === 0 ? null : frame.score} />}
         {preset && <div className="grid grid-cols-2 gap-2">
-          <MetricTile label="跟踪延迟 p50" value={preset.track_p50_ms == null ? '—' : `${preset.track_p50_ms.toFixed(1)} ms`} accent="cobalt" />
+          <MetricTile label="跟踪中位耗时（p50）" value={preset.track_p50_ms == null ? '—' : `${preset.track_p50_ms.toFixed(1)} ms`} accent="cobalt" />
           <MetricTile label="跟踪帧数" value={`${preset.tracked_frames} / ${preset.frames.length}`} />
           <p className="col-span-2 text-xs text-[#52514E]">{custom?.tracker ?? demo.tracker}
             {preset.sam_ms > 0 && `，点选分割 ${preset.sam_ms.toFixed(1)} ms`}
@@ -399,9 +399,10 @@ export function Ch7LiveLab(props: BackendProps) {
   return <div className="space-y-4">
     <LiveStatusBanner {...props}
       offline="离线演示可直接播放两个目标的跟踪结果。"
-      online={ready ? `可用摄像头或短视频追踪。当前引擎为 ${props.backend.engines?.ch7_sot === 'mil' ? 'MIL' : 'ViTTrack'}。` : '当前后端未提供单目标跟踪接口，可以播放离线演示。'} />
-    <BlueprintCard figNo="LIVE 07" title="点哪跟哪：单目标锁定追踪（SOT）">
+      online={ready ? `可使用摄像头或短视频进行单目标追踪。当前跟踪模型为 ${props.backend.engines?.ch7_sot === 'mil' ? 'MIL' : 'ViTTrack'}。` : '当前服务未提供单目标跟踪，可播放预置实测结果。'} />
+    <BlueprintCard figNo="实践 7" title="单目标交互追踪：MobileSAM 提示初始化与 ViTTrack 实时跟踪">
       <div className="space-y-4">
+        <p className="text-xs leading-relaxed text-[#52514E]">多目标跟踪（MOT）需要持续关联多个目标的身份，单目标跟踪（SOT）则由点提示或手动框指定初始目标，再以类别无关的模板匹配跟踪该目标。短时遮挡期间，本地服务利用包含中心位置和速度的四维卡尔曼状态预测位置，等待目标重新出现。</p>
         <ModeTabs label="单目标跟踪模式" value={mode} onChange={setMode} modes={[
           { id: 'webcam', label: '实时摄像头' }, { id: 'replay', label: '离线演示与短视频' },
         ]} />

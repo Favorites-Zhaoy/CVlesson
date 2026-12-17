@@ -28,8 +28,9 @@ export function Ch5LiveLab(props: BackendProps) {
   const bench = { mode, settings, setSettings, backend: props.backend }
   return <div className="space-y-5">
     <LiveStatusBanner {...props}
-      offline="4 张实拍样图可离线查看。浏览器使用本机导出的检测结果和 CLIP 分数即时重算门控与抓取队列。"
-      online="上传图片或开启摄像头可调用本机后端推理。样图模式在浏览器即时重算。" />
+      offline="可在 4 张实拍样图上调整门控，观察预计算检测结果与 CLIP 分数如何影响抓取队列。"
+      online="可上传垃圾图片或开启摄像头进行本地推理，也可用预置样图比较不同门控设置。" />
+    <p className="text-sm leading-relaxed text-[#52514E]">系统先用经俯拍场景增强的检测器定位目标，默认采用泛化更稳定的六类材质模型，并将结果映射到国标四类仓位。双门控拦截低置信度目标和类别得分接近的目标，再动态融合 CLIP 语义与材质传感信息，补回可确认的目标或修正类别。通过复核的目标按安全优先级进入抓取队列。</p>
     <ModeTabs label="智净云联输入模式" value={mode} onChange={setMode} modes={[
       { id: 'preset', label: '桶内与垃圾实拍样图', hint: '4 张离线可用' },
       { id: 'upload', label: '上传垃圾图片', hint: '调用本机后端' },
@@ -40,7 +41,7 @@ export function Ch5LiveLab(props: BackendProps) {
         {library => <GarbageWorkbench {...bench} library={library} />}
       </ExperimentResource>
       : <GarbageWorkbench key={mode} {...bench} />}
-    <BlueprintCard figNo="SYS 05" tag="智净云联原型" title="硬件实机与三视角同步分拣验证">
+    <BlueprintCard figNo="实机验证" tag="智净云联原型" title="硬件实机与三视角同步分拣验证">
       <div className="mx-auto grid max-w-4xl items-start gap-3 sm:grid-cols-[minmax(0,27fr)_minmax(0,64fr)]">
         <figure className="grid gap-1.5">
           <img src={expImgUrl('ch5', 'garbage/device_real.jpg')} width={720} height={960} loading="lazy" alt="智净云联实机，包含桶体、机械臂和分拣机构" className="mx-auto aspect-[3/4] w-full max-w-64 border border-[#161615]/40 bg-[#ECE8DD] object-contain sm:max-w-none" />
@@ -75,7 +76,7 @@ function GarbageWorkbench({ mode, library, settings, setSettings, backend }: {
     change({ material_hint: entry.recommended_hint })
   }
 
-  return <BlueprintCard figNo="LIVE 05" tag="竞赛项目迁移" title="桶内垃圾检测与多模态分拣决策">
+  return <BlueprintCard figNo="实践 5" tag="竞赛项目迁移" title="桶内垃圾检测与多模态分拣决策">
     <div className="grid items-start gap-4 lg:grid-cols-12">
       <div className="min-w-0 space-y-2.5 lg:col-span-7">
         {preset && <div className="space-y-2">
@@ -144,9 +145,9 @@ function GarbageMetrics({ output, mode }: { output: GarbageDetectResponse | null
       <MetricTile label="检出总数" value={output?.items.length ?? '—'} accent="cobalt" />
       <MetricTile label="自动分拣" value={output ? auto : '—'} sub={changes} accent="positive" />
       <MetricTile label="拦截复核" value={output ? output.items.length - auto : '—'} accent="signal" />
-      <MetricTile label={mode === 'preset' ? '样图导出实测耗时' : '本机推理耗时'}
+      <MetricTile label={mode === 'preset' ? '实测推理耗时' : '本机推理耗时'}
         value={output ? `${(output.elapsed_ms + output.clip_ms).toFixed(1)} ms` : '—'}
-        sub={output ? `${mode === 'preset' ? '导出实测' : '后端'} ${output.device}，YOLO ${output.elapsed_ms} ms${output.clip_ms ? ` + CLIP ${output.clip_ms} ms` : ''}` : undefined} />
+        sub={output ? `${mode === 'preset' ? '预计算实测' : '本地实测'} ${output.device}，YOLO ${output.elapsed_ms} ms${output.clip_ms ? ` + CLIP ${output.clip_ms} ms` : ''}` : undefined} />
     </div>
     <div className="space-y-1.5">
       <h3 className="text-xs font-bold">国标四分类仓位</h3>

@@ -24,8 +24,9 @@ function annotations(boxes: Detection[], color: string) {
 }
 
 export function Ch5SceneComparison() {
-  return <BlueprintCard figNo="UPG. 5-C" tag="交互验证" title="三张实景样图：Conf 与 NMS 实时筛选对照"
-    headerRight={<EngineBadge online={false} offlineText="浏览器筛选实测候选框" />}>
+  return <BlueprintCard figNo="改进 5.3" tag="交互验证" title="三张实景样图的置信度与 NMS 阈值对照"
+    headerRight={<EngineBadge online={false} offlineText="实时阈值交互筛选" />}>
+    <p className="mb-3 text-xs leading-relaxed text-[#52514E]">前两节以统一评测衡量模型表现。这里从密集小目标、街景遮挡和人脸合照三个场景出发，调整置信度与 NMS 阈值，观察候选框如何被保留或抑制。</p>
     <ExperimentResource<LivePresetCandidates> chapter="ch5" filename="live_presets_candidates.json">
       {library => <SceneControls library={library} />}
     </ExperimentResource>
@@ -82,15 +83,15 @@ function SceneControls({ library }: { library: LivePresetCandidates }) {
           <button type="button" className={chipButton} aria-pressed={comparison} onClick={() => { setPreset('street_occluded'); setDetector('street_compare') }}>林荫街景双图对照</button>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <label className="text-xs font-mono-tech">Conf 置信度 {confidence.toFixed(2)}
+          <label className="text-xs font-mono-tech">置信度阈值 {confidence.toFixed(2)}
             <input type="range" className="bp-slider mt-1" min={library.conf_floor} max={.95} step={.01} value={confidence} onChange={event => setConfidence(Number(event.target.value))} /></label>
-          <label className="text-xs font-mono-tech">NMS IoU {nmsIou.toFixed(2)}
+          <label className="text-xs font-mono-tech">NMS 的 IoU 阈值 {nmsIou.toFixed(2)}
             <input type="range" className="bp-slider bp-slider-cobalt mt-1" min={.1} max={.9} step={.01} value={nmsIou} onChange={event => setNmsIou(Number(event.target.value))} /></label>
         </div>
         {selected === 'viola_jones' && <p className="text-xs text-[#52514E]">Haar 级联判别分数已通过 sigmoid 映射到 0–1。</p>}
         <div className="grid grid-cols-2 gap-2">
           <MetricTile label="保留检测框" value={boxes.length} sub={comparison ? 'Faster R-CNN' : undefined} accent="cobalt" />
-          <MetricTile label="导出时推理耗时" value={`${matched.elapsed_ms} ms`} sub={`${matched.tiles} 次输入，${library.device}`} />
+          <MetricTile label="参考推理耗时" value={`${matched.elapsed_ms} ms`} sub="离线预计算结果" />
         </div>
         {counts.length > 0 && <div className="grid gap-1 border border-[#161615]/40 bg-[#F6F4EE] p-2">
           <span className="font-mono-tech text-xs font-bold">{comparison ? 'Faster R-CNN 类别计数' : '检出数最多的类别'}</span>

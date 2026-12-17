@@ -27,16 +27,16 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
   const perFoldPositives = lfw ? lfw.pairs / 20 : 300
   return <div className="space-y-6">
     <ChapterTabs tab={tab} onChange={setTab} items={[
-      { id: 'basic', label: '01 / 基础原理（PPT 6.1–6.5）', desc: '识别工作模式、生物特征对比与 LBP 局部纹理' },
+      { id: 'basic', label: '01 / 基础原理', desc: '识别工作模式、生物特征对比与 LBP 局部纹理' },
       { id: 'lab', label: '02 / 上机实验（上机 6-3 · 6-4）', desc: '人脸框 + 5 关键点、特征嵌入与 5×5 距离矩阵' },
       { id: 'upgrade', label: '03 / 改进与对比（五点对齐 · LFW 6000 对）', desc: '直接裁框 vs 相似变换对齐的十折全量消融' },
       { id: 'live', label: '04 / 实时实验台', desc: '班级合照点名与名册管理' },
     ]} />
 
     {tab === 'basic' && <div className="space-y-6">
-      <BlueprintCard figNo="EXP. 6-A" tag="PPT 6.1 / 6.2 身份识别" title="识别系统的四种工作模式与判决规则">
+      <BlueprintCard figNo="原理 6.1" tag="身份识别" title="识别系统的四种工作模式与判决规则">
         <div className="space-y-5">
-          <PrincipleNote title="PPT 6.1 要点">生物特征识别系统由“采集 → 特征提取 → 模板库 → 比对决策”组成。三要素是特征表示、相似度度量和决策阈值。注册把样本转成模板存库；验证回答“是不是他”，辨识回答“他是谁”，开集场景还要能回答“他不在库里”。</PrincipleNote>
+          <PrincipleNote title="特征、相似度与判决阈值">生物特征识别系统由“采集 → 特征提取 → 模板库 → 比对决策”组成。三要素是特征表示、相似度度量和决策阈值。注册把样本转成模板存库；验证回答“是不是他”，辨识回答“他是谁”，开集场景还要能回答“他不在库里”。</PrincipleNote>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <ParadigmCard tone="ink" title="注册 Enrollment" subtitle="采集 → 对齐 → 特征 → 存模板" points={['每人 1 张或多张清晰样本', '模板为 L2 归一化特征向量', '质量控制决定后续上限']} footer="底库 G = {(ID, f)}" />
             <ParadigmCard tone="cobalt" title="1:1 验证 Verification" subtitle="声称身份 + 探针 → 接受 / 拒绝" points={['只与声称者模板比对一次', 's ≥ T 则接受', '指标：FAR、FRR、TAR@FAR']} footer="门禁、手机解锁" />
@@ -53,7 +53,7 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
         </div>
       </BlueprintCard>
 
-      <BlueprintCard figNo="EXP. 6-B" tag="PPT 6.2–6.5 生物特征对比" title="五类生物特征六维性能对照 + 人脸局部纹理（LBP）机理">
+      <BlueprintCard figNo="原理 6.2" tag="生物特征对比" title="五类生物特征六维性能对照 + 人脸局部纹理（LBP）机理">
         <div className="space-y-5">
           <div className="overflow-x-auto border border-[#161615]">
             <table className="w-full border-collapse text-center text-xs" aria-label="生物特征六维性能对比">
@@ -79,7 +79,7 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
     </div>}
 
     {tab === 'lab' && v && <div className="space-y-6">
-      <BlueprintCard figNo="LAB 06.4" tag="上机 6-4 · RetinaFace / YuNet" title="人脸检测框 + 5 个面部关键点（合照与密集人群实测）">
+      <BlueprintCard figNo="上机 6.1" tag="关联上机 6-4 · RetinaFace / YuNet" title="人脸检测框 + 5 个面部关键点（合照与密集人群实测）">
         <div className="space-y-5">
           <PrincipleNote title="上机 6-4 原理要点">RetinaFace 与 YuNet 都是单阶段多任务人脸检测器：在多尺度特征图的每个位置同时输出人脸 / 背景分类、边界框回归，以及右眼、左眼、鼻尖、右嘴角、左嘴角 5 个关键点坐标。关键点是后续对齐的依据：用相似变换把 5 点映射到 112×112 标准模板上。课程 RetinaFace（MobileNet0.25）在原合照上检出 {data.classroom?.detected_faces ?? 3} 张脸；公开页面使用同样输出 5 点的 OpenCV YuNet 在公开图像上复现。</PrincipleNote>
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
@@ -102,14 +102,14 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
         </div>
       </BlueprintCard>
 
-      <BlueprintCard figNo="LAB 06.3" tag="上机 6-3 · FaceNet 特征嵌入" title="多人合照比对：5×5 对称距离矩阵与开集陌生人拒识">
+      <BlueprintCard figNo="上机 6.2" tag="关联上机 6-3 · FaceNet 特征嵌入" title="多人合照比对：5×5 对称距离矩阵与开集陌生人拒识">
         <div className="space-y-5">
           <PrincipleNote title="上机 6-3 原理要点">FaceNet 用三元组损失训练：让锚点与同人正样本的距离比与异人负样本的距离至少小一个间隔 α，最终把人脸映射到单位超球面上，同人聚拢、异人分散。课程原版 FaceNet 输出 {data.classroom?.embedding_length ?? 512} 维特征；本页用 OpenCV SFace（{v.face_gallery.embedding_length} 维，ArcFace 类角度间隔损失）在 LFW 与 PASCAL VOC 公开图像上计算距离矩阵。L2 归一化后欧氏距离与余弦满足 d² = 2 − 2cos。</PrincipleNote>
           <Figure chapter="ch6" file={v.face_gallery.image} alt="5 张人脸 SFace 余弦相似度与欧氏距离矩阵" title="1. 五张对齐人脸与 5×5 余弦相似度 / 欧氏距离矩阵" />
           <Figure chapter="ch6" file={v.demo_pairs.image} alt="四组验证对及判决" title={`2. 验证对判决（阈值 T = ${v.demo_pairs.threshold}）`} />
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="border border-[#161615] bg-[#F6F4EE] p-3">
-              <div className="mb-2 font-mono-tech text-[11px] font-bold">首批运行样例：公开肖像及其镜像 + 亮度变换（SFace 余弦）</div>
+              <div className="mb-2 font-mono-tech text-[11px] font-bold">典型人像配对余弦相似度验证</div>
               <HorizontalBarList maxVal={1} unit="" items={data.samples.map(sample => ({
                 label: sample.pair.map(name => name.replace('A', '宇航员').replace('B', 'Grace Hopper').replace('-adjusted', '（变换）')).join(' / '),
                 value: Number(sample.score.toFixed(3)), sub: sample.truth === 'same' ? '同人' : '异人', highlight: sample.truth === 'same' }))} />
@@ -125,9 +125,9 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
     </div>}
 
     {tab === 'upgrade' && v && lfw && box && aligned && <div className="space-y-6">
-      <BlueprintCard figNo="UPG. 6-A" tag="改进：5 关键点相似变换对齐" title={`直接裁框 vs 五点对齐：LFW View 2 全部 ${lfw.pairs} 对十折消融`}>
+      <BlueprintCard figNo="改进 6.1" tag="改进：5 关键点相似变换对齐" title={`直接裁框 vs 五点对齐：LFW View 2 全部 ${lfw.pairs} 对十折消融`}>
         <div className="space-y-5">
-          <PrincipleNote title="改进原理">直接裁框把检测框原样缩放到 112×112，人脸在框内的位置、大小和倾角随检测结果漂移；五点对齐用最小二乘求一个相似变换（旋转、等比缩放、平移），把两眼、鼻尖和嘴角映射到 SFace 训练时使用的标准模板坐标。识别网络因此只需关注身份差异，而不必“记住”几何变化。</PrincipleNote>
+          <PrincipleNote title="低误接受率下的几何对齐">上机比对表明，转动和尺度变化会让同一人的特征相似度下降。五点对齐拟合四自由度相似变换，通过旋转、等比缩放和平移将双眼、鼻尖和嘴角映射到 SFace 的 112×112 标准模板。在训练折按 FAR 0.1% 设定门禁阈值后，测试折同人通过率由直接裁框的 {pct(box.tar)} 升至五点对齐的 {pct(aligned.tar)}，说明严格限制误接受时，对齐能显著减少同人误拒。</PrincipleNote>
           <AlignmentComparison {...v.align_ablation} />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <MetricTile label="十折准确率" value={`${pct(box.accuracy)} → ${pct(aligned.accuracy)}`} sub={pp(aligned.accuracy, box.accuracy)} accent="positive" />
@@ -152,17 +152,18 @@ export function Chapter6View({ data, ...backend }: { data: FaceMetrics } & Backe
               `${pct(Math.min(...row.folds.map(f => f.accuracy)))} / ${pct(Math.max(...row.folds.map(f => f.accuracy)))}`,
               row.auc.toFixed(4), pct(row.tar), pct(row.false_accepts / row.negative_count, 2), `${row.false_accepts} / ${row.negative_count}`])} highlight={1} />
           <AnalysisNote>
-            <li>对齐使十折准确率提升 {gain(aligned.accuracy, box.accuracy)}，十折全部高于 98.8%，而直接裁框各折在 80.5%–87.7% 之间波动。差距在低误识工作点上最显著：TAR@0.1%FAR 从 <strong>{pct(box.tar)}</strong> 跃升到 <strong>{pct(aligned.tar)}</strong>。</li>
+            <li>对齐使十折准确率提升 {gain(aligned.accuracy, box.accuracy)}，十折全部高于 98.8%，而直接裁框各折在 80.5%–87.7% 之间波动。差距在低误识工作点上最显著：FAR 0.1% 工作点的同人通过率从 <strong>{pct(box.tar)}</strong> 跃升到 <strong>{pct(aligned.tar)}</strong>。</li>
             <li>原因是 SFace 在对齐模板上训练，特征在超球面上的方向编码了“标准姿态下的身份”；未对齐输入引入的旋转、平移和尺度变化会让同人特征的夹角变大（上图{v.align_ablation.pairs[2]?.pair}，直接裁框 cos 仅 {v.align_ablation.pairs[2]?.cos_box_crop.toFixed(3)}，对齐后为 {v.align_ablation.pairs[2]?.cos_aligned.toFixed(3)}），同人分布整体左移并与异人分布重叠。</li>
             <li>FAR 0.1% 只允许 3000 个负对中误接受约 3 个，阈值被异人分布的最右尾决定，同人分布稍一左移，大量真实配对就落到阈值以下。</li>
             <li>检测阶段 {lfw.images} 张图全部检出，失败对为 0，保证两组对比只差在对齐一步。</li>
+            <li>更稳定的对齐特征可用于跨照片归并同一身份。下一栏将这一步接入班级合照建库，再用同图互斥约束和相似度阈值完成点名与陌生人拒识。</li>
           </AnalysisNote>
         </div>
       </BlueprintCard>
     </div>}
 
     {tab === 'live' && <Ch6LiveLab {...backend} />}
-    {(tab === 'lab' || tab === 'upgrade') && !v && <p className="text-sm">缺少可视化资产，请先运行 python experiments/ch5_8/build_visual_assets.py。</p>}
+    {(tab === 'lab' || tab === 'upgrade') && !v && <p className="text-sm">该实验的预计算图表暂未载入。</p>}
   </div>
 }
 

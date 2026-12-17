@@ -18,7 +18,7 @@ export function Ch2LiveLab({ backend, onRecheckBackend }: BackendProps) {
   return <div className="space-y-6">
     <LiveStatusBanner backend={backend} onRecheckBackend={onRecheckBackend}
       offline="全景拼接可离线浏览三组广角预设与多频段融合对比；连接后端后可实时执行文档四角检测矫正，以及 SIFT / ORB / XFeat 全景拼接。"
-      online="后端已就绪：可实时运行文档四角检测与透视去阴影，以及 SIFT / ORB / XFeat 特征匹配与全景无缝拼接。" />
+      online="可上传文档照片进行四角检测、透视矫正和光照增强，也可用 SIFT、ORB 或 XFeat 完成全景拼接。" />
     <ModeTabs label="第 2 章实时应用" value={mode} onChange={setMode} modes={[
       { id: 'doc', label: '智能文档扫描矫正', hint: '四角检测 · 透视变换 · 去阴影' },
       { id: 'stitch', label: '交互式全景无缝拼接', hint: 'SIFT / ORB / XFeat · RANSAC · 多频段融合' },
@@ -96,7 +96,7 @@ function DocScanPanel({ online }: { online: boolean }) {
   useEffect(() => {
     if (!online || !encoded || !warpCorners) return
     const request = new AbortController()
-    setBusy('getPerspectiveTransform + warpPerspective + 增强…')
+    setBusy('正在执行透视矫正与光照增强…')
     postJson<DocWarp>('/api/ch2/doc_warp', { image: encoded, corners: warpCorners, enhance }, request.signal)
       .then(value => { if (!request.signal.aborted) { setResult(value); setError('') } })
       .catch(err => { if (!request.signal.aborted) setError(errorText(err)) })
@@ -113,7 +113,7 @@ function DocScanPanel({ online }: { online: boolean }) {
   const scan = result?.warped_image
   const lightDrop = result ? 100 * (result.illumination_std_before - result.illumination_std_after) / Math.max(result.illumination_std_before, 1e-6) : 0
 
-  return <BlueprintCard figNo="LIVE 02-A" tag="综合应用 · 透视变换" title="智能文档扫描矫正" headerRight={<EngineBadge online={online} offlineText="需本机后端" />}>
+  return <BlueprintCard figNo="实践 2.1" tag="综合应用 · 透视变换" title="智能文档扫描矫正" headerRight={<EngineBadge online={online} offlineText="需本机后端" />}>
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <div className="space-y-3 lg:col-span-5">
         <div className="flex flex-wrap gap-1.5">
@@ -160,13 +160,13 @@ function DocScanPanel({ online }: { online: boolean }) {
           <div className="grid grid-cols-2 gap-1.5">{ENHANCE.map(([id, label]) => <button key={id} type="button" className={chipButton} aria-pressed={enhance === id} disabled={!online} onClick={() => setEnhance(id)}>{label}</button>)}</div>
         </div>
         <StatusLine busy={busy} error={error} />
-        {!online && <p className="text-xs text-[#52514E]">四角检测与透视矫正在本机后端（OpenCV）运行。启动后端后可自动检测、拖拽并实时拉直。</p>}
+        {!online && <p className="text-xs text-[#52514E]">连接本地计算服务后，可自动检测纸面四角，拖动控制点并预览透视矫正结果。</p>}
       </div>
       <div className="space-y-3 lg:col-span-7">
         {scan ? <SplitComparator beforeLabel={compare === 'photo' ? '原始照片' : '仅透视拉直'} afterLabel={ENHANCE.find(([id]) => id === enhance)![1]} heightClass="h-[30rem]"
           beforeContent={<img src={compare === 'photo' ? image?.url : result.warped_raw} alt="对比底图" className="size-full object-contain" />}
           afterContent={<img src={scan} alt="矫正后的扫描件" className="size-full bg-white object-contain" />} />
-          : <div className="bp-stage flex h-[30rem] items-center justify-center p-6 text-center text-xs text-[#52514E]">{online ? busy || '等待检测结果…' : '后端在线后在此显示拉直后的扫描件'}</div>}
+          : <div className="bp-stage flex h-[30rem] items-center justify-center p-6 text-center text-xs text-[#52514E]">{online ? busy || '等待检测结果…' : '连接本地计算服务后显示矫正结果'}</div>}
         {result && <>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono-tech text-[11px] font-bold">左侧对比：</span>
@@ -176,7 +176,7 @@ function DocScanPanel({ online }: { online: boolean }) {
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <MetricTile label="输出分辨率" value={`${result.width}×${result.height}`} sub="由四边长度推算" />
-            <MetricTile label="光照不均度" value={`${result.illumination_std_before} → ${result.illumination_std_after}`} sub={`低频亮度标准差 ${lightDrop >= 0 ? '↓' : '↑'} ${Math.abs(lightDrop).toFixed(1)}%`} accent={lightDrop >= 0 ? 'positive' : 'signal'} />
+            <MetricTile label="光照不均度" value={`${result.illumination_std_before} → ${result.illumination_std_after}`} sub={`低频亮度标准差 ${lightDrop >= 0 ? '降低' : '上升'} ${Math.abs(lightDrop).toFixed(1)}%`} accent={lightDrop >= 0 ? 'positive' : 'signal'} />
             <MetricTile label="灰度对比度" value={`${result.contrast_before} → ${result.contrast_after}`} sub={`标准差变化 ${result.contrast_gain_pct > 0 ? '+' : ''}${result.contrast_gain_pct}%`} accent="cobalt" />
             <MetricTile label="矫正耗时" value={`${result.time_ms} ms`} sub="透视变换 + 增强" accent="signal" />
           </div>
@@ -201,9 +201,9 @@ type PresetMetrics = Record<StitchScene, Record<Blend, Omit<StitchResult, 'match
 const DETECTORS: Array<[StitchDetector, string]> = [['sift', 'SIFT'], ['orb', 'ORB'], ['xfeat', 'XFeat (CVPR 2024)']]
 const BLENDS: Array<[Blend, string]> = [['direct', '直接覆盖'], ['feather', '线性羽化'], ['multiband', '多频段金字塔']]
 const STITCH_SCENES: Array<[StitchScene, string, string]> = [
-  ['boat', '海港帆船广角', 'OpenCV boat'],
-  ['exposure', '曝光差异广角', 'OpenCV s1/s2'],
-  ['building', '建筑透视广角', 'OpenCV a1/a2'],
+  ['boat', '海港帆船广角', '海港广角样例'],
+  ['exposure', '曝光差异广角', '曝光差异样例'],
+  ['building', '建筑透视广角', '建筑透视样例'],
 ]
 const stitchAsset = (filename: string) => expImgUrl('ch2', `stitch_presets/${filename}`)
 
@@ -265,7 +265,7 @@ function StitchPanel({ online, xfeatReady }: { online: boolean; xfeatReady: bool
   const blendLabel = BLENDS.find(([id]) => id === blend)![1]
   const detectorLabel = DETECTORS.find(([id]) => id === (result?.detector ?? detector))?.[1] ?? 'SIFT'
 
-  return <BlueprintCard figNo="LIVE 02-B" tag="上机 2 · 图像拼接" title="交互式全景无缝拼接台" headerRight={<EngineBadge online={online} offlineText="离线全景预设" />}>
+  return <BlueprintCard figNo="实践 2.2" tag="上机 2 · 图像拼接" title="交互式全景无缝拼接台" headerRight={<EngineBadge online={online} offlineText="离线全景预设" />}>
     <div className="space-y-5">
       <div className="flex flex-wrap gap-2" role="group" aria-label="广角全景预设">
         {STITCH_SCENES.map(([id, label, source]) => <button key={id} type="button" className={labButton} aria-pressed={scene === id && usesPreset}
@@ -318,9 +318,9 @@ function StitchPanel({ online, xfeatReady }: { online: boolean; xfeatReady: bool
       </div>
       {result ? <div className="space-y-4">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <MetricTile label="视野宽度扩展" value={`${result.fov_gain_pct >= 0 ? '+' : ''}${result.fov_gain_pct.toFixed(1)}%`} sub="相对左图的有效宽度" accent="cobalt" />
+          <MetricTile label="视野宽度变化" value={`${result.fov_gain_pct >= 0 ? '提升' : '降低'} ${Math.abs(result.fov_gain_pct).toFixed(1)}%`} sub="相对左图的有效宽度" accent="cobalt" />
           <MetricTile label="RANSAC 内点" value={`${result.inliers} / ${result.matches}`} sub={`内点率 ${result.inlier_ratio_pct}%`} accent="positive" />
-          <MetricTile label={result.seam_reduction_pct < 0 ? '接缝梯度上升' : '接缝梯度降低'} value={`${Math.abs(result.seam_reduction_pct)}%`} sub={`Sobel ${result.seam_gradient_direct} → ${result.seam_gradient_blend}`} accent="signal" />
+          <MetricTile label={result.seam_reduction_pct < 0 ? '接缝梯度上升' : '接缝梯度降低'} value={`${Math.abs(result.seam_reduction_pct).toFixed(1)}%`} sub={`Sobel ${result.seam_gradient_direct} → ${result.seam_gradient_blend}`} accent="signal" />
           <MetricTile label="拼接耗时" value={`${result.time_ms} ms`} sub={current?.result ? `${detectorLabel} · 重叠 ${result.overlap_pct}%` : '预设实测 · SIFT'} />
         </div>
         <div style={{ '--panorama-aspect': `${result.panorama_size[0]} / ${result.panorama_size[1]}` } as CSSProperties}>

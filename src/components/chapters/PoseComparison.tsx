@@ -50,7 +50,7 @@ function PosePlayer({ replay, yolo }: { replay: PoseComparisonReplay; yolo: Pose
   const picture = loaded ? images.current[player.index] : undefined
   const panels = [
     { key: 'alpha', title: 'AlphaPose · 自顶向下', people: current.alpha },
-    { key: 'openpose', title: 'OpenPose BODY_25 · 自底向上 PAF', people: current.openpose },
+    { key: 'openpose', title: 'OpenPose BODY_25 · 自底向上', people: current.openpose },
     { key: 'yolo', title: 'YOLOv8n-Pose · 单阶段', people: yolo.frames[player.index]?.people ?? [] },
   ]
   return <div className="space-y-3">
@@ -61,6 +61,6 @@ function PosePlayer({ replay, yolo }: { replay: PoseComparisonReplay; yolo: Pose
       </figure>)}
     </div>
     <Playback length={replay.frames.length} fps={replay.fps} player={player} caption={`pose.mp4 第 ${player.index * 3} 帧（${loaded}/${urls.length} 帧已载入）`} />
-    <p className="text-xs text-[#52514E]">三栏为同一采样帧，只绘制三者共有的 COCO-17 关节点；颜色仅区分同一栏内的不同人体。</p>
+    <p className="text-xs text-[#52514E]">三栏同步展示同一采样帧，统一绘制三种方法共有的 COCO-17 关节点。颜色用于区分各栏中的不同人体。</p>
   </div>
 }

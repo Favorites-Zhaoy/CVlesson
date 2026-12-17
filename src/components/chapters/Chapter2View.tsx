@@ -95,9 +95,9 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
       {/* 三段式核心标签页：基础 + 上机 + 提升 */}
       <div className="flex flex-wrap gap-2 border-b-[1.5px] border-[#161615] pb-3">
         {[
-          { id: 'basic' as SectionTab, label: '01 / 基础原理（PPT 2.1 & 2.3）', desc: '数字图像表示与三类经典手工特征' },
-          { id: 'lab' as SectionTab, label: '02 / 上机实验（上机 1 + 上机 2 全套）', desc: '读写/变换/融合、滤波梯度、SIFT 拼接' },
-          { id: 'upgrade' as SectionTab, label: '03 / 改进与对比（融合改进 + XFeat）', desc: '多频段金字塔无缝拼接 & CVPR 2024 新特征对比' },
+          { id: 'basic' as SectionTab, label: '01 / 基础原理', desc: '数字图像表示与三类经典手工特征' },
+          { id: 'lab' as SectionTab, label: '02 / 上机实验（上机 1 · 上机 2）', desc: '读写/变换/融合、滤波梯度、SIFT 拼接' },
+          { id: 'upgrade' as SectionTab, label: '03 / 改进与对比（多频段融合 · XFeat · 亚像素精修）', desc: '比较接缝梯度、匹配鲁棒性与亚像素定位精度' },
           { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '智能文档扫描矫正与交互式全景拼接' },
         ].map((item) => (
           <button
@@ -121,7 +121,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
       {/* ==================== TAB 1: 基础原理 ==================== */}
       {tab === 'basic' && (
         <div className="space-y-6">
-          <BlueprintCard figNo="EXP. 2-A" tag="PPT 2.1" title="数字图像表示：灰度、RGB 与 HSV 颜色空间">
+          <BlueprintCard figNo="原理 2.1" tag="颜色空间" title="数字图像表示：灰度、RGB 与 HSV 颜色空间">
             <div className="space-y-6">
               {/* 上行：左理论与公式 + 右 BGR/RGB 分屏对比（高度严格对齐） */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -139,7 +139,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
                   />
                   <AnalysisNote>
                     <li>RGB 三通道同时混杂了颜色与光照亮度（肤色在 R 通道最亮、B 通道偏暗），易受光照变化干扰；而 HSV 将色相（H）与明度（V）解耦，更适合颜色分割。</li>
-                    <li>此外，OpenCV 读取图像默认为 BGR 顺序，用 Matplotlib 显示前须执行 BGR→RGB 转换，否则红蓝通道互换导致肤色偏蓝（对应上机 1 思考题 2）。</li>
+                    <li>此外，OpenCV 读取图像默认为 BGR 顺序，用 Matplotlib 显示前须执行 BGR→RGB 转换，否则红蓝通道互换导致肤色偏蓝。</li>
                   </AnalysisNote>
                 </div>
 
@@ -192,7 +192,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
                       2. HSV 颜色空间分解（色调 Hue / 饱和度 Saturation / 明度 Value）
                     </span>
                     <span className="font-mono-tech text-[10px] text-[#52514E]">
-                      与 RGB 分解保持同等单图展示高度
+                      将色调、饱和度与明度解耦，便于不同光照条件下的颜色分析
                     </span>
                   </div>
                   <div className="bg-[#FFFFFF] border border-[#161615] p-3 flex justify-center">
@@ -208,7 +208,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
           </BlueprintCard>
 
           {/* 2-B 手工特征对比：LBP / HOG / SIFT */}
-          <BlueprintCard figNo="EXP. 2-B" tag="PPT 2.3" title="传统计算机视觉三类经典手工特征对比（LBP / HOG / SIFT）">
+          <BlueprintCard figNo="原理 2.2" tag="局部特征" title="传统计算机视觉三类经典手工特征对比（LBP / HOG / SIFT）">
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div className="border border-[#161615] bg-[#FFFFFF] p-3.5 space-y-2.5 flex flex-col">
@@ -263,7 +263,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
       {tab === 'lab' && (
         <div className="space-y-6">
           {/* 上机 1 · 练习 1：图像读写、压缩编码与缩放插值 */}
-          <BlueprintCard figNo="LAB 01.1" tag="上机 1 · 练习 1" title="图像读写、压缩编码质量与缩放插值对比">
+          <BlueprintCard figNo="上机 2.1" tag="上机 1 · 练习 1" title="图像读写、压缩编码质量与缩放插值对比">
             <div className="space-y-5">
               <PrincipleNote title="上机 1-1 原理要点">
                 使用 <code>cv2.imread(path, flag)</code> 按彩色（1）/ 灰度（0）/ 含透明通道（-1）读取图像；保存时 <code>cv2.imwrite</code> 通过 <code>IMWRITE_JPEG_QUALITY</code>（0–100，有损）与 <code>IMWRITE_PNG_COMPRESSION</code>（0–9，无损）调节压缩体积；缩放时 <code>cv2.resize</code> 依赖 <code>interpolation</code> 算法对目标网格重新计算像素值。
@@ -289,7 +289,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
                     <span className="font-bold text-[#161615]">PNG 无损压缩体积：</span>
                     {data.exp_2c.png_stats.map((p: any) => (
                       <span key={p.level} className="px-2 py-0.5 bg-[#FFFFFF] border border-[#161615]/25 text-[#161615]">
-                        Lv.{p.level}: {p.size_kb} KB
+                        级别 {p.level} · {p.size_kb} KB
                       </span>
                     ))}
                   </div>
@@ -333,7 +333,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
           </BlueprintCard>
 
           {/* 上机 1 · 练习 2：灰度/伽马变换、跨分辨率融合、几何与仿射变换（合理舒展分块） */}
-          <BlueprintCard figNo="LAB 01.2" tag="上机 1 · 练习 2" title="灰度/伽马变换、跨分辨率图像融合与几何仿射变换">
+          <BlueprintCard figNo="上机 2.2" tag="上机 1 · 练习 2" title="灰度/伽马变换、跨分辨率图像融合与几何仿射变换">
             <div className="space-y-6">
               <PrincipleNote title="上机 1-2 原理要点">
                 灰度变换是空间域逐像素点运算：线性反转/拉伸/压缩与非线性<strong>伽马变换</strong>（<code>s = r<sup>γ</sup></code>）均可通过 256 级查找表 <code>cv2.LUT</code> 快速实现；图像融合按 <code>G(x) = (1 − α)f₀(x) + αf₁(x)</code> 加权叠加，若两图尺寸不同须先对齐分辨率再调用 <code>cv2.addWeighted</code>；平移、旋转、镜像及 3 点<strong>仿射变换</strong>则通过 2×3 变换矩阵交由 <code>cv2.warpAffine</code> 完成坐标重映射。
@@ -369,7 +369,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
                       <img src={expImgUrl('ch2', gammaItem.image)} alt="Gamma" className="h-52 w-full object-contain" />
                     </div>
                     <div className="bg-[#FFFFFF] border border-[#161615] p-3 flex flex-col justify-between">
-                      <span className="font-mono-tech text-[10px] font-bold text-[#52514E]">16-bin 灰度直方图（0 → 255）</span>
+                      <span className="font-mono-tech text-[10px] font-bold text-[#52514E]">16 区间灰度直方图（0–255）</span>
                       <div className="flex items-end gap-1 h-40 pt-2">
                         {gammaItem.hist16.map((v: number, i: number) => {
                           const maxH = Math.max(...gammaItem.hist16, 1)
@@ -419,11 +419,11 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
                   </div>
                   <div className="grid grid-cols-3 gap-2 font-mono-tech text-[10px]">
                     <div className="bg-[#FFFFFF] border border-[#161615]/25 p-2 text-center">
-                      <div className="text-[#52514E]">fusion1 原尺寸</div>
+                      <div className="text-[#52514E]">第一幅输入图原尺寸</div>
                       <div className="font-bold text-[#161615] mt-0.5">{data.exp_2c.fusion_orig_shapes.fusion1.slice(0, 2).join('×')}</div>
                     </div>
                     <div className="bg-[#FFFFFF] border border-[#161615]/25 p-2 text-center">
-                      <div className="text-[#52514E]">fusion2 原尺寸</div>
+                      <div className="text-[#52514E]">第二幅输入图原尺寸</div>
                       <div className="font-bold text-[#161615] mt-0.5">{data.exp_2c.fusion_orig_shapes.fusion2.slice(0, 2).join('×')}</div>
                     </div>
                     <div className="bg-[#1D4ED8]/10 border border-[#1D4ED8] p-2 text-center">
@@ -475,7 +475,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
           </BlueprintCard>
 
           {/* 上机 2-1：解耦为“上半块空域去噪 + 下半块微分梯度”，左右严格等高、零留白！ */}
-          <BlueprintCard figNo="LAB 02.1" tag="上机 2 · 练习 1" title="空域滤波去噪消融（PSNR / SSIM）与五类微分梯度算子对比">
+          <BlueprintCard figNo="上机 2.3" tag="上机 2 · 练习 1" title="空域滤波去噪消融（PSNR / SSIM）与五类微分梯度算子对比">
             <div className="space-y-6">
               <PrincipleNote title="上机 2-1 原理要点">
                 空域滤波通过低通卷积核抑制高频噪声（均值/方框等权平均、高斯按正态分布加权、中值取邻域排序中位数）；图像梯度通过一阶或二阶差分模板检测灰度突变。求导会产生负值与超 255 响应，须使用 16 位有符号 <code>cv2.CV_16S</code> 保存后再由 <code>cv2.convertScaleAbs</code> 转回 <code>uint8</code> 显示。
@@ -615,7 +615,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
                     </div>
 
                     <div className="bg-[#FFFFFF] border border-[#161615]/30 p-3 text-xs text-[#52514E] leading-relaxed">
-                      <strong className="text-[#161615]">五算子综合对比结论（对应上机 2 总结）：</strong>
+                      <strong className="text-[#161615]">五类梯度算子的响应差异：</strong>
                       实际含噪图像中，一阶加权算子 <strong>Sobel / Scharr</strong> 在抗噪性与边缘连续性上综合表现最佳；Roberts 仅适合低噪声 ±45° 陡峭边缘；Prewitt 适合灰度渐变但未加权；二阶 <strong>Laplacian</strong> 易受噪声干扰并出现双边缘，更适用于图像锐化而非单独做边缘检测。
                     </div>
                   </div>
@@ -625,7 +625,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
           </BlueprintCard>
 
           {/* 上机 2-2：SIFT DoG 金字塔、RANSAC 匹配与图像拼接（三步层次分明、左右对齐） */}
-          <BlueprintCard figNo="LAB 02.2" tag="上机 2 · 练习 2" title="SIFT 尺度空间、RANSAC 特征点匹配与课程图像拼接流程">
+          <BlueprintCard figNo="上机 2.4" tag="上机 2 · 练习 2" title="SIFT 尺度空间、RANSAC 特征点匹配与课程图像拼接流程">
             <div className="space-y-6">
               <PrincipleNote title="上机 2-2 原理要点（对应《特征点匹配实例-图像拼接》）">
                 ① 构建多尺度高斯金字塔并作相邻层差分（DoG）检测极值关键点，生成 128 维旋转不变描述子；② 最近邻匹配 + Lowe 比值检验（ratio &lt; 0.75）初筛；③ 利用 <strong>RANSAC</strong> 随机抽样 4 对匹配点估计 8 自由度单应性矩阵 H，迭代保留最大内点一致集；④ 透视变换对齐后对重叠区像素求平均生成拼接全景图。
@@ -698,7 +698,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
                   <AnalysisNote>
                     <li>随着 DoG 尺度 σ 增大，细碎纹理被平滑、建筑主干结构突出，从而实现跨尺度关键点检测。</li>
                     <li>在 <code>in1/in2</code> 拼接中，经 Lowe Ratio Test 初筛后的 85 对匹配仍夹杂 <strong>36.5%（31 对）</strong> 红色几何误匹配；RANSAC 通过迭代寻找最大内点一致集，准确筛选出 <strong>54 对</strong>绿色内点并求得单应性矩阵，避免了误匹配造成的透视扭曲。</li>
-                    <li>在重叠区直接求平均会在接缝边界留下轻微亮度阶跃，这将在“拓展与提升”中通过多频段金字塔融合进一步改进。</li>
+                    <li>均值融合在曝光不一致时容易留下亮度接缝，而暗光和大视角变化会使 SIFT 内点减少，影响配准。后续分别用多频段融合缓和接缝，并用 XFeat 检验困难条件下的匹配鲁棒性。</li>
                   </AnalysisNote>
                 </div>
               </div>
@@ -711,7 +711,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
       {tab === 'upgrade' && (
         <div className="space-y-6">
           {/* 2-F: 融合算法改进 */}
-          <BlueprintCard figNo="UPG. 2-F" tag="算法改进" title="图像拼接融合改进：重叠区均值融合 → 距离羽化 → 多频段拉普拉斯金字塔融合">
+          <BlueprintCard figNo="改进 2.1" tag="算法改进" title="图像拼接融合改进：重叠区均值融合 → 距离羽化 → 多频段拉普拉斯金字塔融合">
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs sm:text-sm text-[#52514E] max-w-3xl">
@@ -779,8 +779,9 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
           </BlueprintCard>
 
           {/* 2-G: 传统 SIFT vs 前沿 XFeat (CVPR 2024) */}
-          <BlueprintCard figNo="UPG. 2-G" tag="前沿特征对比 · CVPR 2024" title="传统手工特征（SIFT）与轻量深度学习特征（XFeat）实测对照">
+          <BlueprintCard figNo="改进 2.2" tag="前沿特征对比 · CVPR 2024" title="传统手工特征（SIFT）与轻量深度学习特征（XFeat）实测对照">
             <div className="space-y-4">
+              <p className="text-xs leading-relaxed text-[#52514E]">多频段融合处理的是配准后的曝光接缝，困难场景中的几何对齐仍取决于能否找到足够的内点。这里以 SIFT 为基线，比较 XFeat 在大视角和暗光下的匹配表现。</p>
               <div className="flex flex-wrap gap-2">
                 {data.exp_2g.pairs.map((p, idx) => (
                   <button
@@ -842,7 +843,7 @@ export function Chapter2View({ data, backend, onRecheckBackend }: { data: Ch2Met
 
               <AnalysisNote>
                 <li>在大视角透视畸变和暗光非线性光照剧变场景下，SIFT 依赖手工梯度幅值导致有效匹配点大幅衰减（暗光仅 171 内点），而轻量深度学习特征 <strong>XFeat</strong> 通过端到端学习上下文与抗光照表征，内点数达到 SIFT 的 <strong>1.6× 至 4.8×</strong>（暗光 823 内点），同时单对耗时更低（5.5–11.7 ms）。</li>
-                <li>在光照良好的已知单应性对上，SIFT 凭借 DoG 尺度空间亚像素插值获得了更低的重投影误差（0.24–0.54 px vs XFeat 1.50–1.56 px），说明传统几何方法在亚像素定位精度上仍有价值，而深度特征在复杂视角与极端光照下鲁棒性优势显著。</li>
+                <li>在光照良好的已知单应性对上，SIFT 借助 DoG 尺度空间的亚像素插值，重投影误差为 0.24–0.54 px，XFeat 为 1.50–1.56 px。XFeat 的内点数明显更多，但低分辨率特征网格仍会带来像素级定位偏差。下一步先用初估单应性矫正局部视角，再用 ZNCC 对匹配点做亚像素拟合。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -866,10 +867,10 @@ function SubpixelRefinement({ benchmark }: { benchmark: SubpixelAblation }) {
   const base = results.xfeat
   const refined = results.warped_zncc
   const px = (value: number | null) => value === null ? '—' : value.toFixed(3)
-  return <BlueprintCard figNo="UPG. 2-H" tag="自创改进 · 亚像素精修" title="先矫正视角，再精修匹配点">
+  return <BlueprintCard figNo="改进 2.3" tag="自创改进 · 亚像素精修" title="视角矫正 ZNCC 亚像素精修（兼顾深度鲁棒性与亚像素精度）">
     <div className="space-y-4">
       <p className="text-xs leading-relaxed text-[#52514E]">
-        XFeat 在课程大视角和暗光对上保留了更多内点，匹配坐标仍有像素级偏差。先用初始单应性把模板变到目标视角，再用去均值、按方差归一的相关系数搜索相似纹理。
+        XFeat 在大视角和暗光下能保留较多内点，但特征网格上的坐标偏差会传递到最终单应性。先用初估单应性将局部模板变换到目标视角，再用零均值归一化互相关（ZNCC）搜索同一纹理，并拟合相关峰获得亚像素偏移。在构造真值对的消融中，这一流程降低了平均四角误差，提升了 AUC@1 px。
       </p>
       <ColorMath latex={'\\tilde I_1=\\operatorname{warp}(I_1,H_0),\\qquad C(u,v)=\\frac{\\sum (T-\\bar T)(W_{u,v}-\\bar W_{u,v})}{\\lVert T-\\bar T\\rVert_2\\lVert W_{u,v}-\\bar W_{u,v}\\rVert_2},\\qquad \\delta=-\\mathcal H_C^{-1}\\nabla C'}
         caption="15×15 模板在 21×21 搜索窗内找峰。相关度至少 0.70、峰在内部且曲率为负时，用 3×3 邻域拟合亚像素偏移。" />

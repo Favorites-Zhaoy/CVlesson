@@ -135,7 +135,7 @@ function SpeedAccuracyPlot({ models, device }: { models: DetectorResult[]; devic
     <figcaption className="flex flex-wrap items-baseline justify-between gap-1 text-xs">
       <strong>精度与速度权衡</strong><span className="text-[#52514E]">气泡面积表示参数量</span>
     </figcaption>
-    <svg viewBox="0 0 580 284" className="mx-auto block w-full max-w-3xl font-mono-tech" role="img" aria-label={`COCO AP50:95 与 ${device} 单图 p50 延迟散点图`}>
+    <svg viewBox="0 0 580 284" className="mx-auto block w-full max-w-3xl font-mono-tech" role="img" aria-label={`COCO AP50:95 与 ${device} 单图中位耗时（p50）散点图`}>
       <text x="13" y="22" fontSize="12" fill="#161615">AP50:95 (%)</text>
       {apTicks.map(value => <g key={value}>
         <line x1={left} x2={right} y1={y(value)} y2={y(value)} stroke="#CFC9B8" strokeDasharray="4 3" />
@@ -146,7 +146,7 @@ function SpeedAccuracyPlot({ models, device }: { models: DetectorResult[]; devic
         <text x={x(fraction * maxMs)} y={bottom + 17} textAnchor="middle" fontSize="12" fill="#52514E">{fraction * maxMs}</text>
       </g>)}
       <path d={`M${left} ${top}V${bottom}H${right}`} fill="none" stroke="#161615" strokeWidth="1.4" />
-      <text x={(left + right) / 2} y="278" textAnchor="middle" fontSize="12" fill="#161615">单图 p50 延迟 (ms)</text>
+      <text x={(left + right) / 2} y="278" textAnchor="middle" fontSize="12" fill="#161615">单图中位耗时（p50，ms）</text>
       {models.map(model => {
         const radius = model.parameters === undefined ? 0 : 3 * Math.sqrt(model.parameters / 1e6)
         const offset = radius + 8
@@ -157,7 +157,7 @@ function SpeedAccuracyPlot({ models, device }: { models: DetectorResult[]; devic
         } as const
         const label = labels[model.labelPosition]
         return <g key={model.model} transform={`translate(${x(model.p50_ms)} ${y(model.ap * 100)})`}>
-          <title>{`${model.model}，AP50:95 ${pct(model.ap)}，p50 ${model.p50_ms} ms，参数量 ${parameterLabel(model.parameters)}`}</title>
+          <title>{`${model.model}，AP50:95 ${pct(model.ap)}，中位耗时（p50）${model.p50_ms} ms，参数量 ${parameterLabel(model.parameters)}`}</title>
           <circle r={radius} fill={model.color} fillOpacity=".2" stroke={model.color} strokeWidth="1.7" />
           <circle r="2.5" fill={model.color} />
           <text x={label.x} y={label.y} textAnchor={label.anchor} fill="#161615" fontSize="13" fontWeight="700">{model.name}</text>
@@ -202,16 +202,16 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
   const runs = v?.viola_jones_ablation.runs ?? []
   return <div className="space-y-6">
     <ChapterTabs tab={tab} onChange={setTab} items={[
-      { id: 'basic', label: '01 / 基础原理（PPT 5.1–5.4）', desc: 'IoU · NMS · Anchor 交互图解与三代检测范式' },
+      { id: 'basic', label: '01 / 基础原理', desc: 'IoU · NMS · Anchor 交互图解与三代检测范式' },
       { id: 'lab', label: '02 / 上机实验（上机 5 全套 + 6-1/6-2）', desc: 'HOG+SVM、Viola–Jones、Faster/Mask R-CNN、YOLOv1/v3' },
       { id: 'upgrade', label: '03 / 改进与对比', desc: 'SAHI 尺度门控、检测器对比与工业微缺拓展' },
       { id: 'live', label: '04 / 实时实验台', desc: '智净云联 · 桶内垃圾检测与多模态分拣决策台' },
     ]} />
 
     {tab === 'basic' && <div className="space-y-6">
-      <BlueprintCard figNo="EXP. 5-A" tag="PPT 5.1 目标检测基本概念" title="检测框的三个基本操作：IoU 评价、NMS 去重、Anchor 匹配">
+      <BlueprintCard figNo="原理 5.1" tag="检测任务与评价" title="检测框的三个基本操作：IoU 评价、NMS 去重、Anchor 匹配">
         <div className="space-y-5">
-          <PrincipleNote title="PPT 5.1 要点">目标检测同时回答“是什么”和“在哪里”：输出类别、置信度与边界框。交并比 IoU 衡量预测框与真值框的重叠程度，是 TP/FP 判定和 mAP 计算的基础；NMS 在同类候选框中按分数保留局部最优、抑制重复框；Anchor 为回归提供不同尺度与宽高比的先验框。</PrincipleNote>
+          <PrincipleNote title="定位、去重与先验框">目标检测同时回答“是什么”和“在哪里”：输出类别、置信度与边界框。交并比 IoU 衡量预测框与真值框的重叠程度，是 TP/FP 判定和 mAP 计算的基础；NMS 在同类候选框中按分数保留局部最优、抑制重复框；Anchor 为回归提供不同尺度与宽高比的先验框。</PrincipleNote>
           <DetectionPrimer />
           <ColorMath latex="\mathrm{IoU}(A,B)=\frac{|A\cap B|}{|A\cup B|},\qquad \mathrm{AP}=\int_0^1 p(r)\,\mathrm{d}r,\qquad \text{NMS: } \mathrm{IoU}(b_i, b_{\max}) > N_t \Rightarrow s_i \leftarrow 0"
             caption="IoU 交并比、AP（P–R 曲线下面积）与 NMS 抑制规则"
@@ -222,7 +222,7 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
             ]} />
         </div>
       </BlueprintCard>
-      <BlueprintCard figNo="EXP. 5-B" tag="PPT 5.2 / 5.3 范式演进" title="从手工特征到两阶段和单阶段检测器">
+      <BlueprintCard figNo="原理 5.2" tag="检测范式演进" title="从手工特征到两阶段和单阶段检测器">
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <ParadigmCard tone="ink" title="① 传统手工特征 + 滑窗" subtitle="HOG + SVM / Haar + AdaBoost 级联"
@@ -230,13 +230,13 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
               footer="上机 6-1 车辆检测 · 上机 6-2 人脸检测" />
             <ParadigmCard tone="cobalt" title="② 两阶段：区域提议 + 分类回归" subtitle="R-CNN → Fast R-CNN → Faster R-CNN → Mask R-CNN"
               points={['RPN 在共享特征图上生成候选框（替代选择性搜索）', 'RoI Pooling / RoI Align 把候选区域对齐成固定尺寸', '第二阶段精分类并回归框偏移', 'Mask R-CNN 增加并行的逐 RoI 掩码分支']}
-              footer={faster ? `AP50 ${pct(faster.ap50)}，p50 ${faster.p50_ms} ms` : '上机 5-1 / 5-2'} />
+              footer={faster ? `AP50 ${pct(faster.ap50)}，中位耗时（p50）${faster.p50_ms} ms` : '上机 5-1 / 5-2'} />
             <ParadigmCard tone="signal" title="③ 单阶段：密集网格直接回归" subtitle="YOLOv1 → YOLOv3 → YOLOv8"
               points={['YOLOv1：S×S 网格每格预测 B 个框 + 一组类别概率', 'YOLOv3：Darknet-53 + 13/26/52 三尺度预测，每尺度 3 个 anchor', 'YOLOv8：无 anchor 解耦头，分类与回归分支分离', '一次前向直接预测类别和边界框']}
-              footer={yolo ? `AP50 ${pct(yolo.ap50)}，p50 ${yolo.p50_ms} ms` : '上机 5-3 / 5-4'} />
+              footer={yolo ? `AP50 ${pct(yolo.ap50)}，中位耗时（p50）${yolo.p50_ms} ms` : '上机 5-3 / 5-4'} />
           </div>
           {benchmark && yolo && faster && <AnalysisNote title="范式对比结论">
-            <li>用 {benchmark.device} 在同一批 {benchmarkScope}上评测时，YOLOv8n 单图 p50 为 <strong>{yolo.p50_ms} ms</strong>。Faster R-CNN 的 p50 为 {faster.p50_ms} ms，框 AP50:95 从 YOLOv8n 的 {pct(yolo.ap)} 提高到 {pct(faster.ap)}。</li>
+            <li>用 {benchmark.device} 在同一批 {benchmarkScope}上评测时，YOLOv8n 单图中位耗时（p50）为 <strong>{yolo.p50_ms} ms</strong>。Faster R-CNN 的中位耗时（p50）为 {faster.p50_ms} ms，框 AP50:95 从 YOLOv8n 的 {pct(yolo.ap)} 提高到 {pct(faster.ap)}。</li>
             {yoloLarge && <li>换成参数量与 Faster R-CNN 接近的 YOLOv8l，框 AP50:95 达到 <strong>{pct(yoloLarge.ap)}</strong>，小目标 AP 也从 {pct(faster.ap_small)} 提高到 {pct(yoloLarge.ap_small)}。比较检测范式时，应把模型规模和延迟一起考虑。</li>}
             {rtdetr && <li>端到端的 RT-DETR-L 无需 NMS，在本组模型中框 AP50:95 最高（<strong>{pct(rtdetr.ap)}</strong>）。{mask && '遇到需要像素级实例轮廓的任务，可以选用带掩码分支的 Mask R-CNN。'}</li>}
           </AnalysisNote>}
@@ -245,7 +245,7 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
     </div>}
 
     {tab === 'lab' && v && <div className="space-y-6">
-      <BlueprintCard figNo="LAB 06.1–2" tag="上机 6-1 · 6-2 · 传统检测" title="HOG + SVM 车辆滑窗检测与 Viola–Jones 级联人脸检测">
+      <BlueprintCard figNo="上机 5.1" tag="上机 6-1 · 6-2 · 传统检测" title="HOG + SVM 车辆滑窗检测与 Viola–Jones 级联人脸检测">
         <div className="space-y-5">
           <PrincipleNote title="上机 6-1 原理要点">HOG 把 64×64 窗口划分为 8×8 像素的 cell，统计 9 个无符号方向的梯度幅值直方图，并在 2×2 cell 的 block 内做归一化以抵抗光照变化；线性 SVM 在车辆 / 非车辆图块上训练。检测时在下半幅画面上用 64、96、128 三种窗口、半窗步长滑动，正分窗口在热力图上累计投票，阈值化后取连通域外接框合并结果。</PrincipleNote>
           <Figure chapter="ch5" file={v.hog_pipeline.image} alt="HOG 车辆检测四联图：原图、HOG 特征、滑窗热力图、合框结果" title="1. 课程道路视频 test_video.mp4：原图 / HOG 梯度方向 / 滑窗响应热力图 / 连通域合框" />
@@ -278,7 +278,7 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
         </div>
       </BlueprintCard>
 
-      <BlueprintCard figNo="LAB 05.1–2" tag="上机 5-1 · 5-2 · 两阶段" title="Faster R-CNN 检测框 vs Mask R-CNN 实例掩码（同图实测）">
+      <BlueprintCard figNo="上机 5.2" tag="上机 5-1 · 5-2 · 两阶段" title="Faster R-CNN 检测框 vs Mask R-CNN 实例掩码（同图实测）">
         <div className="space-y-5">
           <PrincipleNote title="上机 5-1 / 5-2 原理要点">Faster R-CNN 由骨干网络 + FPN 提取多尺度特征，RPN 生成候选框，RoI Align 按候选框双线性采样固定尺寸特征，再由检测头输出类别和框偏移。Mask R-CNN 在检测头旁并行增加一个小型 FCN 掩码分支，为每个 RoI 预测 28×28 的前景概率图，从“框出目标”细化到“逐像素分出每个实例”。</PrincipleNote>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
@@ -292,7 +292,7 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
               {faster && mask && <div className="grid grid-cols-2 gap-3">
                 <MetricTile label="Faster R-CNN AP50" value={pct(faster.ap50)} sub={`AP ${pct(faster.ap)} · 小目标 ${pct(faster.ap_small)}`} accent="cobalt" />
                 <MetricTile label="Mask R-CNN 掩码 AP" value={pct(mask.mask_ap ?? 0)} sub={`框 AP ${pct(mask.ap)} · AP50 ${pct(mask.ap50)}`} accent="signal" />
-                <MetricTile label="4090 单图 p50" value={`${faster.p50_ms} / ${mask.p50_ms} ms`} sub="Faster / Mask" />
+                <MetricTile label="4090 单图中位耗时（p50）" value={`${faster.p50_ms} / ${mask.p50_ms} ms`} sub="Faster / Mask" />
                 <MetricTile label="参数量" value={`${((faster.parameters ?? 0) / 1e6).toFixed(1)} / ${((mask.parameters ?? 0) / 1e6).toFixed(1)} M`} sub="掩码分支约 +2.6 M" />
               </div>}
               <div className="flex-1 border border-[#161615] bg-[#F6F4EE] p-3">
@@ -308,13 +308,13 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
           </div>
           {faster && mask && <AnalysisNote>
             <li>COCO 固定 300 张子集上两者的框 AP 几乎相同（{pct(faster.ap)} vs {pct(mask.ap)}），说明掩码分支不损害检测；Mask AP 为 <strong>{pct(mask.mask_ap ?? 0)}</strong>，低于框 AP，因为像素级 IoU 对边界误差更敏感。</li>
-            <li>掩码分支让 4090 p50 延迟从 {faster.p50_ms} ms 增至 {mask.p50_ms} ms。</li>
+            <li>掩码分支让 RTX 4090 中位耗时（p50）从 {faster.p50_ms} ms 增至 {mask.p50_ms} ms。</li>
             <li>拖动对比可见：检测框把车手与自行车的背景一并框入，而实例掩码沿车轮、车架和人体轮廓分割，车轮辐条之间的赛道背景被排除在外。</li>
           </AnalysisNote>}
         </div>
       </BlueprintCard>
 
-      {data.classroom?.yolov1 && data.classroom.yolov3 && <BlueprintCard figNo="LAB 05.3–4" tag="上机 5-3 · 5-4 · 单阶段" title="YOLOv1 网格预测与 YOLOv3 三尺度检测">
+      {data.classroom?.yolov1 && data.classroom.yolov3 && <BlueprintCard figNo="上机 5.3" tag="上机 5-3 · 5-4 · 单阶段" title="YOLOv1 网格预测与 YOLOv3 三尺度检测">
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-stretch">
             <div className="flex flex-col gap-3">
@@ -337,9 +337,12 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
     </div>}
 
     {tab === 'upgrade' && <div className="space-y-6">
-      {coco && full && tiles && sahiResult && <BlueprintCard figNo="UPG. 5-A" tag="SAHI 切片推理" title={fused ? 'SAHI 切片推理与尺度门控融合' : '全图推理与 SAHI 切片对比'}>
+      {coco && full && tiles && sahiResult && <BlueprintCard figNo="改进 5.1" tag="SAHI 切片推理" title={fused ? 'SAHI 切片推理与尺度门控融合' : '全图推理与 SAHI 切片对比'}>
         <div className="space-y-5">
-          <PrincipleNote title="切片推理">SAHI 将原图切成 {coco.tile_size}×{coco.tile_size} 的重叠窗口，步长 {coco.tile_stride} px。每片单独缩放后推理，小目标在网络输入中占比增大。检测框映射回原图后，按类别做 NMS。</PrincipleNote>
+          <PrincipleNote title="全图与切片的尺度分工">
+            全图缩放会压缩小目标的细节，增加漏检。SAHI 将原图切成 {coco.tile_size}×{coco.tile_size} 的重叠窗口，步长为 {coco.tile_stride} px，使小目标在网络输入中占据更多像素。纯切片又会截断大中目标，产生与完整目标框 IoU 偏低的碎片，常规 NMS 难以将其去除，实测总 AP50:95 降至 {pct(tiles.ap)}。
+            {fused && <>尺度门控由全图检测保留大中目标，切片分支仅补充{tileArea === undefined ? '小尺度候选框' : `映射回原图后面积不超过 ${tileArea.toLocaleString()} px² 的候选框`}，合并后再按类别执行 NMS，使总 AP50:95 回升至 {pct(fused.ap)}。</>}
+          </PrincipleNote>
           {sahi && <div className="mx-auto max-w-3xl space-y-3">
             <div className="flex flex-wrap gap-1.5" aria-label="SAHI 实景样图">
               {(Object.keys(SAHI_SCENES) as SahiScene[]).map(id => <button key={id} type="button" className={chipButton} aria-pressed={scene === id} onClick={() => setScene(id)}>{SAHI_SCENES[id]}</button>)}
@@ -356,10 +359,10 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
             <MetricTile label="总 AP50" value={`${pct(full.ap50)} → ${pct(sahiResult.ap50)}`} sub={pp(sahiResult.ap50, full.ap50)} accent={fused ? 'positive' : 'ink'} />
             <MetricTile label="小目标 AP_small" value={`${pct(full.ap_small)} → ${pct(sahiResult.ap_small)}`} sub={`AR_small ${pct(full.ar_small)} → ${pct(sahiResult.ar_small)}`} accent="positive" />
             {netRecovered !== undefined
-              ? <MetricTile label="净找回小目标（IoU 0.5）" value={netRecovered.toLocaleString(undefined, { signDisplay: 'exceptZero' })} sub={`单图 p50 ${full.p50_ms} → ${sahiResult.p50_ms} ms`} accent="signal" />
-              : <MetricTile label="单图 p50 延迟" value={`${full.p50_ms} → ${sahiResult.p50_ms} ms`} accent="cobalt" />}
+              ? <MetricTile label="净找回小目标（IoU 0.5）" value={netRecovered.toLocaleString(undefined, { signDisplay: 'exceptZero' })} sub={`单图中位耗时（p50） ${full.p50_ms} → ${sahiResult.p50_ms} ms`} accent="signal" />
+              : <MetricTile label="单图中位耗时（p50）" value={`${full.p50_ms} → ${sahiResult.p50_ms} ms`} accent="cobalt" />}
           </div>
-          <DataTable label="SAHI 全量评测" columns={['推理方案', 'AP50:95', 'AP50', 'AP_small', 'AR_small', `${coco.device.replace(/^NVIDIA GeForce /, '')} p50`]}
+          <DataTable label="SAHI 全量评测" columns={['推理方案', 'AP50:95', 'AP50', 'AP_small', 'AR_small', `${coco.device.replace(/^NVIDIA GeForce /, '')} 中位耗时（p50）`]}
             rows={([
               ['原生全图', full],
               ['纯切片', tiles],
@@ -370,14 +373,15 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
             <li>纯切片让小目标 AP 提高 {gain(tiles.ap_small, full.ap_small)}，召回率提高 {gain(tiles.ar_small, full.ar_small)}。但切片边界可能把同一个大目标截成多个局部框，整体 AP50:95 从 <strong>{pct(full.ap)}</strong> 降到 <strong>{pct(tiles.ap)}</strong>。</li>
             {fused && <>
               <li>尺度门控融合保留全图候选框来覆盖大目标，只加入{tileArea === undefined ? '小尺度的' : `映射回原图后面积不超过 ${tileArea.toLocaleString()} px² 的`}切片框，再按类别做 NMS。总 AP50:95 提高到 <strong>{pct(fused.ap)}</strong>，AP50 提高到 {pct(fused.ap50)}，小目标 AP 提高到 {pct(fused.ap_small)}。</li>
-              <li>{recovered !== undefined && lost !== undefined && <>相对全图，融合找回 {recovered.toLocaleString()} 个小目标，同时丢失 {lost.toLocaleString()} 个。</>}融合需要额外推理，单图 p50 约为 <strong>{fused.p50_ms.toFixed(1)} ms</strong>。</li>
+              <li>{recovered !== undefined && lost !== undefined && <>相对全图，融合找回 {recovered.toLocaleString()} 个小目标，同时丢失 {lost.toLocaleString()} 个。</>}融合需要额外推理，单图中位耗时（p50）约为 <strong>{fused.p50_ms.toFixed(1)} ms</strong>。</li>
             </>}
           </AnalysisNote>
         </div>
       </BlueprintCard>}
 
-      {benchmark && detectors.length > 0 && <BlueprintCard figNo="UPG. 5-B" tag="检测器横评" title={rtdetr ? '单阶段、两阶段与端到端免 NMS 检测器对比' : '单阶段与两阶段检测器对比'}>
+      {benchmark && detectors.length > 0 && <BlueprintCard figNo="改进 5.2" tag="检测器横评" title={rtdetr ? '单阶段、两阶段与端到端免 NMS 检测器对比' : '单阶段与两阶段检测器对比'}>
         <div className="space-y-5">
+          <p className="text-xs leading-relaxed text-[#52514E]">尺度门控改善了同一检测器对不同尺寸目标的覆盖。为比较模型结构本身的影响，本节在固定 COCO 子集上对照单阶段、两阶段与端到端检测器的精度、参数量和推理耗时。</p>
           <p className="text-xs text-[#52514E]">{benchmarkScope}{benchmark.seed !== undefined && `（seed = ${benchmark.seed}）`}，统一在 {benchmark.device} 上评测。</p>
           {street && <div className="mx-auto max-w-3xl space-y-3">
             {street.rtdetr && <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="林荫街景右侧对比模型">
@@ -394,36 +398,37 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {([['AP50:95（越高越好）', (model: DetectorResult) => Number((100 * model.ap).toFixed(2)), '%'],
               ['小目标 AP_small（越高越好）', (model: DetectorResult) => Number((100 * model.ap_small).toFixed(2)), '%'],
-              ['单图 p50 延迟（越低越好）', (model: DetectorResult) => model.p50_ms, ' ms']] as const).map(([title, pick, unit]) =>
+              ['单图中位耗时（p50，越低越好）', (model: DetectorResult) => model.p50_ms, ' ms']] as const).map(([title, pick, unit]) =>
               <div key={title} className="border border-[#161615] bg-[#F6F4EE] p-3">
                 <div className="mb-2 font-mono-tech text-[11px] font-bold">{title}</div>
                 <HorizontalBarList unit={unit} items={detectors.map(model => ({ label: model.name, value: pick(model), color: model.color }))} />
               </div>)}
           </div>
-          <DataTable label="COCO 检测器对照" columns={['模型', '范式', 'AP50:95', 'AP50', 'AP_small', 'AR_small', 'p50', 'p95', '参数量', '掩码 AP']}
+          <DataTable label="COCO 检测器对照" columns={['模型', '范式', 'AP50:95', 'AP50', 'AP_small', 'AR_small', '中位耗时（p50）', '95 分位耗时（p95）', '参数量', '掩码 AP']}
             rows={detectors.map(model => [model.model, model.paradigm, pct(model.ap), pct(model.ap50), pct(model.ap_small), pct(model.ar_small),
               `${model.p50_ms} ms`, `${model.p95_ms} ms`, parameterLabel(model.parameters), model.mask_ap === undefined ? '—' : pct(model.mask_ap)])}
             highlight={detectors.findIndex(model => model.model === 'RT-DETR-L')} />
           <AnalysisNote>
             <li>COCO 评测覆盖 80 个类别。AP50:95 在从 0.50 到 0.95 的 10 个 IoU 阈值上取平均，AP_small 只统计标注面积小于 32×32 px 的目标。相比单类评测或采用 IoU 0.50 的传统 VOC 口径，COCO 对类别覆盖和定位精度的要求更高。</li>
-            {yolo && <li>YOLOv8n（{parameterLabel(yolo.parameters)}）的优势是速度，单图 p50 为 <strong>{yolo.p50_ms} ms</strong>。{yoloLarge && faster && <>同量级比较时，YOLOv8l（{parameterLabel(yoloLarge.parameters)}）比 Faster R-CNN（{parameterLabel(faster.parameters)}）的总 AP50:95 高 {gain(yoloLarge.ap, faster.ap)}，小目标 AP 高 {gain(yoloLarge.ap_small, faster.ap_small)}，p50 则从 {faster.p50_ms} ms 增至 {yoloLarge.p50_ms} ms。</>}</li>}
+            {yolo && <li>YOLOv8n（{parameterLabel(yolo.parameters)}）的优势是速度，单图中位耗时（p50）为 <strong>{yolo.p50_ms} ms</strong>。{yoloLarge && faster && <>同量级比较时，YOLOv8l（{parameterLabel(yoloLarge.parameters)}）比 Faster R-CNN（{parameterLabel(faster.parameters)}）的总 AP50:95 高 {gain(yoloLarge.ap, faster.ap)}，小目标 AP 高 {gain(yoloLarge.ap_small, faster.ap_small)}，中位耗时（p50）从 {faster.p50_ms} ms 增至 {yoloLarge.p50_ms} ms。</>}</li>}
             {rtdetr && <li>RT-DETR-L（CVPR 2024）的参数量为 {parameterLabel(rtdetr.parameters)}，低于 YOLOv8l 和 Faster R-CNN。它无需调 NMS，在本组取得最高的 AP50:95（<strong>{pct(rtdetr.ap)}</strong>）、AP50（{pct(rtdetr.ap50)}）和 AR_small（{pct(rtdetr.ar_small)}）。端侧实时可优先考虑 YOLOv8n，兼顾精度与延迟可在 YOLOv8l 和 RT-DETR-L 之间选择，需要实例掩码时可选 Mask R-CNN。</li>}
+            <li>COCO 横评为模型选型提供参照。转向透明包装质检时，还需要针对反光与微小异物重新设计特征融合，后续以 WBID-DETR 及自建 WBID-3K 数据集检验这一思路。</li>
           </AnalysisNote>
         </div>
       </BlueprintCard>}
       <Ch5SceneComparison />
-      <BlueprintCard figNo="UPG. 5-D" tag="工业微缺落地 · 灵眸智检"
+      <BlueprintCard figNo="改进 5.4" tag="工业微缺落地 · 灵眸智检"
         title="透明柔性包装微小异物检测：基于 RT-DETR 的 WBID-DETR 与双视角闭环"
         className="[&>header>div]:flex-wrap [&>header_h3]:whitespace-normal">
         <div className="space-y-4">
-          <PrincipleNote title="竞赛任务与方法要点">
-            水样采集袋、输液袋等透明柔性包装容易反光，印刷文字也会干扰识别，微小异物容易漏检。项目以端到端免 NMS 的 RT-DETR-r18 为基线，加入细粒度频域特征优化器、多尺度全域特征融合和互补特征融合，形成 WBID-DETR。自制装置从正反两面交叉成像，在决策层联合判定，并按结果自动分拣。
+          <PrincipleNote title="《智检微缺》的模型设计与评测">
+            透明包装的反光与印刷纹理容易掩盖微小异物。WBID-DETR 在 RT-DETR-r18 的混合编码器中，先在顶层 S5 用细粒度频域优化（FGFFO）抑制反光干扰，再在底层 S2、S3 用多尺度全域融合（MSGFF）保留微缺的细节与上下文，最后在编码器出口用互补特征融合（CFFM）减轻信息衰减。模型在面向透明包装微缺自建的工业数据集 WBID-3K 上评测，实机通过正反面交叉成像和决策层融合完成联合判定。
           </PrincipleNote>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <MetricTile label="WBID-3K mAP@0.5" value="91.8%" sub="相对 RT-DETR-r18 +3.5 pp" accent="positive" />
+            <MetricTile label="WBID-3K mAP@0.5" value="91.8%" sub="较 RT-DETR-r18 提升 3.5 个百分点" accent="positive" />
             <MetricTile label="精确率 / 召回率" value="92.9% / 93.1%" sub="基线 88.7% / 87.5%" accent="signal" />
             <MetricTile label="参数量 / 推理速度" value="23.38 M / 51.6 FPS" sub="68.2 GFLOPs" accent="cobalt" />
-            <MetricTile label="双视角融合判定率" value="98.0%" sub="单视角 93.7% → +4.3 pp（300 样本）" accent="positive" />
+            <MetricTile label="双视角融合判定率" value="98.0%" sub="较单视角提升 4.3 个百分点（300 个样品）" accent="positive" />
           </div>
           <Figure chapter="ch5" file="lingmou/wbid_compare.jpg" title="典型微小缺陷检测对比"
             className="mx-auto max-w-lg" imgClass="mx-auto max-h-[44rem] w-auto object-contain bg-white"
@@ -434,7 +439,7 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
               <h4 className="font-mono-tech font-bold">WBID-3K 精选模型对比</h4>
               <span className="text-[#52514E]">模型与实机数据分别来自竞赛文档《智检微缺》表 4-1 与表 4-3</span>
             </div>
-            <DataTable label="WBID-3K 精选模型对比" columns={['模型', '来源', 'Precision', 'Recall', 'mAP@0.5', 'GFLOPs', '参数量', 'FPS']}
+            <DataTable label="WBID-3K 精选模型对比" columns={['模型', '来源', '精确率', '召回率', 'mAP@0.5', 'GFLOPs', '参数量', 'FPS']}
               rows={[
                 ['YOLOv8L', '2023', '82.5%', '85.2%', '85.3%', '164.8', '43.61 M', '40.95'],
                 ['YOLOv12L', '2025', '84.4%', '82.5%', '87.4%', '88.5', '26.34 M', '45.32'],
@@ -459,15 +464,15 @@ export function Chapter5View({ data, ...backend }: { data: DetectionMetrics } & 
             </figure>
           </div>
           <AnalysisNote>
-            <li>UPG. 5-B 的 COCO 对比中，端到端免 NMS 的 RT-DETR-L 在检测精度上表现领先。针对透明包装的反光和文字干扰，在 RT-DETR-r18 上加入频域细节优化与互补特征融合后，精确率从 88.7% 升至 92.9%（+4.2 pp），mAP@0.5 从 88.3% 升至 91.8%（+3.5 pp）。</li>
+            <li>在前文的 COCO 多范式横评中，端到端免 NMS 的 RT-DETR-L 在检测精度上表现领先。针对透明包装的反光和文字干扰，在 RT-DETR-r18 上加入频域细节优化与互补特征融合后，精确率从 88.7% 升至 92.9%（+4.2 个百分点），mAP@0.5 从 88.3% 升至 91.8%（+3.5 个百分点）。</li>
             <li>300 个样品的实机测试中，单视角缺陷识别成功率为 93.7%（281/300）。正反面结果在决策层融合后，联合判定率升至 98.0%（294/300），缓解了单面反光和文字遮挡造成的盲区。</li>
-            <li>相比 31.00 M 参数的 DEIM-D-Fine-L，WBID-DETR 以 23.38 M 参数和 68.2 GFLOPs 获得更高的精确率（+1.5 pp）与 mAP@0.5（+0.8 pp）。模型推理速度为 51.56 FPS，为产线实时检测提供了基础。</li>
+            <li>相比 31.00 M 参数的 DEIM-D-Fine-L，WBID-DETR 以 23.38 M 参数和 68.2 GFLOPs 获得更高的精确率（+1.5 个百分点）与 mAP@0.5（+0.8 个百分点）。模型推理速度为 51.56 FPS，为产线实时检测提供了基础。</li>
           </AnalysisNote>
         </div>
       </BlueprintCard>
     </div>}
 
     {tab === 'live' && <Ch5LiveLab {...backend} />}
-    {(tab === 'lab' || tab === 'upgrade') && !v && <p className="text-sm">缺少可视化资产，请先运行 python experiments/ch5_8/build_visual_assets.py。</p>}
+    {(tab === 'lab' || tab === 'upgrade') && !v && <p className="text-sm">该实验的预计算图表暂未载入。</p>}
   </div>
 }

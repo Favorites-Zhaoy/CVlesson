@@ -4,8 +4,8 @@ import { LiveStatusBanner, type BackendProps } from './LiveStatusBanner'
 export function Ch6LiveLab(props: BackendProps) {
   return <div className="space-y-6">
     <LiveStatusBanner {...props}
-      offline="班级照片与名册仅保存在本机以保护同学隐私，启动本机后端后即可使用合照点名与名册管理；未连后端时可在第 2、3 栏查看公开人脸实验图。"
-      online="后端已连接：可直接用班级活动合照、上传照片或摄像头抓拍完成整班点名，并支持名册维护与导出考勤表。" />
+      offline="班级照片与名册保存在本机。公开人脸样例与五点对齐结果可在第 06 章的上机实验和改进栏目查看。"
+      online="可选用活动合照、上传照片或摄像头抓拍进行点名，并维护名册、导出考勤记录。" />
     <ClassAttendance {...props} />
   </div>
 }

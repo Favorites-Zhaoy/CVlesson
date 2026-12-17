@@ -57,7 +57,7 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
       {/* 三段式 Tabs */}
       <div className="flex flex-wrap gap-2 border-b-[1.5px] border-[#161615] pb-3">
         {[
-          { id: 'basic' as SectionTab, label: '01 / 基础原理（PPT 3.1–3.4）', desc: '分类粒度、词袋融合原理与经典 CNN 演进' },
+          { id: 'basic' as SectionTab, label: '01 / 基础原理', desc: '分类粒度、词袋融合原理与经典 CNN 演进' },
           { id: 'lab' as SectionTab, label: '02 / 上机实验（上机 3 全套）', desc: 'BoVW 多特征、LeNet-5 改良、CIFAR-100 ResNet18' },
           { id: 'upgrade' as SectionTab, label: '03 / 改进与对比（现代轻量 + Grad-CAM + CLIP）', desc: 'MobileNetV2 对比、可解释热力图与开放词汇分类' },
           { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '手写画板 + 闭集 ResNet18 vs 开放词汇 CLIP 同图对比' },
@@ -83,7 +83,7 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
       {/* ==================== TAB 1: 基础原理 ==================== */}
       {tab === 'basic' && (
         <div className="space-y-6">
-          <BlueprintCard figNo="PPT 3.1–3.2" tag="分类粒度与特征融合" title="图像分类三个粒度层次与视觉词袋模型核心思想">
+          <BlueprintCard figNo="原理 3.1" tag="分类粒度与特征融合" title="图像分类三个粒度层次与视觉词袋模型核心思想">
             <div className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {[
@@ -101,7 +101,7 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
 
               <ColorMath
                 latex="\mathbf{h}_{\text{early}} = [\,\hat{\mathbf{h}}_{\text{SIFT}};\,\hat{\mathbf{h}}_{\text{HOG}};\,\hat{\mathbf{h}}_{\text{HSV}}\,], \quad P_{\text{late}}(y\mid I) = \sum_{m} w_m\, P_m(y\mid \mathbf{h}_m)"
-                caption="PPT 3.2 多特征融合的两种范式：早期融合（特征向量级拼接）与后期融合（多分类器决策加权）"
+                caption="多特征融合可在分类前拼接特征向量，也可在分类后对各分类器的决策加权。"
                 tokens={[
                   { symbol: 'Early', label: '早期融合', meaning: '归一化后拼接特征联合训练 SVM', color: 'cobalt' },
                   { symbol: 'Late', label: '后期融合', meaning: '各单特征分类器概率按权重融合', color: 'signal' },
@@ -115,7 +115,7 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
             </div>
           </BlueprintCard>
 
-          <BlueprintCard figNo="PPT 3.4" tag="网络架构演进" title="经典深度图像分类网络演进脉络（1998–至今）">
+          <BlueprintCard figNo="原理 3.2" tag="网络架构演进" title="经典深度图像分类网络演进脉络（1998–至今）">
             <div className="space-y-4">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs border-collapse bg-[#FFFFFF] border border-[#161615]">
@@ -153,7 +153,7 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
       {tab === 'lab' && (
         <div className="space-y-6">
           {/* 上机 3-1：BoVW + 课后多特征融合 */}
-          <BlueprintCard figNo="LAB 03.1" tag="上机 3 · 练习 1 + 课后作业" title="视觉词袋模型（BoVW）及单特征与联合特征对比实验">
+          <BlueprintCard figNo="上机 3.1" tag="上机 3 · 练习 1 + 课后作业" title="视觉词袋模型（BoVW）及单特征与联合特征对比实验">
             <div className="space-y-5">
               <PrincipleNote title="上机 3-1 原理要点">
                 视觉词袋（BoVW）借鉴文本词袋思想：先对所有训练图提取 SIFT 等局部描述子，经 K-Means 聚类得到 K 个聚类中心作为“视觉词典”，再将每幅图的所有特征量化为 K 维频率直方图输入 SVM 分类。课后作业在此基础上对比 SIFT、ORB、HOG、HSV 颜色直方图等单特征，并验证早期拼接融合与后期决策加权融合的效果。
@@ -162,7 +162,7 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <MetricTile label="数据集类别数" value={`${bovw.classes.length} 类`} sub={bovw.classes.join(' / ')} />
                 <MetricTile label="训练 / 测试样本" value={`${bovw.train_count} / ${bovw.test_count}`} sub="Bag-of-Visual-Words 原数据集" />
-                <MetricTile label="单特征 SIFT → 多特征融合" value={`68.10% → ${bestFusionAcc}%`} sub="相对单 SIFT 提升 +5.71%" accent="signal" />
+                <MetricTile label="单特征 SIFT → 多特征融合" value={`68.10% → ${bestFusionAcc}%`} sub="较 SIFT 单特征提升 5.71 个百分点" accent="signal" />
               </div>
 
               {/* 左右 6/6 严格等高双栏 */}
@@ -253,7 +253,7 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
 
           {/* 上机 3-2：LeNet-5 与选做改良 LeNet-Plus */}
           <BlueprintCard
-            figNo="LAB 03.2"
+            figNo="上机 3.2"
             tag="上机 3 · 练习 2 + 选做"
             title="LeNet-5 手写数字识别（MNIST）与卷积结构改良对比"
             headerRight={
@@ -270,21 +270,21 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
             }
           >
             <div className="space-y-5">
-              <PrincipleNote title="上机 3-2 原理要点与数据纠偏">
-                MNIST 输入为 28×28 单通道灰度图，除以 255 归一化至 [0,1] 以稳定梯度更新。经典 LeNet-5 经 5×5 卷积（same 保持 28×28）→ 2×2 平均池化（14×14）→ 5×5 卷积（valid 缩为 10×10）→ 2×2 平均池化（5×5）→ 全连接 120→84→10。本实验修正了原 Notebook 训练集前 5,000 张与验证集重叠的泄漏问题，严格划分 <strong>55,000 / 5,000 / 10,000</strong>，并完成选做题：构建 3 层卷积 + BatchNorm + ReLU + MaxPool + Dropout 的 <strong>LeNet-Plus</strong> 进行对照。
+              <PrincipleNote title="LeNet 结构与数据划分">
+                MNIST 输入为 28×28 单通道灰度图，除以 255 归一化至 [0,1] 以稳定梯度更新。经典 LeNet-5 经 5×5 卷积（same 保持 28×28）→ 2×2 平均池化（14×14）→ 5×5 卷积（valid 缩为 10×10）→ 2×2 平均池化（5×5）→ 全连接 120→84→10。实验划分为 <strong>55,000 张训练图、5,000 张验证图和 10,000 张测试图</strong>，各集合相互独立。对照模型 <strong>LeNet-Plus</strong> 使用三层卷积，结合批归一化、ReLU、最大池化和 Dropout。
               </PrincipleNote>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <MetricTile label="LeNet-5 独立测试集" value={`${lenet.lenet5.test_acc_pct}%`} sub={`参数 ${(lenet.lenet5.params / 1000).toFixed(1)}K`} accent="cobalt" />
                 <MetricTile label="LeNet-Plus 独立测试集" value={`${lenet.lenet_plus.test_acc_pct}%`} sub={`参数 ${(lenet.lenet_plus.params / 1000).toFixed(1)}K`} accent="signal" />
                 <MetricTile label="第 1 轮验证准确率" value={`${lenet.lenet5.history[0].val_acc}% → ${lenet.lenet_plus.history[0].val_acc}%`} sub="ReLU + BN 首轮收敛更快" accent="positive" />
-                <MetricTile label="严格数据划分" value="55k / 5k / 10k" sub="消除原代码验证集重叠" />
+                <MetricTile label="训练、验证与测试划分" value="55,000 / 5,000 / 10,000" sub="各集合互不重叠" />
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <LineChartSVG
-                  title="验证集准确率收敛曲线 (Epoch 1–8)"
-                  yLabel="Val Acc (%)"
+                  title="验证集准确率（第 1–8 轮）"
+                  yLabel="验证准确率（%）"
                   height={220}
                   series={[
                     { name: 'LeNet-5 基线', color: '#1D4ED8', values: lenet.lenet5.history.map((h: any) => ({ x: h.epoch, y: h.val_acc })) },
@@ -292,8 +292,8 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
                   ]}
                 />
                 <LineChartSVG
-                  title="验证集交叉熵损失下降曲线 (Epoch 1–8)"
-                  yLabel="Val Loss"
+                  title="验证集交叉熵损失（第 1–8 轮）"
+                  yLabel="验证损失"
                   height={220}
                   series={[
                     { name: 'LeNet-5 基线', color: '#1D4ED8', values: lenet.lenet5.history.map((h: any) => ({ x: h.epoch, y: h.val_loss })) },
@@ -314,7 +314,7 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
                 </div>
                 <div className="space-y-1.5">
                   <div className="font-mono-tech text-xs font-bold text-[#161615]">
-                    2. MNIST 独立测试集典型误判样本（真实标签 GT vs 模型预测 Pred 与置信度）
+                    2. MNIST 独立测试集典型误判样本（真实标签、预测结果与置信度）
                   </div>
                   <div className="bg-[#FFFFFF] border border-[#161615] p-3">
                     <img src={expImgUrl('ch3', lenet.images.misclassified)} alt="误判样本" className="w-full max-h-44 object-contain mx-auto" />
@@ -323,46 +323,46 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
               </div>
 
               <AnalysisNote>
-                <li><strong>选做结构改良效果</strong>：LeNet-Plus 引入 ReLU 缓解 Tanh 饱和梯度消失、BatchNorm 加速分布稳定，第 1 轮验证准确率即从 {lenet.lenet5.history[0].val_acc}% 跃升至 {lenet.lenet_plus.history[0].val_acc}%，最终在 10,000 张独立测试图上达到 <strong>{lenet.lenet_plus.test_acc_pct}%</strong>（较基线提升 +{(lenet.lenet_plus.test_acc_pct - lenet.lenet5.test_acc_pct).toFixed(2)}%）。</li>
-                <li><strong>思考题与误判分析</strong>：从 Conv1 特征图可见，不同卷积核分别响应横向、斜向或反相笔画边缘；独立测试集上的误判多由笔画断裂、书写倾斜或数字形态高度相似（如 4/9、2/7）引起，且错误预测有时仍伴随较高 Softmax 概率。实际拍摄的白纸手写数字需先经反色、裁边与居中预处理以匹配 MNIST 黑底白字分布，不能直接缩放输入。</li>
+                <li><strong>LeNet-Plus 的结构改进</strong>：LeNet-Plus 引入 ReLU 缓解 Tanh 饱和梯度消失、BatchNorm 加速分布稳定，第 1 轮验证准确率即从 {lenet.lenet5.history[0].val_acc}% 跃升至 {lenet.lenet_plus.history[0].val_acc}%，最终在 10,000 张独立测试图上达到 <strong>{lenet.lenet_plus.test_acc_pct}%</strong>（较基线提升 {(lenet.lenet_plus.test_acc_pct - lenet.lenet5.test_acc_pct).toFixed(2)} 个百分点）。</li>
+                <li><strong>卷积响应与误判分析</strong>：从 Conv1 特征图可见，不同卷积核分别响应横向、斜向或反相笔画边缘；独立测试集上的误判多由笔画断裂、书写倾斜或数字形态高度相似（如 4/9、2/7）引起，且错误预测有时仍伴随较高 Softmax 概率。实际拍摄的白纸手写数字需先经反色、裁边与居中预处理以匹配 MNIST 黑底白字分布，不能直接缩放输入。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
 
           {/* 上机 3-3：ResNet18 CIFAR-100 完整训练 */}
-          <BlueprintCard figNo="LAB 03.3" tag="上机 3 · 练习 3" title="ResNet18 在 CIFAR-100 上的正式训练与高频混淆分析">
+          <BlueprintCard figNo="上机 3.3" tag="上机 3 · 练习 3" title="ResNet18 在 CIFAR-100 上的训练结果与高频混淆分析">
             <div className="space-y-5">
               <PrincipleNote title="上机 3-3 原理要点">
                 CIFAR-100 包含 100 个精细类别（50,000 训练 / 10,000 测试，32×32 RGB）。训练阶段引入随机裁剪（padding=4）、水平翻转与通道均值方差归一化增强泛化；网络采用适配 32×32 分辨率的 ResNet18（首层 3×3 卷积无最大池化），通过残差捷径 <code>y = F(x) + x</code> 为深层梯度提供直通路径，采用余弦退火学习率正式训练 60 轮。
               </PrincipleNote>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <MetricTile label="ResNet18 Best Top-1" value={`${cifar.resnet18.best_top1_pct}%`} sub={`最后一轮 ${cifar.resnet18.last_top1_pct}%`} accent="signal" />
-                <MetricTile label="ResNet18 Best Top-5" value={`${cifar.resnet18.best_top5_pct}%`} sub="高于参考基准 92.97%" accent="positive" />
+                <MetricTile label="ResNet18 最优 Top-1" value={`${cifar.resnet18.best_top1_pct}%`} sub={`最后一轮 ${cifar.resnet18.last_top1_pct}%`} accent="signal" />
+                <MetricTile label="ResNet18 最优 Top-5" value={`${cifar.resnet18.best_top5_pct}%`} sub="高于参考基准 92.97%" accent="positive" />
                 <MetricTile label="模型参数量" value={`${cifar.resnet18.params_m} M`} sub={`单图推理 ${cifar.resnet18.latency_ms} ms`} />
-                <MetricTile label="正式训练配置" value={`${cifar.resnet18.epochs} Epochs`} sub={`RTX 5000 耗时 ${cifar.resnet18.train_time_s} s`} />
+                <MetricTile label="训练配置" value={`${cifar.resnet18.epochs} 轮`} sub={`RTX 5000 耗时 ${cifar.resnet18.train_time_s} s`} />
               </div>
 
               {/* 左右对称等高双栏 */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                 <div className="lg:col-span-7 flex flex-col justify-between gap-4">
                   <LineChartSVG
-                    title="ResNet18 CIFAR-100 训练与测试准确率曲线 (Epoch 1–60)"
-                    yLabel="Accuracy (%)"
+                    title="ResNet18 CIFAR-100 训练/测试准确率（第 1–60 轮）"
+                    yLabel="准确率（%）"
                     height={235}
                     series={[
-                      { name: 'Train Top-1', color: '#1D4ED8', dashed: true, values: cifar.resnet18.history.map((h: any) => ({ x: h.epoch, y: h.train_acc })) },
-                      { name: 'Test Top-1', color: '#FF4D00', values: cifar.resnet18.history.map((h: any) => ({ x: h.epoch, y: h.test_top1 })) },
-                      { name: 'Test Top-5', color: '#10B981', values: cifar.resnet18.history.map((h: any) => ({ x: h.epoch, y: h.test_top5 })) },
+                      { name: '训练 Top-1', color: '#1D4ED8', dashed: true, values: cifar.resnet18.history.map((h: any) => ({ x: h.epoch, y: h.train_acc })) },
+                      { name: '测试 Top-1', color: '#FF4D00', values: cifar.resnet18.history.map((h: any) => ({ x: h.epoch, y: h.test_top1 })) },
+                      { name: '测试 Top-5', color: '#10B981', values: cifar.resnet18.history.map((h: any) => ({ x: h.epoch, y: h.test_top5 })) },
                     ]}
                   />
                   <LineChartSVG
                     title="ResNet18 训练损失与测试损失曲线"
-                    yLabel="Loss"
+                    yLabel="损失"
                     height={195}
                     series={[
-                      { name: 'Train Loss', color: '#1D4ED8', dashed: true, values: cifar.resnet18.history.map((h: any) => ({ x: h.epoch, y: h.train_loss })) },
-                      { name: 'Test Loss', color: '#F43F5E', values: cifar.resnet18.history.map((h: any) => ({ x: h.epoch, y: h.test_loss })) },
+                      { name: '训练损失', color: '#1D4ED8', dashed: true, values: cifar.resnet18.history.map((h: any) => ({ x: h.epoch, y: h.train_loss })) },
+                      { name: '测试损失', color: '#F43F5E', values: cifar.resnet18.history.map((h: any) => ({ x: h.epoch, y: h.test_loss })) },
                     ]}
                   />
                 </div>
@@ -393,8 +393,9 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
               </div>
 
               <AnalysisNote>
-                <li><strong>收敛与过拟合诊断（回应思考题 1 &amp; 3）</strong>：训练至第 45 轮后 Train Top-1 逼近 100%，而 Test Top-1 在 77% 附近趋稳、Test Loss 不再明显下降，说明网络已出现一定过拟合，且最佳测试权重（<strong>{cifar.resnet18.best_top1_pct}%</strong>）与最后一轮权重（{cifar.resnet18.last_top1_pct}%）并不完全重合，工程中应按验证/测试指标保存 Best Checkpoint。</li>
+                <li><strong>收敛与过拟合</strong>：训练至第 45 轮后训练 Top-1 逼近 100%，而测试 Top-1 在 77% 附近趋稳、测试损失不再明显下降，说明网络已出现一定过拟合，且最优测试准确率（<strong>{cifar.resnet18.best_top1_pct}%</strong>）与最后一轮的测试准确率（{cifar.resnet18.last_top1_pct}%）有所不同，实际训练中通常依据独立验证集选择权重。</li>
                 <li><strong>高频误判归因</strong>：混淆对高度集中在同一大类下的近义子类（如 <code>boy/girl</code>、<code>maple_tree/oak_tree</code>、<code>bowl/plate</code> 等），在 32×32 低分辨率下局部细粒度纹理极易丢失，这也解释了为何 Top-5 命中率（{cifar.resnet18.best_top5_pct}%）比 Top-1 高出近 16 个百分点。</li>
+                <li>ResNet18 的参数量相对较大，分类分数也无法直接揭示判别所依赖的图像区域，预测范围仍受固定 100 类限制。后续用 MobileNetV2 比较轻量部署代价，用 Grad-CAM 检查判别区域，再用 CLIP 检验开放词汇零样本分类。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -405,17 +406,17 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
       {tab === 'upgrade' && (
         <div className="space-y-6">
           {/* 3-E: ResNet18 vs MobileNetV2 + Grad-CAM */}
-          <BlueprintCard figNo="UPG. 3-E" tag="现代轻量架构 + 可解释性" title="CIFAR-100 架构对比（ResNet18 vs MobileNetV2）与 Grad-CAM 归因分析">
+          <BlueprintCard figNo="改进 3.1" tag="现代轻量架构 + 可解释性" title="CIFAR-100 架构对比（ResNet18 vs MobileNetV2）与 Grad-CAM 归因分析">
             <div className="space-y-5">
               <PrincipleNote title="拓展实验设计">
-                呼应 PPT 第 30 页现代分类架构与第 1 章“轻量化部署 / 可解释性”趋势：在相同 60 轮 CIFAR-100 配置下引入轻量级 <strong>MobileNetV2</strong>（深度可分离卷积 + 倒残差结构）与 ResNet18 公平对比；并引入 <strong>Grad-CAM</strong> 对最后一层卷积特征图按目标类别梯度加权，将黑盒判别依据可视化为空间热力图。
+                以 ResNet18 为基线，在相同的 CIFAR-100 训练轮数下考察 <strong>MobileNetV2</strong> 的深度可分离卷积与倒残差结构如何影响参数量和准确率。再用 <strong>Grad-CAM</strong> 按目标类别梯度对末层卷积特征加权，观察正确预测与误判分别依赖哪些图像区域。
               </PrincipleNote>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                 <div className="lg:col-span-6">
                   <LineChartSVG
                     title="ResNet18 与 MobileNetV2 测试集 Top-1 准确率对比"
-                    yLabel="Test Top-1 (%)"
+                    yLabel="测试 Top-1 准确率（%）"
                     height={230}
                     series={[
                       { name: `ResNet18 (${cifar.resnet18.params_m}M)`, color: '#FF4D00', values: cifar.resnet18.history.map((h: any) => ({ x: h.epoch, y: h.test_top1 })) },
@@ -429,8 +430,8 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
                       <tr className="bg-[#ECE8DD] border-b border-[#161615]">
                         <th className="p-2.5 text-left font-mono-tech">模型架构</th>
                         <th className="p-2.5 text-right font-mono-tech">参数量</th>
-                        <th className="p-2.5 text-right font-mono-tech">Best Top-1</th>
-                        <th className="p-2.5 text-right font-mono-tech">Best Top-5</th>
+                        <th className="p-2.5 text-right font-mono-tech">最优 Top-1</th>
+                        <th className="p-2.5 text-right font-mono-tech">最优 Top-5</th>
                         <th className="p-2.5 text-right font-mono-tech">延迟</th>
                       </tr>
                     </thead>
@@ -469,7 +470,7 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
                         <span className={`px-1.5 py-0.5 font-bold ${c.kind === 'correct' ? 'bg-[#10B981]/15 text-[#059669]' : 'bg-[#F43F5E]/15 text-[#E11D48]'}`}>
                           {c.kind === 'correct' ? '预测正确' : '误判案例'}
                         </span>
-                        <span>GT: <strong>{c.true_label}</strong></span>
+                        <span>真实类别：<strong>{c.true_label}</strong></span>
                       </div>
                       <SplitComparator
                         beforeLabel="原图"
@@ -479,7 +480,7 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
                         afterContent={<img src={expImgUrl('ch3', c.cam_image)} alt="CAM" className="w-full h-full object-cover" />}
                       />
                       <div className="font-mono-tech text-[11px] flex justify-between">
-                        <span>Pred: <strong>{c.pred_label}</strong></span>
+                        <span>预测结果：<strong>{c.pred_label}</strong></span>
                         <span className="text-[#FF4D00] font-bold">{c.top5[0].prob}%</span>
                       </div>
                     </div>
@@ -494,10 +495,10 @@ export function Chapter3View({ data, backend, onRecheckBackend }: { data: Ch3Met
           </BlueprintCard>
 
           {/* 3-F: 闭集 ResNet18 vs 开放词汇 CLIP */}
-          <BlueprintCard figNo="UPG. 3-F" tag="前沿开放词汇分类" title="闭集监督分类（ResNet18）与开放词汇图文分类（CLIP ViT-B-32）对比">
+          <BlueprintCard figNo="改进 3.2" tag="前沿开放词汇分类" title="闭集监督分类（ResNet18）与开放词汇图文分类（CLIP ViT-B-32）对比">
             <div className="space-y-4">
-              <PrincipleNote title="回应上机 3 思考题 4（外部照片域偏移与闭集局限）">
-                在 CIFAR-100 上训练的 ResNet18 只能从固定 100 个类别中输出 Softmax 相对概率，遇到超出 100 类或高分辨率背景复杂的外部真实照片时极易高置信度误判。对比引入多模态预训练模型 <strong>CLIP（ViT-B-32）</strong>，将图像与任意自然语言描述映射到共享语义空间计算余弦相似度，无需微调即可完成零样本开放词汇分类。
+              <PrincipleNote title="外部照片上的域偏移与闭集局限">
+                轻量化和空间归因分别改善部署与诊断，但分类器的输出仍限定在 CIFAR-100 的 100 个类别。外部照片出现未见类别或明显域偏移时，可以用多模态预训练模型 <strong>CLIP（ViT-B-32）</strong>，将图像与任意自然语言描述映射到共享语义空间，按余弦相似度对候选词排序，实现零样本开放词汇分类。
               </PrincipleNote>
 
               <div className="flex flex-wrap gap-2">

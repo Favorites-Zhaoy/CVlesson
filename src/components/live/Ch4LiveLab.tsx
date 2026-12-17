@@ -3,7 +3,7 @@ import { MobileSamLab } from './MobileSamLab'
 
 export function Ch4LiveLab({ backend, onRecheckBackend }: BackendProps) {
   const available = backend.status === 'online' && backend.capabilities?.ch4_mobilesam === true
-  const offline = '可以先看看默认猫照的抠图成片。连接本机后端后，就能上传自己的照片，点选主体并换底。'
+  const offline = '离线可对照样例原图、主体掩码与换底结果。连接本地推理服务后，可上传图像并用点或框指定分割区域。'
 
   return (
     <div className="space-y-5">
@@ -12,8 +12,8 @@ export function Ch4LiveLab({ backend, onRecheckBackend }: BackendProps) {
         onRecheckBackend={onRecheckBackend}
         offline={offline}
         online={available
-          ? '已连接本机 MobileSAM。首次编码通常约半秒，同一张图的后续点选会复用图像特征，解码约几十毫秒。'
-          : '当前后端还没有启用 MobileSAM。可以先看默认猫照的成片，重启后端后再点「重新检测」。'}
+          ? 'MobileSAM 对每张图像先提取特征，后续点选复用该特征并重新解码掩码。'
+          : '当前服务未提供 MobileSAM 推理，可继续查看离线样例的分割与换底结果。'}
       />
       <MobileSamLab available={available} />
     </div>

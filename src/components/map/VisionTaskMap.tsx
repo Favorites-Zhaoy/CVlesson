@@ -33,16 +33,16 @@ export function VisionTaskMap({ ch1Data }: { ch1Data: Ch1Metrics | null }) {
 
   return (
     <BlueprintCard
-      figNo="MAP. 01"
-      tag="COURSE TASK TOPOLOGY // 计算机视觉任务全景图"
-      title="同一实景输入下的视觉任务分层与血缘依赖"
+      figNo="导图"
+      tag="第 01 章"
+      title="同一实景输入下的视觉任务递进与前置依赖"
       headerRight={
         <div className="flex items-center gap-2">
           <span className="font-mono-tech text-[11px] px-2 py-0.5 bg-[#1D4ED8]/10 text-[#1D4ED8] border border-[#1D4ED8]">
-            Ch.01–04 含完整实测
+            第 1–8 章全量实测
           </span>
           <span className="font-mono-tech text-[11px] px-2 py-0.5 bg-[#ECE8DD] text-[#52514E] border border-[#161615]/40">
-            Ch.05–09 预留扩展
+            第 9 章前沿展望
           </span>
         </div>
       }
@@ -145,7 +145,7 @@ export function VisionTaskMap({ ch1Data }: { ch1Data: Ch1Metrics | null }) {
                             : 'bg-[#ECE8DD] text-[#7C7A74] border-[#161615]/25'
                         }`}
                       >
-                        {node.status === 'ready' ? '已实测' : '待扩展'}
+                        {node.status === 'ready' ? '已实测' : '前沿展望'}
                       </span>
                     </div>
                   </div>
@@ -196,7 +196,7 @@ export function VisionTaskMap({ ch1Data }: { ch1Data: Ch1Metrics | null }) {
             {showMatrix && ch1Data ? (
               <div className="bg-[#FFFFFF] border border-[#161615] p-3">
                 <div className="font-mono-tech text-[10px] text-[#52514E] mb-2">
-                  // 对应 PPT 1.1 节：人眼看到场景语义，计算机看到 0–255 像素强度矩阵（中心 8×8 区域采样）
+                  实景图在计算机中表示为像素强度矩阵。下方展示中心 8×8 区域的灰度采样，取值为 0–255。
                 </div>
                 <div className="grid grid-cols-8 gap-1 font-mono-tech text-[10px]">
                   {ch1Data.patch_8x8_gray.flat().map((v, idx) => (
@@ -223,7 +223,7 @@ export function VisionTaskMap({ ch1Data }: { ch1Data: Ch1Metrics | null }) {
                   />
                 ) : (
                   <div className="h-56 flex items-center justify-center font-mono-tech text-xs text-[#52514E]">
-                    等待 PASCAL VOC 2012 锚点实景图同步...
+                    正在载入 PASCAL VOC 2012 实景样例…
                   </div>
                 )}
                 <div className="absolute bottom-2 left-2 right-2 bg-[#161615]/85 text-[#F6F4EE] px-2.5 py-1.5 font-mono-tech text-[10px] flex flex-wrap items-center justify-between gap-1">
@@ -258,7 +258,7 @@ export function VisionTaskMap({ ch1Data }: { ch1Data: Ch1Metrics | null }) {
 
             <div className="grid grid-cols-1 gap-2 text-xs">
               <div className="bg-[#F6F4EE] border border-[#161615]/25 px-3 py-2">
-                <span className="font-mono-tech text-[10px] text-[#1D4ED8] font-bold block">INPUT → OUTPUT</span>
+                <span className="font-mono-tech text-[10px] text-[#1D4ED8] font-bold block">输入与输出形式</span>
                 <span className="text-[#161615]">
                   {activeNode.inputSpec} <span className="font-bold text-[#FF4D00]">→</span> {activeNode.outputSpec}
                 </span>
@@ -279,7 +279,7 @@ export function VisionTaskMap({ ch1Data }: { ch1Data: Ch1Metrics | null }) {
                 <span className="text-[#52514E]">{activeNode.deepMethods.join(' · ')}</span>
               </div>
               <div>
-                <span className="font-mono-tech font-bold text-[#059669] mr-1.5">前沿拓展:</span>
+                <span className="font-mono-tech font-bold text-[#059669] mr-1.5">前沿拓展</span>
                 <span className="text-[#52514E]">{activeNode.frontierMethods.join(' · ')}</span>
               </div>
             </div>

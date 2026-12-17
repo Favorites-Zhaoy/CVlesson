@@ -53,23 +53,27 @@ export function ClassAttendance({ backend }: BackendProps) {
   }, [])
   useEffect(() => { if (ready) void load(); else setSummary(null) }, [ready, load])
 
-  if (!ready) return <BlueprintCard figNo="LIVE 06-C" tag="本地隐私保护" title="班级出勤点名系统" headerRight={<EngineBadge online={false} offlineText="仅本机后端" />}>
+  const intro = <p className="mb-4 text-xs leading-relaxed text-[#52514E]">建库实验从 38 张真实班级合照中提取五点对齐后的人脸特征，以余弦距离和平均链接进行层次聚类，再用同图互斥约束拆分同框冲突。留一验证用其余样本构建身份原型并核验匹配效果，点名时再通过开集阈值拒识陌生人，并避免同一身份被重复登记。</p>
+
+  if (!ready) return <BlueprintCard figNo="实践 6.1" tag="本地隐私保护" title="班级出勤点名系统" headerRight={<EngineBadge online={false} offlineText="需本地班级名册" />}>
+    {intro}
     <div className="flex flex-col items-start gap-3 border-[1.5px] border-dashed border-[#161615]/50 bg-[#F6F4EE] p-6 sm:flex-row sm:items-center">
       <Lock className="size-8 shrink-0 text-[#1D4ED8]" />
       <p className="text-xs leading-relaxed text-[#52514E]">{online
-        ? '本机后端已连接，名册还没建好。请在 CV 目录运行 python backend/build_class_attendance.py，完成后点击「重新检测」。'
-        : '同学照片、头像、特征与姓名只保存在本机 backend/data/class_attendance/（不会上传到公开网页）。未连接本机后端时，可在上方「02 / 上机实验」与「03 / 改进与对比」查看公开人脸实验结果。'}</p>
+        ? '本地推理服务已连接，班级名册尚未就绪。名册准备完成后可重新检测服务状态。'
+        : '为保护隐私，班级照片、头像、姓名与人脸特征仅在本机保存和使用。'}</p>
     </div>
   </BlueprintCard>
 
-  if (!summary) return <BlueprintCard figNo="LIVE 06-C" tag="本地隐私保护" title="班级出勤点名系统" headerRight={<EngineBadge online />}>
+  if (!summary) return <BlueprintCard figNo="实践 6.1" tag="本地隐私保护" title="班级出勤点名系统" headerRight={<EngineBadge online />}>
+    {intro}
     <StatusLine busy={loading ? '正在读取本机名册…' : ''} error={error} />
     {error && <button type="button" className={labButton} onClick={() => void load()}>重试</button>}
   </BlueprintCard>
 
   return <div className="space-y-6">
     <ClassOverview summary={summary} />
-    <RollcallPanel summary={summary} />
+    <RollcallPanel summary={summary} intro={intro} />
     <RosterPanel summary={summary} reload={load} />
   </div>
 }
@@ -84,7 +88,7 @@ function ClassOverview({ summary }: { summary: ClassSummary }) {
   </div>
 }
 
-function RollcallPanel({ summary }: { summary: ClassSummary }) {
+function RollcallPanel({ summary, intro }: { summary: ClassSummary; intro: React.ReactNode }) {
   const [threshold, setThreshold] = useState(summary.reference_threshold)
   const [input, setInput] = useState<{ image: string; source: string } | null>(null)
   const [result, setResult] = useState<Rollcall | null>(null)
@@ -143,8 +147,9 @@ function RollcallPanel({ summary }: { summary: ClassSummary }) {
   const photos = summary.photos.filter(photo => photo.category === category)
   const categories = [...summary.categories, ...(summary.category_photos['其他'] ? ['其他'] : [])]
 
-  return <BlueprintCard figNo="LIVE 06-C" tag="合照点名" title="班级照片点名" headerRight={<EngineBadge online onlineText="本机班级库" />}>
-    <p className="mb-4 text-xs text-[#52514E]">选一张活动合照、上传照片或用摄像头拍一张，自动统计实到、缺勤和未入库人员。</p>
+  return <BlueprintCard figNo="实践 6.1" tag="合照点名" title="班级照片点名" headerRight={<EngineBadge online onlineText="本机班级库" />}>
+    {intro}
+    <p className="mb-4 text-xs text-[#52514E]">选择活动合照、上传照片或开启摄像头拍摄，查看实到、缺勤和未登记人员。</p>
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <div className="space-y-4 lg:col-span-4">
         <div className="space-y-2">
@@ -281,7 +286,7 @@ function RosterPanel({ summary, reload }: { summary: ClassSummary; reload: () =>
   const shown = expanded || keyword ? filtered : filtered.slice(0, 18)
   const suggestions = summary.merge_suggestions.filter(row => byId.has(row.source_id) && byId.has(row.target_id))
 
-  return <BlueprintCard figNo="LIVE 06-D" tag="名册与统计" title="班级名册与出勤记录" headerRight={<EngineBadge online onlineText="本机班级库" />}>
+  return <BlueprintCard figNo="实践 6.2" tag="名册与统计" title="班级名册与出勤记录" headerRight={<EngineBadge online onlineText="本机班级库" />}>
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         <input className={`${field} max-w-xs`} value={query} onChange={event => setQuery(event.target.value)} placeholder="按姓名或编号筛选" aria-label="筛选成员" />

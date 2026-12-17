@@ -81,7 +81,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
       {/* 三段式 Tabs */}
       <div className="flex flex-wrap gap-2 border-b-[1.5px] border-[#161615] pb-3">
         {[
-          { id: 'basic' as SectionTab, label: '01 / 基础原理（PPT 4.1–4.4 补充对照）', desc: 'K-Means 坐标特征、光照不均局部阈值、标记分水岭' },
+          { id: 'basic' as SectionTab, label: '01 / 基础原理', desc: 'K-Means 坐标特征、光照不均局部阈值、标记分水岭' },
           { id: 'lab' as SectionTab, label: '02 / 上机实验（上机 4 全套 6 练习）', desc: 'Mean Shift、SLIC、Canny 从零、反卷积、FCN 32/16/8' },
           { id: 'upgrade' as SectionTab, label: '03 / 改进与对比', desc: 'DeepLabv3 消融、SegFormer-B2 与 MobileSAM' },
           { id: 'live' as SectionTab, label: '04 / 实时实验台', desc: '智能抠图工坊：点击框选抠图、换底、虚化与擦除' },
@@ -104,12 +104,12 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
         ))}
       </div>
 
-      {/* ==================== TAB 1: 基础原理 (补齐 PPT 重点三组对照) ==================== */}
+      {/* ==================== TAB 1: 基础原理 (三组传统方法对照) ==================== */}
       {tab === 'basic' && (
         <div className="space-y-6">
-          <BlueprintCard figNo="EXP. 4-A" tag="PPT 4.2.1 & 4.4" title="传统聚类与区域分割关键问题实证（三组经典对照）">
+          <BlueprintCard figNo="原理 4.1" tag="聚类、阈值与分水岭" title="传统聚类与区域分割关键问题实证（三组经典对照）">
             <div className="space-y-5">
-              <PrincipleNote title="PPT 4.1–4.4 传统分割要点">
+              <PrincipleNote title="传统分割的特征与区域约束">
                 图像分割依据灰度、颜色、纹理或边界特征将图像划分为互不交叠的区域。传统方法依赖像素底层统计特性，工程应用中常面临三类典型问题：聚类忽略空间连续性导致噪点碎片、全局单一阈值在光照不均时失效、普通分水岭对局部极小值敏感导致严重过分割。
               </PrincipleNote>
 
@@ -144,7 +144,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                     afterContent={<img src={expImgUrl('ch4', m4a.threshold.adaptive)} alt="自适应阈值" className="w-full h-full object-cover" />}
                   />
                   <p className="text-xs text-[#52514E] leading-relaxed">
-                    呼应 PPT 4.4.1：<code>rice.png</code> 底部背景明显偏暗，全局单一阈值会将暗区前景漏检为背景；局部自适应阈值按 31×31 邻域均值动态计算阈值，完整提取全图米粒。
+                    光照不均时，<code>rice.png</code> 底部背景明显偏暗，全局单一阈值会将暗区前景漏检为背景；局部自适应阈值按 31×31 邻域均值动态计算阈值，完整提取全图米粒。
                   </p>
                 </div>
 
@@ -161,7 +161,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                     afterContent={<img src={expImgUrl('ch4', m4a.watershed.marker_img)} alt="标记分水岭" className="w-full h-full object-cover" />}
                   />
                   <p className="text-xs text-[#52514E] leading-relaxed">
-                    呼应 PPT 4.4.4：直接按梯度局部极小值注水会产生 <strong>{m4a.watershed.naive_regions}</strong> 个破碎区域；先经形态学开运算与距离变换提取前景种子再注水，准确分离出 <strong>{m4a.watershed.marker_regions}</strong> 个独立目标。
+                    缺少前景约束时，直接按梯度局部极小值注水会产生 <strong>{m4a.watershed.naive_regions}</strong> 个破碎区域；先经形态学开运算与距离变换提取前景种子再注水，准确分离出 <strong>{m4a.watershed.marker_regions}</strong> 个独立目标。
                   </p>
                 </div>
               </div>
@@ -189,7 +189,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
       {tab === 'lab' && (
         <div className="space-y-6">
           {/* 上机 4-1 & 4-2: Mean Shift */}
-          <BlueprintCard figNo="LAB 04.1–2" tag="上机 4 · 练习 1 & 2 + 选做" title="Mean Shift 核密度聚类（2D 手写 → 3D sklearn → 真实图像分割）">
+          <BlueprintCard figNo="上机 4.1" tag="上机 4 · 练习 1 & 2 + 选做" title="Mean Shift 核密度聚类（2D 手写 → 3D sklearn → 真实图像分割）">
             <div className="space-y-5">
               <PrincipleNote title="上机 4-1 & 4-2 原理要点">
                 Mean Shift 是基于核密度估计的爬山算法：对当前中心寻找带宽半径（<code>radius / bandwidth</code>）内的邻域样本并以其均值更新中心，迭代收敛至局部概率密度峰值（模点），因此<strong>无需预先指定聚类数量 K</strong>。选做任务将算法扩展到彩色图像，在空间半径 <code>sp</code> 与色彩带宽 <code>sr</code> 联合特征空间中实现区域平滑分割。
@@ -234,14 +234,14 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
               </div>
 
               <AnalysisNote>
-                <li><strong>带宽半径对簇数的影响（回应练习 1 思考题）</strong>：2D 实验中，当 <code>radius</code> 从 2 增大到 4 和 6 时，邻域覆盖范围扩大、相邻样本群逐渐合并，聚类中心数依次减少（{m4b.ms_2d.map((x: any) => `r=${x.radius}→${x.num_clusters}簇`).join('，')}）；若某点邻域为空会导致求均值除零或退化，代码需回退保留当前中心。</li>
+                <li><strong>带宽半径对簇数的影响</strong>：2D 实验中，当 <code>radius</code> 从 2 增大到 4 和 6 时，邻域覆盖范围扩大、相邻样本群逐渐合并，聚类中心数依次减少（{m4b.ms_2d.map((x: any) => `r=${x.radius}→${x.num_clusters}簇`).join('，')}）；若某点邻域为空会导致求均值除零或退化，代码需回退保留当前中心。</li>
                 <li><strong>3D 离散度与图像分割</strong>：<code>cluster_std</code> 越大，三个数据簇越发散易重叠；在真实图像分割中，随 <code>(sp, sr)</code> 增大，皮肤与背景细碎纹理被大幅平滑合并为均匀色块，主轮廓保留清晰但细节逐渐丢失。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
 
           {/* 上机 4-3: SLIC 超像素 */}
-          <BlueprintCard figNo="LAB 04.3" tag="上机 4 · 练习 3" title="SLIC 超像素参数扫描（K, M）与 10 轮迭代收敛演化">
+          <BlueprintCard figNo="上机 4.2" tag="上机 4 · 练习 3" title="SLIC 超像素参数扫描（K, M）与 10 轮迭代收敛演化">
             <div className="space-y-5">
               <PrincipleNote title="上机 4-3 原理要点">
                 SLIC 将图像转至感知均匀的 CIE Lab 颜色空间构造 5 维向量 <code>[L, a, b, x, y]</code>，按步长 <code>S = √(N/K)</code> 均匀初始化 K 个种子并微调至 3×3 梯度最低点避开边界，随后仅在 <code>2S×2S</code> 局部窗口内按加权距离迭代聚类，显著降低 K-Means 全图搜索的计算开销。
@@ -281,7 +281,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                 <div className="lg:col-span-6 flex flex-col justify-between gap-3">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono-tech text-xs font-bold">2. 局部聚类迭代边界收敛（loop1 → loop10）</span>
+                      <span className="font-mono-tech text-xs font-bold">2. 局部聚类迭代边界收敛（第 1–10 轮迭代）</span>
                       <span className="font-mono-tech text-xs font-bold text-[#1D4ED8]">
                         第 {activeSlicIter.iter} 轮迭代
                       </span>
@@ -304,21 +304,21 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                   </div>
                   <div className="font-mono-tech text-[11px] text-[#52514E] flex justify-between">
                     <span>拖动滑块观察初始方格逐步贴合物体轮廓</span>
-                    <span>ITERATION: {activeSlicIter.iter} / 10</span>
+                    <span>第 {activeSlicIter.iter} 轮，共 10 轮</span>
                   </div>
                 </div>
               </div>
 
-              <AnalysisNote title="实验结果分析 · 练习 3 思考题">
+              <AnalysisNote title="超像素参数与收敛分析">
                 <li><strong>K 增大（200→1000）</strong>时超像素总数增多、单个超像素面积变小，对眼睛与帽檐等细微轮廓的刻画更精细。</li>
                 <li>固定 K=500 对比 <strong>M=5 与 M=40</strong>，M 增大提升了空间距离权重，超像素形状更接近规则六边形网格但对细碎颜色边界的贴合度下降，M=5 则紧贴颜色突变但轮廓较曲折。</li>
-                <li>仅靠颜色会产生空间离散点，仅靠坐标则退化为均匀方格，联合 <code>Dc</code> 与 <code>Ds</code> 才能兼顾紧凑性与边界贴合。从 loop1 到 loop10 可见前 4 轮边界变形最剧烈，7 轮后已基本收敛。</li>
+                <li>仅靠颜色会产生空间离散点，仅靠坐标则退化为均匀方格，联合 <code>Dc</code> 与 <code>Ds</code> 才能兼顾紧凑性与边界贴合。第 1–10 轮的对照显示，边界在前 4 轮变化最大，7 轮后基本收敛。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
 
           {/* 上机 4-4: 独立舒展卡片 — 从零实现 Canny 边缘检测 */}
-          <BlueprintCard figNo="LAB 04.4" tag="上机 4 · 练习 4" title="从零实现 Canny 边缘检测（6 步流程与 σ / 双阈值消融）">
+          <BlueprintCard figNo="上机 4.3" tag="上机 4 · 练习 4" title="从零实现 Canny 边缘检测（6 步流程与 σ / 双阈值消融）">
             <div className="space-y-5">
               <PrincipleNote title="上机 4-4 原理要点">
                 Canny 边缘检测通过“高斯平滑去噪 → 梯度幅值与方向 → 沿梯度方向非极大值抑制（NMS）→ 高低双阈值分类 → 8 邻域滞后连接”五步协同，克服了普通 Sobel 边缘偏粗、孤立噪点多与弱边缘易断裂的缺陷。
@@ -385,7 +385,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                 </div>
               </div>
 
-              <AnalysisNote title="实验结果分析 · 练习 4 思考题">
+              <AnalysisNote title="平滑尺度和双阈值对边缘的影响">
                 <li><strong>高斯平滑</strong>通过低通加权抑制了随机像素抖动，避免微分阶段将噪声误判为边缘（σ 增大到 1.0 时背景噪点更少，但细微纹理也随之平滑）。</li>
                 <li><strong>NMS</strong> 沿梯度方向剔除非局部极大点，把粗亮带精准压缩为单像素轮廓。</li>
                 <li><strong>双阈值同步增大</strong>（从 (20,50) 到 (50,100)）会提高强/弱边缘门槛，使边缘占比持续下降、仅保留对比度最强的主轮廓，但过高阈值会导致真实弱边界发生断裂。</li>
@@ -394,7 +394,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
           </BlueprintCard>
 
           {/* 上机 4-5: 独立舒展卡片 — 转置卷积（反卷积） */}
-          <BlueprintCard figNo="LAB 04.5" tag="上机 4 · 练习 5" title="转置卷积（反卷积 Conv2DTranspose）尺寸规律与参数实验">
+          <BlueprintCard figNo="上机 4.4" tag="上机 4 · 练习 5" title="转置卷积（反卷积 Conv2DTranspose）尺寸规律与参数实验">
             <div className="space-y-5">
               <PrincipleNote title="上机 4-5 原理要点">
                 在语义分割网络中，连续下采样会缩小特征图空间尺寸，需通过<strong>转置卷积（反卷积）</strong>将低分辨率特征图恢复至原图尺寸。本实验以 2×2 矩阵 <code>[[1,2],[3,4]]</code> 为输入，系统改变步长 <code>stride</code>、核尺寸 <code>kernel_size</code> 与核权重 <code>weight</code>，直观验证上采样尺寸公式与数值排布规律。
@@ -462,7 +462,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                 </div>
               </div>
 
-              <AnalysisNote title="实验结果分析 · 练习 5 思考题">
+              <AnalysisNote title="输出尺寸与棋盘伪影">
                 <li><strong>尺寸放大</strong>：与普通卷积缩小特征图相反，转置卷积按步长将输入元素播撒到更大网格中（如 2×2 在 stride=3 下扩至 6×6，非零元素分别落在行列索引 0 和 3 处）。</li>
                 <li><strong>stride 增大</strong>使输入元素之间的零值间隔按比例拉宽。</li>
                 <li><strong>核尺寸与棋盘效应</strong>：当 <code>k=2, s=2</code> 时恰好无重叠满铺，权重改为 2 时所有非零输出同步翻倍；而当 <code>k=3, s=2</code>（核大于步长且不能整除）时，相邻核覆盖区域发生不均匀叠加（中心交叉处数值累加变大），即工程中著名的“转置卷积棋盘伪影”。</li>
@@ -471,7 +471,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
           </BlueprintCard>
 
           {/* 上机 4-6: FCN-32s / FCN-16s / FCN-8s 语义分割 */}
-          <BlueprintCard figNo="LAB 04.6" tag="上机 4 · 练习 6" title="全卷积神经网络 FCN-32s / FCN-16s / FCN-8s 跳跃连接消融（PASCAL VOC 2012）">
+          <BlueprintCard figNo="上机 4.5" tag="上机 4 · 练习 6" title="全卷积神经网络 FCN-32s / FCN-16s / FCN-8s 跳跃连接消融（PASCAL VOC 2012）">
             <div className="space-y-5">
               <PrincipleNote title="上机 4-6 原理要点">
                 FCN 将 VGG16 的全连接层替换为 1×1 卷积实现端到端逐像素分类（PASCAL VOC 21 类，损失为像素级交叉熵，指标为 Pixel Accuracy 与 Mean IoU）。<strong>FCN-32s</strong> 直接将深层 <code>pool5</code> 上采样 32 倍；<strong>FCN-16s</strong> 融合 <code>pool4</code> 特征后上采样 16 倍；<strong>FCN-8s</strong> 进一步融合 <code>pool3</code> 浅层高分辨率特征后上采样 8 倍。
@@ -536,7 +536,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                   {[
                     ['orig', '原始图像'],
-                    ['gt', '真实标签 GT'],
+                    ['gt', '真实标签'],
                     ['fcn32', 'FCN-32s'],
                     ['fcn16', 'FCN-16s'],
                     ['fcn8', 'FCN-8s (最精细)'],
@@ -549,10 +549,11 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                 </div>
               </div>
 
-              <AnalysisNote title="实验结果分析 · 练习 6 思考题">
+              <AnalysisNote title="跳跃连接与分割精度">
                 <li>语义分割需在像素级同时回答“类别与空间位置”，因此输出 H×W 密集标签图而非单一类别。</li>
                 <li>验证集 mIoU 呈严格递进趋势：<strong>FCN-32s ({m4f.fcn.fcn32.miou_pct}%) → FCN-16s ({m4f.fcn.fcn16.miou_pct}%) → FCN-8s ({m4f.fcn.fcn8.miou_pct}%)</strong>，从样本图可见 FCN-32s 边缘呈块状模糊，而融合浅层特征的 FCN-8s 对人物肢体与物体轮廓刻画更精细。</li>
                 <li>若后期训练损失继续下降而验证损失（如第 9→12 轮）轻微回升，表明模型开始过拟合训练样本，需配合早停或数据增强控制泛化。</li>
+                <li>FCN-8s 的跳跃连接改善了局部轮廓。要继续提高分割精度，还需考察输入尺度是否与感受野匹配，以及模型能否利用跨区域的语义上下文。后续以 FCN-8s 为基线，逐项比较 DeepLabv3 与 SegFormer-B2。</li>
               </AnalysisNote>
             </div>
           </BlueprintCard>
@@ -562,8 +563,9 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
       {/* ==================== TAB 3: 拓展与提升 (DeepLabv3 & MobileSAM) ==================== */}
       {tab === 'upgrade' && (
         <div className="space-y-6">
-          <BlueprintCard figNo="UPG. 4-G" tag="语义分割 · VOC 2012" title="DeepLabv3 尺度消融与 SegFormer-B2 对照">
+          <BlueprintCard figNo="改进 4.1" tag="语义分割 · VOC 2012" title="DeepLabv3 尺度消融与 SegFormer-B2 对照">
             <div className="space-y-5">
+              <p className="text-xs leading-relaxed text-[#52514E]">以 FCN-8s 为基线，先将 DeepLabv3-R50 的输入从 256 px 调整为短边 520 px，使输入尺度与空洞卷积的采样范围更匹配。随后将骨干加深为 ResNet101，再用测试时增强（TTA）融合多尺度和翻转预测，最后比较轻量分层 Transformer SegFormer-B2 在上下文建模、参数量与精度之间的取舍。</p>
               {ablation && (() => {
                 const models = ablation.models
                 const best = models.segformer_b2_tta
@@ -588,7 +590,7 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                   </div>
                   <DataTable label="语义分割参数与耗时对照" columns={['配置', 'mIoU', 'PixelAcc', '参数量', '单图延迟']}
                     rows={rows.map(({ label, score }) => [label, `${score.miou_pct.toFixed(2)}%`, `${score.pixel_acc_pct.toFixed(2)}%`, `${score.params_m.toFixed(2)} M`, `${score.latency_ms.toFixed(2)} ms`])} highlight={rows.length - 1} />
-                  <p className="text-xs text-[#52514E]">后五组在 {ablation.device} 上按验证集单图计时。FCN-8s 与 R50 256 px 的旧延迟来自固定输入的独立前向测试。</p>
+                  <p className="text-xs text-[#52514E]">表中后五项在 {ablation.device} 上按验证集单图计时。FCN-8s 与 R50 256 px 的耗时取自固定输入下的独立前向测试，解读时需区分两种计时口径。</p>
                   <AnalysisNote>
                     <li>256 px 方形输入下，ASPP 的空洞率 12、24、36 相对于特征图偏大，采样点更容易落到边界外，补零使有效感受野与图像尺度失配。将 R50 输入改为短边 520 px 并保留宽高比后，mIoU 从 {models.deeplab_r50_256.miou_pct.toFixed(2)}% 升至 {models.deeplab_r50_520.miou_pct.toFixed(2)}%。</li>
                     <li>换用 ResNet101 后，单尺度结果为 {models.deeplab_r101_520.miou_pct.toFixed(2)}%。再将多尺度和水平翻转的预测对齐后聚合，mIoU 达到 {r101.miou_pct.toFixed(2)}%。</li>
@@ -615,17 +617,17 @@ export function Chapter4View({ data, backend, onRecheckBackend }: { data: Ch4Met
                       {galleryView !== 'mask' && <img src={expImgUrl('ch4', activeVoc[`err_${key}`])} alt={`${title} 误差图`} className="aspect-square w-full border border-[#161615]/20 object-contain" />}
                     </figure>)}
                 </div>
-                <p className="text-xs text-[#52514E]">误差图中红色为错分，绿色为正确前景。三个样例的 R101 + TTA 红区均较 R50 缩小。FCN 与 R50 的旧图以 320 px 输入生成叠加图，表中原对照在 256 px 上评测。新模型展示类别颜色掩码。</p>
+                <p className="text-xs text-[#52514E]">误差图用红色表示错分、绿色表示正确前景，三个样例中 R101 + TTA 的红区均较 R50 缩小。FCN 与 R50 的样例叠加图以 320 px 输入生成，对应表中的基线指标按 256 px 输入评测。R101 与 SegFormer-B2 的掩码以不同颜色区分类别。</p>
               </div>
             </div>
           </BlueprintCard>
 
 
           {/* 4-H: MobileSAM 提示式通用分割 */}
-          <BlueprintCard figNo="UPG. 4-H" tag="前沿基础大模型 · PPT 1.3" title="通用提示式分割模型：MobileSAM 点提示与框提示分割验证">
+          <BlueprintCard figNo="改进 4.2" tag="提示式通用分割" title="通用提示式分割模型：MobileSAM 点提示与框提示分割验证">
             <div className="space-y-5">
               <PrincipleNote title="前沿拓展：从固定类别分割到提示式通用分割">
-                本章的 FCN 和 DeepLabv3 权重输出 PASCAL VOC 的 21 类标签。<strong>MobileSAM</strong>根据前景点或边界框预测掩码，输出取决于提示的位置和范围。
+                尺度、骨干与测试时增强改善了 VOC 语义分割的精度，预测范围仍由 21 类标签定义。<strong>MobileSAM</strong>以点或框提示指定待分割区域，可在固定类别表之外提取主体掩码。后续实验台利用这一能力进行交互抠图与换底。
               </PrincipleNote>
 
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -63,9 +63,8 @@ function OfflineGallery() {
   return (
     <div className="space-y-4">
       <div className="space-y-2 border-l-2 border-[#1D4ED8] bg-[#F6F4EE] px-4 py-3 text-sm leading-relaxed text-[#52514E]">
-        <p>这里是静态预览，可以拖动分隔线对比猫照的原图和成片。</p>
-        <p>如果本机还开着旧版后端，先按 <kbd className="font-mono-tech font-semibold">Ctrl+C</kbd> 停止，再到项目目录运行下面的命令。启动后点上方「重新检测」，就能上传照片并实时点选抠图。</p>
-        <code className="block select-all break-words font-mono-tech text-xs text-[#161615]">powershell -ExecutionPolicy Bypass -File scripts/start_backend.ps1</code>
+        <p>拖动分隔线，对照样例原图与预计算的分割、换底结果。</p>
+        <p>连接本地计算服务后，可在上传图像上用点或框提示提取主体掩码。</p>
       </div>
       <div className="mx-auto max-w-96">
         <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="离线成片">
@@ -355,7 +354,7 @@ function LiveEditor() {
 
 export function MobileSamLab({ available }: { available: boolean }) {
   return (
-    <BlueprintCard figNo="LIVE 04" tag="第 4 章实战 · 交互式抠图" title="智能抠图工坊（MobileSAM）"
+    <BlueprintCard figNo="实践 4" tag="提示式分割与换底" title="智能抠图工坊（MobileSAM）"
       className="[&>header>div:first-child]:flex-wrap [&>header_h3]:whitespace-normal">
       {available ? <LiveEditor /> : <OfflineGallery />}
     </BlueprintCard>

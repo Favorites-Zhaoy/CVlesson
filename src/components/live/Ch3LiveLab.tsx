@@ -54,14 +54,14 @@ function MnistBoard({ data, backend }: { data: Ch3Data } & BackendProps) {
   }
   async function run() {
     if (!canvas.current) return
-    setBusy('LeNet-5 与 LeNet-Plus 同步前向…')
+    setBusy('正在比较 LeNet-5 与 LeNet-Plus 的识别结果…')
     setError('')
     try { setResult(await postJson<MnistResult>('/api/ch3/mnist', { image: canvas.current.toDataURL('image/png'), auto_center: true })) }
     catch (err) { setError(errorText(err)) }
     finally { setBusy('') }
   }
   const { lenet5, lenet_plus, images } = data.exp_3c
-  return <BlueprintCard figNo="LIVE 03-A" tag="上机 3 · MNIST" title="手写数字识别：LeNet-5 基线 vs LeNet-Plus 改良" headerRight={<EngineBadge online={ready} offlineText="离线：展示实测样例" />}>
+  return <BlueprintCard figNo="实践 3.1" tag="上机 3 · MNIST" title="手写数字识别：LeNet-5 基线 vs LeNet-Plus 改良" headerRight={<EngineBadge online={ready} offlineText="离线：展示实测样例" />}>
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <div className="space-y-3 lg:col-span-4">
         <div className="font-mono-tech text-[11px] text-[#52514E]">在黑色画布中书写 0–9 单个数字（鼠标或触控）</div>
@@ -120,7 +120,7 @@ function MnistBoard({ data, backend }: { data: Ch3Data } & BackendProps) {
           </figure>
           <figure className="border border-[#161615] bg-white p-3">
             <img src={expImgUrl('ch3', images.misclassified)} alt="LeNet-5 误分类样本" className="mx-auto max-h-48 w-full object-contain" />
-            <figcaption className="mt-1.5 text-xs text-[#52514E]">{ready ? '在左侧书写后点击“实时识别”。' : '后端未连接：显示 10000 张测试集中的误分类样本。启动后端即可现场手写测试。'}</figcaption>
+            <figcaption className="mt-1.5 text-xs text-[#52514E]">{ready ? '在左侧书写后点击“实时识别”。' : '此处展示独立测试集中的典型误判。连接本地计算服务后，可比较两个模型对同一手写数字的预测。'}</figcaption>
           </figure>
         </div>}
       </div>
@@ -246,7 +246,7 @@ function ClosedOpenComparison({ data, backend }: { data: Ch3Data } & BackendProp
     }
   }
 
-  return <BlueprintCard figNo="LIVE 03-B" tag="图像分类 · 同图对照" title="闭集 ResNet18 vs 开放词汇 CLIP"
+  return <BlueprintCard figNo="实践 3.2" tag="图像分类 · 同图对照" title="闭集 ResNet18 vs 开放词汇 CLIP"
     headerRight={<EngineBadge online={resnetReady && clipReady} offlineText="课程实测可离线浏览" />}>
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
@@ -293,7 +293,7 @@ function ClosedOpenComparison({ data, backend }: { data: Ch3Data } & BackendProp
             onChange={event => changeLabels(event.target.value)} aria-describedby="ch3-label-help" />
           <p id="ch3-label-help" className="text-xs text-[#52514E]">{clipReady
             ? '输入 2–20 个中英文类别词，用逗号、顿号或换行分隔。'
-            : '右栏显示课程实测候选词。连接后端后可编辑并重新计算。'}</p>
+            : '右栏展示实测候选词及其排名。连接本地计算服务后，可修改候选词并重新计算相似度。'}</p>
         </section>
       </div>
 
@@ -321,7 +321,7 @@ function ClosedOpenComparison({ data, backend }: { data: Ch3Data } & BackendProp
               <div className="bp-stage flex h-32 items-center justify-center text-xs text-[#52514E]">
                 {cam ? <img src={cam} alt="Grad-CAM 热力图" className="size-full object-contain" /> : '运行后显示'}
               </div>
-              <figcaption className="mt-1 text-[11px] text-[#52514E]">Grad-CAM · layer4</figcaption>
+              <figcaption className="mt-1 text-[11px] text-[#52514E]">末层卷积 Grad-CAM 激活图</figcaption>
             </figure>
           </div>
           <div className="space-y-2">
@@ -347,7 +347,7 @@ function ClosedOpenComparison({ data, backend }: { data: Ch3Data } & BackendProp
               <tbody>{scores.map((row, index) => <tr key={row.label} className={`border-t border-[#161615]/15 ${index === 0 ? 'bg-[#FF4D00]/8 font-bold' : ''}`}>
                 <th scope="row" className="break-words p-2 text-left" title={row.prompt}>
                   {row.label}
-                  {!row.mapped && <span className="block text-[10px] font-normal text-[#52514E]">直接编码原文</span>}
+                  {!row.mapped && <span className="block text-[10px] font-normal text-[#52514E]">按原词直接编码</span>}
                 </th>
                 {row.cosine !== null && <td className="p-2 text-right font-mono-tech tabular-nums">{row.cosine.toFixed(4)}</td>}
                 <td className="p-2 text-right font-mono-tech tabular-nums">

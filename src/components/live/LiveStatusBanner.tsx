@@ -9,7 +9,6 @@ export function LiveStatusBanner({ backend, onRecheckBackend, offline, online }:
   const [address, setAddress] = useState(getApiBase)
   const [editing, setEditing] = useState(false)
   const isOnline = backend.status === 'online'
-  const tracker = backend.engines?.ch7_track
   function save(value: string | null) {
     setApiBase(value)
     setAddress(getApiBase())
@@ -21,9 +20,8 @@ export function LiveStatusBanner({ backend, onRecheckBackend, offline, online }:
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2 font-mono-tech text-xs">
           <span className={`size-2.5 rounded-full ${isOnline ? 'bg-[#10B981]' : 'bg-[#F59E0B]'}`} />
-          <strong className="text-[#161615]">{isOnline ? `本机后端在线 · ${backend.device ?? 'cpu'}` : '后端未连接 · 离线引擎已就绪'}</strong>
+          <strong className="text-[#161615]">{isOnline ? `本地推理服务已连接 · ${backend.device ?? 'cpu'}` : '离线演示模式 · 已载入预计算实测结果'}</strong>
           <span className="text-[#52514E]">{getApiBase()}</span>
-          {isOnline && tracker && <span className="border border-[#161615]/30 px-1.5 text-[10px] text-[#52514E]">跟踪：{tracker === 'builtin' ? '内置 SORT / ByteTrack-Lite' : 'Deep SORT / ByteTrack'}</span>}
         </div>
         <p className="text-xs leading-relaxed text-[#52514E]">{isOnline ? online : offline}</p>
         {!isOnline && <p className="text-[11px] text-[#52514E]">启动后端：<code className="select-all bg-[#ECE8DD] px-1.5 py-0.5 font-mono-tech text-[10.5px] text-[#161615]">powershell -ExecutionPolicy Bypass -File scripts/start_backend.ps1</code>

@@ -10,34 +10,34 @@ import { fetchExperimentJson } from '../lib/api'
 const CHAPTER_CARDS = [
   {
     id: 'ch2',
-    no: 'CHAPTER 02',
+    no: '第 02 章',
     title: '视觉基础与图像拼接',
-    flow: '图像表示与预处理 → 空域滤波与梯度 → 手工特征 → SIFT 拼接 → 融合改进与 XFeat',
-    hw: '上机 1 全套 + 上机 2 全套',
-    upgrade: '多频段拉普拉斯金字塔无缝融合 + XFeat (CVPR 2024) 对比',
+    flow: '从像素表示、滤波与梯度出发，用 SIFT 和单应性矩阵完成配准与拼接。',
+    hw: '上机 1 和上机 2，涵盖图像读写、变换、滤波、梯度与 SIFT 拼接。',
+    upgrade: '多频段拉普拉斯金字塔融合、XFeat 特征匹配与视角矫正 ZNCC 亚像素精修。',
     accent: 'cobalt',
   },
   {
     id: 'ch3',
-    no: 'CHAPTER 03',
+    no: '第 03 章',
     title: '图像分类',
-    flow: '分类粒度 → 词袋模型与多特征融合 → LeNet-5 改良 → CIFAR-100 ResNet18 → Grad-CAM 与 CLIP',
-    hw: '上机 3 全套（含课后多特征作业与 LeNet 选做）',
-    upgrade: 'MobileNetV2 轻量对比 + Grad-CAM 热力图 + CLIP 零样本开放分类',
+    flow: '从分类粒度和视觉词袋出发，考察卷积网络如何从像素中学习可用于分类的特征。',
+    hw: '上机 3，涵盖 BoVW 多特征融合、MNIST LeNet 和 CIFAR-100 ResNet18。',
+    upgrade: 'MobileNetV2 轻量对比、Grad-CAM 空间归因与 CLIP 零样本开放词汇分类。',
     accent: 'signal',
   },
   {
     id: 'ch4',
-    no: 'CHAPTER 04',
+    no: '第 04 章',
     title: '图像语义分割',
-    flow: '传统聚类/阈值/分水岭/超像素 → Canny 边缘 → 反卷积与 FCN 跳跃连接 → DeepLabv3+ 与 SAM',
-    hw: '上机 4 全套（含 Mean Shift 图像分割选做与 FCN 32/16/8）',
-    upgrade: 'K-Means/自适应阈值/标记分水岭补齐 + DeepLabv3+ (ASPP) + MobileSAM',
+    flow: '从颜色聚类、区域划分与边缘提取过渡到 FCN 的像素级语义预测。',
+    hw: '上机 4，涵盖 Mean Shift、SLIC、Canny、转置卷积与 FCN 跳跃连接。',
+    upgrade: 'DeepLabv3 尺度消融、SegFormer-B2 效率与精度对比、MobileSAM 提示式分割。',
     accent: 'signal',
   },
   ...ADVANCED_IDS.map(id => {
     const chapter = ADVANCED_CHAPTERS[id]
-    return { id, no: chapter.no, title: chapter.title, hw: chapter.hw, flow: chapter.summary, upgrade: chapter.lab, accent: 'cobalt' }
+    return { id, no: chapter.no, title: chapter.title, hw: chapter.hw, flow: chapter.summary, upgrade: chapter.upgrade, accent: 'cobalt' }
   }),
 ]
 
@@ -58,7 +58,7 @@ export function HomePage() {
           <div className="space-y-3 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2 font-mono-tech text-[11px]">
               <span className="px-2 py-0.5 bg-[#161615] text-[#F6F4EE] font-semibold">
-                CH.01 OVERVIEW
+                第 01 章
               </span>
               <span className="px-2 py-0.5 bg-[#ECE8DD] border border-[#161615]/40 text-[#161615]">
                 计算机视觉课程知识与实验可视化平台
@@ -68,9 +68,7 @@ export function HomePage() {
               计算机视觉：从像素信号表示到语义理解与密集预测
             </h1>
             <p className="text-sm text-[#52514E] leading-relaxed">
-              依据课程课件逻辑与上机实验任务，按
-              <strong className="text-[#161615]">“基础原理 + 上机实验 + 拓展提升”</strong>
-              呈现第 1–8 章学习内容。实验图表标明样例、指标或评测范围，后半章另附检测、识别、跟踪与动作识别实验台。
+              从第 1 章的任务导图出发，沿图像处理、语义理解和视频分析逐步展开。第 2–8 章依次安排基础原理、上机实验、算法改进与交互实践，并在实测图表中标明实验样例、评价指标与评测范围。
             </p>
           </div>
 
@@ -97,7 +95,7 @@ export function HomePage() {
       {/* 第 1 章核心：计算机视觉任务全景图 */}
       <VisionTaskMap ch1Data={ch1Data} />
 
-      {/* 第 2-4 章快速进入卡片 */}
+      {/* 第 2–8 章入口 */}
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-4">
           <div>
@@ -105,7 +103,7 @@ export function HomePage() {
               第 2–8 章
             </div>
             <h2 className="font-serif-title text-xl font-bold text-[#161615] mt-0.5">
-              分章知识主线与真实实验入口
+              章节学习主线与实验入口
             </h2>
           </div>
           <Link
@@ -138,17 +136,17 @@ export function HomePage() {
                   </h3>
                   <p className="text-xs text-[#52514E] leading-relaxed bg-[#F6F4EE] border border-[#161615]/20 p-2.5">
                     <span className="font-mono-tech text-[10px] font-bold text-[#161615] block mb-0.5">
-                      技术演进主线：
+                      核心演进主线
                     </span>
                     {card.flow}
                   </p>
                   <div className="space-y-1.5 text-xs">
                     <div className="text-[#52514E]">
-                      <span className="font-semibold text-[#161615]">上机覆盖：</span>
+                      <span className="font-semibold text-[#161615]">上机覆盖</span>{' '}
                       {card.hw}
                     </div>
                     <div className="text-[#52514E]">
-                      <span className="font-semibold text-[#161615]">拓展提升：</span>
+                      <span className="font-semibold text-[#161615]">改进与拓展</span>{' '}
                       {card.upgrade}
                     </div>
                   </div>
@@ -166,7 +164,7 @@ export function HomePage() {
       {/* 第 1 章理论基础：发展历史与传统/深度方法对比 */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5">
-          <BlueprintCard figNo="FIG. 01.2" tag="HISTORY" title="计算机视觉发展历程（PPT 1.2）">
+          <BlueprintCard figNo="历程" title="计算机视觉发展历程">
             <div className="space-y-3">
               {HISTORY_STAGES.map((st, idx) => (
                 <div key={st.period} className="flex gap-3 items-start">
@@ -194,7 +192,7 @@ export function HomePage() {
         </div>
 
         <div className="lg:col-span-7">
-          <BlueprintCard figNo="TAB. 01.6" tag="PARADIGM SHIFT" title="传统视觉方法与深度学习方法对比（PPT 1.6）">
+          <BlueprintCard figNo="对比" title="传统视觉方法与深度学习方法">
             <div className="overflow-x-auto">
               <table className="w-full text-xs border-collapse">
                 <thead>
@@ -224,7 +222,7 @@ export function HomePage() {
               </table>
             </div>
             <p className="mt-3 text-xs text-[#52514E] bg-[#F6F4EE] border-l-3 border-l-[#1D4ED8] px-3 py-2">
-              说明：上述范式差异将在第 2 章（SIFT vs XFeat）、第 3 章（BoVW+SVM vs LeNet/ResNet18）与第 4 章（聚类/Canny vs FCN/DeepLabv3+）中通过真实实验数据逐一验证。
+              第 2–4 章分别从局部匹配、图像分类和像素级分割观察两类方法。第 5–8 章进一步考察它们如何协同工作，例如结合多尺度输入补检小目标、用几何对齐稳定身份特征、用运动与外观维持跟踪，以及用时序滤波稳定姿态估计。
             </p>
           </BlueprintCard>
         </div>

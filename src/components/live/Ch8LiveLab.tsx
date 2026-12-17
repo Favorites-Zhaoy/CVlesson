@@ -192,9 +192,9 @@ function DancePlayer({ data, source, ready, tools }: { data: DancePoseData; sour
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-2">{tools}</div>
       <button className={labButton} type="button" aria-pressed={mirror} disabled={!ready}
-        onClick={() => setMirror(value => !value)}>{mirror ? '关闭摄像头跟练' : '开启摄像头镜面跟练'}</button>
+        onClick={() => setMirror(value => !value)}>{mirror ? '关闭摄像头跟练' : '开启摄像头镜像跟练'}</button>
     </div>
-    {!ready && <p className="text-xs text-[#52514E]">上传视频和镜面跟练需要本机姿态后端。示范视频可直接播放。</p>}
+    {!ready && <p className="text-xs text-[#52514E]">示范视频可直接播放。上传视频与镜像跟练需要本地姿态推理服务。</p>}
     <div className={mirror ? 'grid items-start gap-4 md:grid-cols-2' : 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]'}>
       <div className="min-w-0 space-y-3">
         {mirror && <h3 className="text-sm font-bold">示范舞蹈</h3>}
@@ -333,9 +333,10 @@ export function Ch8LiveLab(props: BackendProps) {
   const ready = props.backend.status === 'online' && !!props.backend.capabilities?.ch8_pose
   return <div className="space-y-4">
     <LiveStatusBanner {...props}
-      offline="可以离线看示范、按段慢放并查看同步角度。"
-      online={ready ? '可以上传短视频提取骨架，或打开摄像头与示范对照。' : '当前后端没有启用姿态估计。示范舞蹈可直接播放。'} />
-    <BlueprintCard figNo="LIVE 08" title="AI 舞蹈动作拆解与跟练教学">
+      offline="离线可分段慢放示范视频，并同步查看关节角度曲线。"
+      online={ready ? '可上传短视频提取骨架，或使用摄像头进行镜像跟练。' : '当前服务未提供姿态推理，可继续浏览示范舞蹈及其实测角度曲线。'} />
+    <BlueprintCard figNo="实践 8" title="舞蹈动作拆解与镜像跟练">
+      <p className="mb-4 text-xs leading-relaxed text-[#52514E]">系统从舞蹈视频提取人体骨架关键点，经时序平滑后计算 7 项关节角度。可按动作片段慢放并对照角度曲线，或在镜像跟练中查看与示范动作的偏差。</p>
       <ExperimentResource<DancePoseData> chapter="ch8" filename="dance_pose.json">
         {demo => <DanceStudio demo={demo} ready={ready} />}
       </ExperimentResource>

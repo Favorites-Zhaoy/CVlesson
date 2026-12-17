@@ -19,7 +19,7 @@ export function PoseSmoothingReplay({ replay }: { replay: JointReplay }) {
   const current = frames[player.index]
   const curves = useMemo(() => [
     { label: '原始观测', color: '#C45218', dashed: true, values: frames.map(frame => jointAngle(jointIndices.map(index => frame.raw[index]))) },
-    { label: '卡尔曼平滑', color: '#1D4ED8', values: frames.map(frame => jointAngle(jointIndices.map(index => frame.filtered[index]))) },
+    { label: '定参卡尔曼滤波', color: '#1D4ED8', values: frames.map(frame => jointAngle(jointIndices.map(index => frame.filtered[index]))) },
   ], [frames, jointIndices])
 
   useEffect(() => {
@@ -46,13 +46,13 @@ export function PoseSmoothingReplay({ replay }: { replay: JointReplay }) {
       <strong>pose.mp4（{frames.length} 帧）</strong>
       {(Object.keys(DANCE_JOINTS) as JointName[]).map(name => <button key={name} type="button"
         className={chipButton} aria-pressed={joint === name} onClick={() => setJoint(name)}>{name}</button>)}
-      <label><input type="checkbox" checked={raw} onChange={event => setRaw(event.target.checked)} /> 原始观测（橙虚线）</label>
-      <label><input type="checkbox" checked={filtered} onChange={event => setFiltered(event.target.checked)} /> 卡尔曼（蓝实线）</label>
+      <label><input type="checkbox" checked={raw} onChange={event => setRaw(event.target.checked)} /> 原始观测（橙色虚线）</label>
+      <label><input type="checkbox" checked={filtered} onChange={event => setFiltered(event.target.checked)} /> 定参卡尔曼滤波（蓝色实线）</label>
     </div>
     <canvas ref={canvas} width={840} height={Math.round(840 * height / width)} role="img"
       aria-label="pose.mp4 上的原始骨架和卡尔曼平滑骨架" className="block w-full border border-[#161615]" />
     <Playback length={frames.length} fps={fps} player={player} caption={`第 ${current.frame + 1} 帧`} />
-    <TimelineCanvas label={`${joint}角度`} curves={curves}
+    <TimelineCanvas label={`${joint}关节角度`} curves={curves}
       fps={fps} index={player.index} max={180} unit="°" onSeek={seek} />
   </div>
 }

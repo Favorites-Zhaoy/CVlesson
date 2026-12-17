@@ -12,10 +12,10 @@ export function AppShell({ backend, children }: AppShellProps) {
   const location = useLocation()
 
   const navItems = [
-    { to: '/', label: '课程全景', en: 'CH.01 MAP', icon: Map, end: true },
-    { to: '/chapter/ch2', label: '章节实验', en: 'CH.02–08', icon: BookOpen, matchPrefix: '/chapter' },
-    { to: '/live', label: '实时实验台', en: 'LIVE LAB', icon: Cpu, end: false },
-    { to: '/benchmarks', label: '实验数据总览', en: 'METRICS', icon: BarChart3, end: false },
+    { to: '/', label: '课程全景', icon: Map, end: true },
+    { to: '/chapter/ch2', label: '章节实验', icon: BookOpen, matchPrefix: '/chapter' },
+    { to: '/live', label: '实时实验台', icon: Cpu, end: false },
+    { to: '/benchmarks', label: '实验数据总览', icon: BarChart3, end: false },
   ]
 
   const isOnline = backend.status === 'online'
@@ -46,7 +46,7 @@ export function AppShell({ backend, children }: AppShellProps) {
               const Icon = item.icon
               return (
                 <NavLink
-                  key={item.en}
+                  key={item.to}
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) => {
@@ -62,9 +62,6 @@ export function AppShell({ backend, children }: AppShellProps) {
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{item.label}</span>
-                  <span className="hidden xl:inline font-mono-tech text-[10px] opacity-65">
-                    {item.en}
-                  </span>
                 </NavLink>
               )
             })}
@@ -73,7 +70,7 @@ export function AppShell({ backend, children }: AppShellProps) {
           {/* 轻量后端运行状态指示 */}
           <Link
             to="/live"
-            title={isOnline ? `本地推理后端在线 (${backend.device ?? 'cpu'})` : '本地后端未启动，当前使用离线真实实验数据'}
+            title={isOnline ? `本地推理服务已连接 (${backend.device ?? 'cpu'})` : '已载入离线实测结果'}
             className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1 border border-[#161615] bg-[#FFFFFF] font-mono-tech text-[10px] shrink-0 hover:bg-[#ECE8DD] transition-colors"
           >
             <span
@@ -82,7 +79,7 @@ export function AppShell({ backend, children }: AppShellProps) {
               }`}
             />
             <span className="font-semibold text-[#161615]">
-              {isOnline ? 'BACKEND ONLINE' : 'STATIC MODE'}
+              {isOnline ? '本地计算在线' : '离线实测模式'}
             </span>
           </Link>
         </div>
@@ -97,7 +94,7 @@ export function AppShell({ backend, children }: AppShellProps) {
       <footer className="border-t-[1.5px] border-[#161615] bg-[#FFFFFF]/80 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] text-[#52514E]">
           <span>CV ATLAS · 中国石油大学（华东）计算机视觉课程可视化平台（第 1–8 章）</span>
-          <span>基础理论 + 上机实验 + 拓展提升 · 静态数据兜底 + 轻量 FastAPI 推理</span>
+          <span>基础理论 · 上机实验 · 算法改进 · 交互实践</span>
         </div>
       </footer>
     </div>

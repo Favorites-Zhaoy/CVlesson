@@ -31,14 +31,14 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
   const p95 = flow.farneback_p95_px_per_frame
   return <div className="space-y-6">
     <ChapterTabs tab={tab} onChange={setTab} items={[
-      { id: 'basic', label: '01 / 基础原理（PPT 7.1–7.7）', desc: 'SOT 与 MOT、HOTA/IDF1/MOTA/IDSW、光流与卡尔曼闭环' },
+      { id: 'basic', label: '01 / 基础原理', desc: 'SOT 与 MOT、HOTA/IDF1/MOTA/IDSW、光流与卡尔曼闭环' },
       { id: 'lab', label: '02 / 上机实验（上机 7-4 · 7-5 · 7-7）', desc: 'LK vs Farneback、卡尔曼遮挡预测、车流越线计数' },
-      { id: 'upgrade', label: '03 / 改进与对比', desc: '五组 MOT17 评测、监控回放与围栏' },
+      { id: 'upgrade', label: '03 / 改进与对比', desc: 'MOT17 多协议评测、干净帧 EMA 按需重联与围栏回放' },
       { id: 'live', label: '04 / 实时实验台', desc: '摄像头点选锁定、离线回放与短视频追踪' },
     ]} />
 
     {tab === 'basic' && <div className="space-y-6">
-      <BlueprintCard figNo="EXP. 7-A" tag="PPT 7.1–7.4 任务与评价" title="单目标 vs 多目标跟踪，以及四个核心评价指标">
+      <BlueprintCard figNo="原理 7.1" tag="任务与评价" title="单目标 vs 多目标跟踪，以及四个核心评价指标">
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <ParadigmCard tone="cobalt" title="单目标跟踪 SOT" subtitle="首帧给定目标框，后续帧持续定位" points={['与类别无关，只跟首帧指定的那一个目标', '典型方法：相关滤波、孪生网络（SiamFC / SiamRPN）', '难点：形变、遮挡、相似干扰物、出视野']} footer="评价：成功率（IoU 曲线 AUC）与精度" />
@@ -57,7 +57,7 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
           </div>
         </div>
       </BlueprintCard>
-      <BlueprintCard figNo="EXP. 7-B" tag="PPT 7.5 / 7.6 运动与目标模型" title="光流亮度恒定假设 + 卡尔曼“预测–更新”闭环">
+      <BlueprintCard figNo="原理 7.2" tag="运动观测与状态预测" title="光流亮度恒定假设 + 卡尔曼“预测–更新”闭环">
         <div className="space-y-5">
           <PrincipleNote title="光流">假设同一点在相邻帧亮度不变 I(x, y, t) = I(x + dx, y + dy, t + dt)，一阶泰勒展开得到光流约束方程。一个方程两个未知数（孔径问题），Lucas–Kanade 假设小窗口内运动一致，用最小二乘求解稀疏角点的 (u, v)；Farneback 用多项式展开逼近每个像素邻域，得到全图稠密位移场。</PrincipleNote>
           <ColorMath latex="I_x u + I_y v + I_t = 0,\qquad \begin{bmatrix}u\\v\end{bmatrix}=\left(A^\top A\right)^{-1}A^\top b,\quad A=\begin{bmatrix}I_x(p_i) & I_y(p_i)\end{bmatrix},\ b=-I_t(p_i)"
@@ -79,15 +79,15 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
     </div>}
 
     {tab === 'lab' && v && <div className="space-y-6">
-      <BlueprintCard figNo="LAB 07.4" tag="上机 7-4 · 光流" title="Lucas–Kanade 稀疏角点轨迹 vs Farneback 稠密光流场（vtest.mp4）">
+      <BlueprintCard figNo="上机 7.1" tag="上机 7-4 · 光流" title="Lucas–Kanade 稀疏角点轨迹 vs Farneback 稠密光流场（vtest.mp4）">
         <div className="space-y-5">
           <PrincipleNote title="上机 7-4 原理要点">LK 先用 Shi–Tomasi 选出最多 140 个角点，再在图像金字塔上逐帧迭代求解小窗口位移，得到稀疏但可连续追踪的点轨迹；Farneback 以金字塔比例 0.5、3 层、15×15 窗口对每个像素求位移，输出转成 HSV：色相表示运动方向，亮度表示位移大小。</PrincipleNote>
           <Figure chapter="ch7" file={v.lk_vs_farneback.image} alt="第 25/50/75 帧的原图、LK 轨迹与 Farneback 光流" title="1. 第 25 / 50 / 75 帧：原始画面 / LK 10 帧角点轨迹 / Farneback 稠密场" />
           <div className="grid grid-cols-3 gap-3">
-            {flow.images.map((name, index) => <Figure key={name} chapter="ch7" file={name} alt={`首批 Farneback 输出 ${name}`} caption={`首批输出 ${name}（第 ${(index + 1) * 25} 帧）`} />)}
+            {flow.images.map((name, index) => <Figure key={name} chapter="ch7" file={name} alt={`Farneback 稠密光流，第 ${(index + 1) * 25} 帧`} caption={`Farneback 稠密光流可视化（第 ${(index + 1) * 25} 帧）`} />)}
           </div>
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <LineChartSVG title="Farneback 每帧位移 95 分位数（px / 帧）" xLabel="帧对序号" yLabel="p95 位移 (px)" height={200}
+            <LineChartSVG title="Farneback 每帧位移 95 分位数（px / 帧）" xLabel="帧对序号" yLabel="位移 95 分位数（px）" height={200}
               series={[{ name: 'p95 位移', color: '#1D4ED8', values: p95.map((y, x) => ({ x: x + 1, y: Number(y.toFixed(3)) })) }]} />
             <LineChartSVG title="LK 每帧成功跟踪的角点数（上限 140）" xLabel="帧对序号" yLabel="有效点对" height={200} yMin={0} yMax={150}
               series={[{ name: 'LK 有效点对', color: '#FF4D00', values: flow.lk_valid_pairs_by_frame.map((y, x) => ({ x: x + 1, y })) }]} />
@@ -100,13 +100,13 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
           </div>
           <AnalysisNote>
             <li>LK 在全部 {flow.frame_pairs} 个帧对上都返回 140 个成功状态（status = 1），但第 25 / 50 / 75 帧前 10 帧内真正移动的轨迹只有 {v.lk_vs_farneback.rows.map(r => r.moving_trails).join(' / ')} 条，其余角点落在建筑、路灯等静止纹理上；运动轨迹集中在行人的头肩和腿部。status = 1 只说明迭代收敛，不保证对应关系正确，因此实际系统常加前后向一致性检查。</li>
-            <li>Farneback 给出每个像素的位移，行人呈现成块的彩色区域，静止背景接近黑色；p95 位移均值 {(p95.reduce((a, b) => a + b, 0) / p95.length).toFixed(2)} px/帧，九成帧对在 0.3–1.0 px 之间，第 {p95.indexOf(Math.max(...p95)) + 1} 个帧对出现 {Math.max(...p95).toFixed(2)} px 的单帧尖峰。</li>
+            <li>Farneback 给出每个像素的位移，行人呈现成块的彩色区域，静止背景接近黑色；位移 95 分位数的均值 {(p95.reduce((a, b) => a + b, 0) / p95.length).toFixed(2)} px/帧，九成帧对在 0.3–1.0 px 之间，第 {p95.indexOf(Math.max(...p95)) + 1} 个帧对出现 {Math.max(...p95).toFixed(2)} px 的单帧尖峰。</li>
             <li>稀疏法适合特征点跟踪与运动估计，稠密法适合运动分割和异常行为分析，但计算量大得多。</li>
           </AnalysisNote>
         </div>
       </BlueprintCard>
 
-      <BlueprintCard figNo="LAB 07.5" tag="上机 7-5 · 卡尔曼滤波" title={`恒速运动仿真：带噪观测、${gap.length} 帧遮挡与滤波估计`}>
+      <BlueprintCard figNo="上机 7.2" tag="上机 7-5 · 卡尔曼滤波" title={`恒速运动仿真：带噪观测、${gap.length} 帧遮挡与滤波估计`}>
         <div className="space-y-5">
           <PrincipleNote title="上机 7-5 原理要点">目标以恒定速度运动，观测叠加高斯噪声，并在第 {gap[0]}–{gap[gap.length - 1]} 帧人为遮挡（无观测）。滤波器状态为位置与速度，观测矩阵只取位置。遮挡期间只执行预测步，恢复观测后继续更新。</PrincipleNote>
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -121,12 +121,12 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
           <AnalysisNote>
             <li>可见帧上滤波把 RMSE 从 {kalman.observation_rmse.toFixed(2)} px 降到 {kalman.filter_rmse.toFixed(2)} px，橙色散点的抖动被蓝线平滑。</li>
             <li>灰色阴影的 {gap.length} 帧内没有观测，蓝线完全靠恒速模型外推，RMSE 仅 {kalman.gap_rmse.toFixed(2)} px，甚至低于可见帧——因为仿真目标严格恒速、遮挡前速度已收敛，模型预测本身就很准。</li>
-            <li>真实行人会变速转向，遮挡越长预测误差越大，这正是多目标跟踪中需要外观特征或低分框二次关联的原因。</li>
+            <li>真实行人会变速和转向，遮挡越久，单靠恒速外推越难接回原轨迹。后续在 MOT17 上比较低分框再次关联和外观匹配，再用干净帧外观记忆验证能否减少长时遮挡后的身份切换。</li>
           </AnalysisNote>
         </div>
       </BlueprintCard>
 
-      <BlueprintCard figNo="LAB 07.7" tag="上机 7-7 · YOLO + Deep SORT" title="多目标跟踪复现与道路车流越线计数">
+      <BlueprintCard figNo="上机 7.3" tag="上机 7-7 · YOLO + Deep SORT" title="多目标跟踪复现与道路车流越线计数">
         <div className="space-y-5">
           <PrincipleNote title="上机 7-7 原理要点">Tracking-by-Detection：检测器逐帧给出目标框，卡尔曼滤波预测每条轨迹在当前帧的位置，用 IoU（或外观距离）构造代价矩阵并用匈牙利算法一一匹配；未匹配的检测新建轨迹，长时间未匹配的轨迹删除。计数线判定则检查轨迹脚点在相邻两帧是否落在直线两侧。</PrincipleNote>
           <Figure chapter="ch7" file={v.traffic_counting.image} alt="YOLOv8n 车辆检测与 SORT 轨迹越线计数" title={`1. ${v.traffic_counting.video} 前 ${v.traffic_counting.seconds} s：检测 + 轨迹 ID / 多帧轨迹叠加与越线计数`} />
@@ -134,7 +134,7 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
             {data.classroom && <MetricTile label="课程 YOLOv5s + Deep SORT" value={`${data.classroom.unique_ids} 个 ID`} sub={`vtest 前 ${data.classroom.frames} 帧 · ${data.classroom.fps} FPS`} accent="cobalt" />}
             <MetricTile label="车辆轨迹数" value={v.traffic_counting.tracks} sub={Object.entries(v.traffic_counting.class_counts).map(([k, n]) => `${k} ${n}`).join(' · ')} />
             <MetricTile label="越过计数线" value={`${v.traffic_counting.line_crossings} 辆`} sub="对向车道竖直计数线" accent="signal" />
-            <MetricTile label="单帧 CPU p50" value={`${v.traffic_counting.cpu_p50_ms} ms`} sub={`处理 ${v.traffic_counting.processed_frames} 帧`} accent="positive" />
+            <MetricTile label="CPU 单帧中位耗时（p50）" value={`${v.traffic_counting.cpu_p50_ms} ms`} sub={`处理 ${v.traffic_counting.processed_frames} 帧`} accent="positive" />
           </div>
           <AnalysisNote>
             <li>课程原版 YOLOv5s + Deep SORT 在 vtest 前 {data.classroom?.frames} 帧输出 {data.classroom?.unique_ids} 个独立 ID。</li>
@@ -148,9 +148,9 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
     {tab === 'upgrade' && <div className="space-y-6">
       {data.mot_benchmark && <MotBenchmark benchmark={data.mot_benchmark} />}
       {data.lazy_reid_ablation && <LazyReidBenchmark benchmark={data.lazy_reid_ablation} />}
-      <BlueprintCard figNo="UPG. 7-B" title="监控回放：越线计数与电子围栏">
+      <BlueprintCard figNo="改进 7.3" title="监控回放：越线计数与电子围栏">
         <div className="space-y-5">
-          <p className="text-xs text-[#52514E]">用同一段 vtest.mp4 的 100 个采样帧对照两种跟踪器。可以重画计数线或围栏，再从事件列表跳到对应时间。</p>
+          <p className="text-xs text-[#52514E]">MOT17 用标注轨迹衡量身份关联，本节进一步观察轨迹如何用于统计越线与进出事件。用 vtest.mp4 的同一组 100 个采样帧对照两种跟踪器，可重画计数线或围栏，并从事件列表定位相应画面。</p>
           <MotReplay backend={backend.backend} />
           {v && <Figure chapter="ch7" file={v.mot_keyframes.image} alt="vtest 关键帧的多目标跟踪对比"
             title="行人交叉最密集的片段"
@@ -160,7 +160,7 @@ export function Chapter7View({ data, ...backend }: { data: TrackingMetrics } & B
     </div>}
 
     {tab === 'live' && <Ch7LiveLab {...backend} />}
-    {tab === 'lab' && !v && <p className="text-sm">缺少可视化资产，请先运行 python experiments/ch5_8/build_visual_assets.py。</p>}
+    {tab === 'lab' && !v && <p className="text-sm">该实验的预计算图表暂未载入。</p>}
   </div>
 }
 
@@ -178,9 +178,9 @@ function LazyReidBenchmark({ benchmark }: { benchmark: LazyReidAblation }) {
   const { byte_track: base, deep_sort: deep, clean_reid: full } = sequence.results
   const { case: example, config } = benchmark
   const audit = sequence.relinks
-  return <BlueprintCard figNo="UPG. 7-C" tag="自创改进 · 按需外观重联" title="用清晰帧的外观找回失联轨迹">
+  return <BlueprintCard figNo="改进 7.2" tag="自创改进 · 按需外观重联" title="干净帧 EMA 按需重联">
     <div className="space-y-4">
-      <p className="text-xs leading-relaxed text-[#52514E]">ByteTrack 的两轮运动关联适合短时遮挡，长时间完全遮挡后，预测框往往够不到重新出现的行人。Deep SORT 逐帧提取外观，拥挤时混入邻人或遮挡物的裁剪框会影响匹配。</p>
+      <p className="text-xs leading-relaxed text-[#52514E]">Deep SORT 逐帧提取外观，推理开销较高，人框中混入遮挡物或邻近行人也会干扰特征。ByteTrack 用低分框补接短时遮挡，但长时间完全遮挡使旧轨迹失效时，再现行人会被分配新的 ID。干净帧按需重联每 {config.clean_stride} 帧从高置信、低重叠的检测框中提取特征，用指数滑动平均（EMA）稀疏更新外观记忆。关联流程仅在即将新建 ID 时查询失联库，并结合检测框干净度、时空距离与尺度、余弦相似度以及双向匹配分数间隔四重门控恢复身份。</p>
       <ColorMath latex={'e_i\\leftarrow\\frac{0.85e_i+0.15f_t}{\\lVert 0.85e_i+0.15f_t\\rVert_2},\\qquad s_{ij}=e_i^\\top f_j'}
         caption="只在干净帧更新已归一化的外观记忆。新 ID 候选经过空间门控，再与失联库做余弦匹配。" />
       <p className="text-xs leading-relaxed text-[#52514E]">
@@ -189,10 +189,10 @@ function LazyReidBenchmark({ benchmark }: { benchmark: LazyReidAblation }) {
       <ModeTabs label="切换 MOT17 序列" value={sequence.name} onChange={setName}
         modes={benchmark.sequences.map(item => ({ id: item.name, label: item.name }))} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <MetricTile label="IDSW 身份切换" value={base.idsw + ' → ' + full.idsw} sub={'下降 ' + pct(1 - full.idsw / base.idsw, 1)} accent="positive" />
+        <MetricTile label="IDSW 身份切换" value={base.idsw + ' → ' + full.idsw} sub={'降低 ' + pct(1 - full.idsw / base.idsw, 1)} accent="positive" />
         <MetricTile label="IDF1" value={pct(full.idf1)} sub={pp(full.idf1, base.idf1)} accent="cobalt" />
         <MetricTile label="HOTA" value={pct(full.hota)} sub={pp(full.hota, base.hota)} accent="cobalt" />
-        <MetricTile label="ReID 前向批次" value={full.reid_batches.toLocaleString()} sub={'较 Deep SORT 少 ' + pct(1 - full.reid_batches / deep.reid_batches, 1)} accent="signal" />
+        <MetricTile label="ReID 前向批次" value={full.reid_batches.toLocaleString()} sub={'较 Deep SORT 降低 ' + pct(1 - full.reid_batches / deep.reid_batches, 1)} accent="signal" />
       </div>
       <DataTable label={sequence.name + ' 的四档重联消融'}
         columns={['方法', 'HOTA', 'DetA', 'AssA', 'IDF1', 'MOTA', 'IDSW', 'ReID 调用', '前向批次', '裁剪框数']} highlight={3}
@@ -215,8 +215,8 @@ function LazyReidBenchmark({ benchmark }: { benchmark: LazyReidAblation }) {
 }
 
 const PROTOCOL_NAMES: Record<string, string> = {
-  mot09_sdp: 'MOT17-09 SDP', mot09_v8l: 'MOT17-09 YOLOv8l@1280', mot09_v8n: 'MOT17-09 YOLOv8n@640',
-  mot02_sdp: 'MOT17-02 SDP', mot02_v8l: 'MOT17-02 YOLOv8l@1280',
+  mot09_sdp: 'MOT17-09（官方 SDP）', mot09_v8l: 'MOT17-09（YOLOv8l 1280）', mot09_v8n: 'MOT17-09（YOLOv8n 640）',
+  mot02_sdp: 'MOT17-02（官方 SDP）', mot02_v8l: 'MOT17-02（YOLOv8l 1280）',
 }
 const MOT_COLUMNS = [
   ['hota', 'HOTA'], ['idf1', 'IDF1'], ['mota', 'MOTA'], ['idsw', 'IDSW'],
@@ -244,14 +244,15 @@ function MotBenchmark({ benchmark }: { benchmark: NonNullable<TrackingMetrics['m
     { key: 'hota', label: 'HOTA', sub: `Deep SORT ${pct(ds.hota)}，${pp(bt.hota, ds.hota)}`, accent: 'cobalt' },
     { key: 'idf1', label: 'IDF1', sub: `Deep SORT ${pct(ds.idf1)}，${pp(bt.idf1, ds.idf1)}`, accent: 'positive' },
     { key: 'mota', label: 'MOTA', sub: `Deep SORT ${pct(ds.mota)}，${pp(bt.mota, ds.mota)}`, accent: 'signal' },
-    { key: 'idsw', label: 'IDSW', sub: ds.idsw ? `${bt.idsw >= ds.idsw ? '+' : ''}${(100 * (bt.idsw / ds.idsw - 1)).toFixed(1)}%` : '身份切换次数', accent: 'ink' },
+    { key: 'idsw', label: 'IDSW', sub: ds.idsw ? `${bt.idsw < ds.idsw ? '降低' : bt.idsw > ds.idsw ? '增加' : '变化'} ${Math.abs(100 * (bt.idsw / ds.idsw - 1)).toFixed(1)}%` : '身份切换次数', accent: 'ink' },
   ] as const
-  return <BlueprintCard figNo="UPG. 7-A" title="Deep SORT 与 ByteTrack 的 MOT17 评测">
+  return <BlueprintCard figNo="改进 7.1" title="Deep SORT 与 ByteTrack 的 MOT17 多协议对比">
     <div className="space-y-5">
+      <p className="text-xs leading-relaxed text-[#52514E]">恒速仿真说明了短时遮挡下的位置预测作用，真实场景还会受到漏检与遮挡交叉的影响。本节固定每组检测输入，对比 Deep SORT 的外观关联与 ByteTrack 的低分框二次关联，区分检测覆盖和身份一致性对结果的影响。</p>
       <ModeTabs label="MOT17 评测协议" value={protocol.id} onChange={setSelected} modes={benchmark.protocols.map(item => ({
         id: item.id, label: PROTOCOL_NAMES[item.id] ?? item.label,
       }))} />
-      <p className="text-xs text-[#52514E]">{protocol.label}，共 {protocol.frames} 帧。同组跟踪器使用相同的检测结果，由 TrackEval 评估。</p>
+      <p className="text-xs text-[#52514E]">{PROTOCOL_NAMES[protocol.id] ?? protocol.label}，共 {protocol.frames} 帧。同组跟踪器使用相同的检测结果，由 TrackEval 评估。</p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {metrics.map(({ key, label, sub, accent }) => <MetricTile key={key} label={label} accent={accent}
           value={key === 'idsw' ? `${ds.idsw} → ${bt.idsw}` : pct(bt[key])} sub={sub} />)}

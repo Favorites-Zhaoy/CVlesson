@@ -40,14 +40,14 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
   const reduction = 1 - joints.filtered_accel_rms_px_frame2 / joints.raw_accel_rms_px_frame2
   return <div className="space-y-6">
     <ChapterTabs tab={tab} onChange={setTab} items={[
-      { id: 'basic', label: '01 / 基础原理（PPT 第 8 章 I–VI）', desc: '输入模态与任务区分、姿态估计三范式、2D vs 3D 卷积' },
+      { id: 'basic', label: '01 / 基础原理', desc: '输入模态与任务区分、姿态估计三范式、2D vs 3D 卷积' },
       { id: 'lab', label: '02 / 上机实验（上机 7-1 · 7-2 · 7-3）', desc: 'AlphaPose / OpenPose / YOLOv8-Pose 同帧回放、I3D 行为识别' },
-      { id: 'upgrade', label: '03 / 改进与对比', desc: '骨架去抖回放、推理延迟、COCO 关键点评测' },
+      { id: 'upgrade', label: '03 / 改进与对比', desc: '定参去抖、CI-AKF 双自适应滤波、姿态效率与精度评测' },
       { id: 'live', label: '04 / 实时实验台', desc: '舞蹈分段慢放、关节角波形、镜面跟练' },
     ]} />
 
     {tab === 'basic' && <div className="space-y-6">
-      <BlueprintCard figNo="EXP. 8-A" tag="PPT I–V 输入与任务" title="行为识别的三种输入模态与三类任务">
+      <BlueprintCard figNo="原理 8.1" tag="输入模态与任务" title="行为识别的三种输入模态与三类任务">
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <ParadigmCard tone="cobalt" title="RGB 帧序列" subtitle="外观 + 场景上下文" points={['信息最完整，可识别手持物体与场景', '受光照、背景和衣着干扰', '代表：TSN、I3D、SlowFast']} />
@@ -62,7 +62,7 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
           <PrincipleNote title="要点">单帧几何只描述“姿态”，跨帧变化才构成“动作”。片段分类假设输入已裁剪到动作附近；时序定位还要回答动作何时开始、何时结束，是更难的任务。</PrincipleNote>
         </div>
       </BlueprintCard>
-      <BlueprintCard figNo="EXP. 8-B" tag="PPT VI 姿态估计 · IV 视频识别" title="姿态估计三范式 + 2D CNN vs 3D CNN（I3D）">
+      <BlueprintCard figNo="原理 8.2" tag="姿态估计与视频识别" title="姿态估计三范式 + 2D CNN vs 3D CNN（I3D）">
         <div className="space-y-5">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <ParadigmCard tone="cobalt" title="自顶向下 Top-down" subtitle="AlphaPose：先检人，再逐人估计" points={['人体检测器给出每个人的框', '对每个框裁剪后做单人关键点热图回归', '精度高；耗时随人数线性增长，依赖检测框质量']} footer="上机 7-1 · YOLOv5s + FastPose" />
@@ -75,13 +75,13 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
           </div>
           <ColorMath latex="y(t,h,w)=\sum_{\tau,i,j} x(t+\tau,\,h+i,\,w+j)\,k(\tau,i,j),\qquad k_{3D}(\tau,i,j)=\frac{1}{N}\,k_{2D}(i,j),\ \tau=1,\dots,N"
             caption="3D 卷积与 I3D 的权重膨胀初始化：静态视频输入时与 2D 网络输出一致"
-            tokens={[{ symbol: 'τ', label: '时间偏移', meaning: '卷积核覆盖相邻 N 帧', color: 'signal' }, { symbol: '1/N', label: '膨胀归一化', meaning: '保证“无聊视频”激活与 2D 相同', color: 'cobalt' }]} />
+            tokens={[{ symbol: 'τ', label: '时间偏移', meaning: '卷积核覆盖相邻 N 帧', color: 'signal' }, { symbol: '1/N', label: '膨胀归一化', meaning: '保证静止重复帧视频的激活输出与 2D 网络一致', color: 'cobalt' }]} />
         </div>
       </BlueprintCard>
     </div>}
 
     {tab === 'lab' && v && <div className="space-y-6">
-      <BlueprintCard figNo="LAB 07.1–2" tag="上机 7-1 · 7-2 · 姿态估计" title="AlphaPose vs OpenPose vs YOLOv8n-Pose：真实视频同帧对比">
+      <BlueprintCard figNo="上机 8.1" tag="上机 7-1 · 7-2 · 姿态估计" title="AlphaPose vs OpenPose vs YOLOv8n-Pose：真实视频同帧对比">
         <div className="space-y-5">
           <PrincipleNote title="上机 7-1 / 7-2 原理要点">课程 pose.mp4 为 1280×720、50 FPS 的街头多人短片，前 150 帧每 3 帧取 1 帧共 50 帧。AlphaPose 先用 YOLOv5s 检人（课程封装每帧最多保留 5 个人体框），再用 FastPose ResNet50 回归每人 17 点热图；OpenPose 用 BODY_25 网络一次输出全图置信图和 PAF，再按肢体积分组装；YOLOv8n-Pose 在检测头上直接回归关键点。三者统一转换为 COCO-17 关节点绘制。</PrincipleNote>
           <Figure chapter="ch8" file={v.pose_3paradigms.image} alt="同一帧上三种姿态估计范式的骨架对比" title={`1. 静态对照：第 ${v.pose_3paradigms.video_frame} 帧（OpenPose 检出人数最多的采样帧）`} />
@@ -91,8 +91,8 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {alphapose && <MetricTile label="AlphaPose" value={`${alphapose.frames_with_detections} / ${alphapose.frame_count} 帧`} sub="每帧 5 人（检测框上限）· GPU" accent="cobalt" />}
-            {openpose && <MetricTile label="OpenPose 多人帧" value={`${openpose.multiperson_frames} / ${openpose.frames}`} sub={`CPU p50 ${openpose.latency_ms.p50.toFixed(0)} ms`} accent="signal" />}
-            {yolo && <MetricTile label="YOLOv8n-Pose" value={`${yolo.latency_ms.p50} ms`} sub={`CPU p50 · 平均 ${yolo.mean_people} 人 / 帧`} accent="positive" />}
+            {openpose && <MetricTile label="OpenPose 多人帧" value={`${openpose.multiperson_frames} / ${openpose.frames}`} sub={`CPU 中位耗时（p50） ${openpose.latency_ms.p50.toFixed(0)} ms`} accent="signal" />}
+            {yolo && <MetricTile label="YOLOv8n-Pose" value={`${yolo.latency_ms.p50} ms`} sub={`CPU 中位耗时（p50） · 平均 ${yolo.mean_people} 人 / 帧`} accent="positive" />}
             <MetricTile label="同帧检出人数" value={`${v.pose_3paradigms.people.alphapose} / ${v.pose_3paradigms.people.openpose} / ${v.pose_3paradigms.people.yolov8_pose}`} sub="Alpha / OpenPose / YOLOv8" />
           </div>
           <AnalysisNote>
@@ -104,7 +104,7 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
         </div>
       </BlueprintCard>
 
-      <BlueprintCard figNo="LAB 07.3" tag="上机 7-3 · Inception-I3D" title="视频行为识别：抽帧关键帧条带 + Kinetics-400 Top-5 概率">
+      <BlueprintCard figNo="上机 8.2" tag="上机 7-3 · Inception-I3D" title="视频行为识别：抽帧关键帧条带 + Kinetics-400 Top-5 概率">
         <div className="space-y-5">
           <PrincipleNote title="上机 7-3 原理要点">读取每段视频前 {data.i3d.cases[0]?.frames} 帧，短边缩放到 256 后中心裁剪 224×224，以 64 帧为一个时间窗滑动送入 RGB 分支 I3D，多个时间窗的 softmax 取平均得到 Kinetics-400 的 400 类概率。</PrincipleNote>
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-stretch">
@@ -131,9 +131,9 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
     </div>}
 
     {tab === 'upgrade' && <div className="space-y-6">
-      <BlueprintCard figNo="UPG. 8-A" tag="上机 7-6" title="用卡尔曼滤波减轻骨架抖动">
+      <BlueprintCard figNo="改进 8.1" tag="基线 · 上机 7-6" title="定参卡尔曼滤波与骨架去抖">
         <div className="space-y-5">
-          <PrincipleNote title="改进原理">姿态估计逐帧独立输出，关键点在相邻帧间会出现 1–数十像素的随机跳动。对每个 COCO-17 关节建立独立的恒速卡尔曼滤波器（状态 [x, y, vₓ, v_y]，观测噪声方差 100），置信度 ≥ {joints.confidence_threshold} 的观测才参与更新，缺测时只做预测。用二阶差分 ‖p(t+1) − 2p(t) + p(t−1)‖ 的均方根衡量抖动（px/帧²）。</PrincipleNote>
+          <PrincipleNote title="定参滤波基线">上机比较了三种逐帧姿态估计方法。各帧独立推理时，关键点在相邻帧间会出现 1–数十像素的随机跳动。对每个 COCO-17 关节建立独立的恒速卡尔曼滤波器（状态 [x, y, vₓ, v_y]，观测噪声方差 100），置信度 ≥ {joints.confidence_threshold} 的观测才参与更新，缺测时只做预测。用二阶差分 ‖p(t+1) − 2p(t) + p(t−1)‖ 的均方根衡量抖动（px/帧²）。</PrincipleNote>
           <ExperimentResource<JointReplay> chapter="ch8" filename="joints.json">{replay => <div className="space-y-5"><PoseSmoothingReplay replay={replay} /><JointWaveforms replay={replay} /></div>}</ExperimentResource>
           <div className="grid grid-cols-3 gap-3">
             <MetricTile label="原始二阶抖动 RMS" value={`${joints.raw_accel_rms_px_frame2.toFixed(2)} px/帧²`} sub={`${joints.frame_count} 帧 · 课程 OpenPose 关键点`} accent="signal" />
@@ -143,13 +143,13 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
           <AnalysisNote>
             <li>波形中橙色虚线的原始观测呈锯齿状跳动，蓝色卡尔曼曲线沿运动趋势平滑穿过；左踝、左腕等末端关节离躯干最远、遮挡最多，原始抖动最明显，滤波效果也最直观。</li>
             <li>在 {joints.matched_joint_triplets.toLocaleString()} 组连续三帧上，二阶抖动 RMS 从 {joints.raw_accel_rms_px_frame2.toFixed(2)} 降到 {joints.filtered_accel_rms_px_frame2.toFixed(2)} px/帧²，降低 {(100 * reduction).toFixed(1)}%。</li>
-            <li>代价是滞后：观测噪声方差设得越大，曲线越平滑，但快速动作的峰值会被削平并延迟数帧。二阶差分只衡量平滑程度，定位精度和延迟需要逐帧标注才能评估。</li>
+            <li>定参滤波需要在抑抖与跟手之间取舍。提高观测噪声方差能减弱抖动，也会压低快速动作的峰值并引入延迟。二阶差分衡量平滑程度，定位误差与滞后还需依据参考轨迹评估。下一节用置信度和新息分别调节观测噪声与过程噪声。</li>
           </AnalysisNote>
         </div>
       </BlueprintCard>
 
       {data.ci_akf_ablation && <AdaptiveKalman benchmark={data.ci_akf_ablation} />}
-      <BlueprintCard figNo="UPG. 8-B" title="姿态估计的单帧延迟">
+      <BlueprintCard figNo="改进 8.3" title="三范式姿态推理效率对比">
         <ExperimentResource<PoseComparisonReplay> chapter="ch8" filename="pose-comparison.json">{replay => {
           const mean = (key: 'alpha' | 'openpose') => (replay.frames.reduce((sum, frame) => sum + frame[key].length, 0) / replay.frames.length).toFixed(2)
           const gpu = [
@@ -158,11 +158,11 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
             { label: 'YOLOv8m-Pose', latency: yoloM?.gpu_latency_ms, color: '#7340A9' },
           ].flatMap(row => row.latency ? [{ ...row, latency: row.latency }] : [])
           return <div className="space-y-4">
-            <p className="text-xs text-[#52514E]">使用 pose.mp4 的同一组 50 个采样帧。p50 是中位数，p95 表示 95% 的帧在该时间内完成。</p>
-            {!!gpu.length && <ColumnChart label="RTX 4090 单帧延迟 p50" scale={10}
+            <p className="text-xs text-[#52514E]">时序滤波处理的是关键点的跨帧稳定性。回到逐帧推理，本节用 pose.mp4 的同一组 50 个采样帧比较三种姿态估计范式的耗时与多人覆盖。中位耗时（p50）反映典型单帧开销，约 95% 的帧在 95 分位耗时（p95）以内完成。</p>
+            {!!gpu.length && <ColumnChart label="RTX 4090 单帧中位耗时（p50）" scale={10}
               bars={gpu.map(({ label, latency, color }) => ({ label, value: latency.p50, text: `${latency.p50.toFixed(2)} ms`, color,
-                detail: `p95 ${latency.p95.toFixed(2)} ms` }))} />}
-            <DataTable label="姿态估计效率与多人覆盖" columns={['方法', '范式', '设备', 'p50', 'p95', '有检出帧', '多人帧', '平均人数']} rows={[
+                detail: `95 分位耗时（p95） ${latency.p95.toFixed(2)} ms` }))} />}
+            <DataTable label="姿态估计效率与多人覆盖" columns={['方法', '范式', '设备', '中位耗时（p50）', '95 分位耗时（p95）', '有检出帧', '多人帧', '平均人数']} rows={[
               ...(alphapose ? [['AlphaPose', '自顶向下', 'RTX 4090', latencyLabel(alphapose.latency_ms?.p50),
                 latencyLabel(alphapose.latency_ms?.p95), `${alphapose.frames_with_detections}/${alphapose.frame_count}`, `${alphapose.frame_count}/${alphapose.frame_count}`, mean('alpha')]] : []),
               ...(openpose ? [['OpenPose BODY_25', '自底向上', 'CPU', latencyLabel(openpose.latency_ms.p50, 1),
@@ -176,8 +176,8 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
                 `${yoloM.multiperson_frames}/${yoloM.frames}`, yoloM.mean_people.toFixed(2)]] : []),
             ]} />
             <AnalysisNote>
-              {yolo && openpose && <li>在 CPU 上，OpenPose BODY_25 的 p50 为 {latencyLabel(openpose.latency_ms.p50, 1)}，YOLOv8n-Pose 为 {latencyLabel(yolo.latency_ms.p50, 1)}。</li>}
-              {alphapose?.latency_ms && yolo?.gpu_latency_ms && yoloM?.gpu_latency_ms && <li>在同一张 RTX 4090 上，YOLOv8n-Pose 的 p50 最低。YOLOv8m-Pose 多用 {latencyLabel(yoloM.gpu_latency_ms.p50 - yolo.gpu_latency_ms.p50)}，仍低于先检人再逐人估计的 AlphaPose。</li>}
+              {yolo && openpose && <li>在 CPU 上，OpenPose BODY_25 的中位耗时（p50）为 {latencyLabel(openpose.latency_ms.p50, 1)}，YOLOv8n-Pose 为 {latencyLabel(yolo.latency_ms.p50, 1)}。</li>}
+              {alphapose?.latency_ms && yolo?.gpu_latency_ms && yoloM?.gpu_latency_ms && <li>在同一张 RTX 4090 上，YOLOv8n-Pose 的中位耗时（p50）最低。YOLOv8m-Pose 多用 {latencyLabel(yoloM.gpu_latency_ms.p50 - yolo.gpu_latency_ms.p50)}，仍低于先检人再逐人估计的 AlphaPose。</li>}
               <li>OpenPose 在这段视频里找出更多远处行人，其中部分只有局部骨架。AlphaPose 的课程代码每帧最多处理 5 人。</li>
             </AnalysisNote>
           </div>
@@ -188,7 +188,7 @@ export function Chapter8View({ data, ...backend }: { data: ActionMetrics } & Bac
     </div>}
 
     {tab === 'live' && <Ch8LiveLab {...backend} />}
-    {tab === 'lab' && !v && <p className="text-sm">缺少可视化资产，请先运行 python experiments/ch5_8/build_visual_assets.py。</p>}
+    {tab === 'lab' && !v && <p className="text-sm">该实验的预计算图表暂未载入。</p>}
   </div>
 }
 
@@ -208,9 +208,9 @@ function AdaptiveKalman({ benchmark }: { benchmark: CiAkfAblation }) {
   const dance = videos['dance_demo.mp4'].results
   const number = (n: number) => n.toFixed(2)
   const decrease = (value: number, baseline: number) => '降低 ' + pct(1 - value / baseline, 1)
-  return <BlueprintCard figNo="UPG. 8-D" tag="自创改进 · 双自适应卡尔曼" title="按关节置信度和运动突变调节滤波">
+  return <BlueprintCard figNo="改进 8.2" tag="自创改进 · 双自适应卡尔曼" title="CI-AKF 双自适应卡尔曼滤波（置信度抑野点 + 新息消滞后）">
     <div className="space-y-4">
-      <p className="text-xs leading-relaxed text-[#52514E]">固定观测噪声能压住骨架抖动，快速挥臂时也会拉迟曲线。CI-AKF 降低低置信观测的权重，在高置信观测明显偏离恒速预测时提高跟随速度。</p>
+      <p className="text-xs leading-relaxed text-[#52514E]">定参卡尔曼使用同一组噪声参数处理低置信飞点和真实运动突变，容易在抑抖与跟手之间失衡。CI-AKF 分别调节两个通道。关节置信度低时，放大观测噪声 Rₜ，减弱异常观测对状态更新的影响。观测置信度高且马氏新息超过阈值时，临时放大过程噪声 Qₜ，使滤波器更快跟随真实的高速动作。</p>
       <ColorMath latex={'R_t=\\frac{R_0}{\\max(c_t,0.25)^2},\\quad d_t^2=\\nu_t^\\top S_t^{-1}\\nu_t,\\quad Q_t=Q_0\\begin{cases}\\min(s_{\\max},1+\\alpha(d_t^2-\\tau)), & c_t\\ge c_{\\rm high},\\ d_t^2>\\tau\\\\1, & \\text{otherwise}\\end{cases}'}
         caption={'新息协方差先用基础 Q 计算，再更新当前帧的预测协方差。两个自适应消融使用 R₀=' + filter.r0 + '，高置信门限 ' + filter.confidence_high + '。'} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -235,6 +235,7 @@ function AdaptiveKalman({ benchmark }: { benchmark: CiAkfAblation }) {
           return [name + '（' + video.frames + ' 帧）', [raw, baseline, adaptive].map(r => number(r.jitter_px_frame2)).join(' / '),
             [baseline, adaptive].map(r => number(r.fast_rmse_px)).join(' / '), [baseline, adaptive].map(r => number(r.lag_frames)).join(' / ')]
         })} />
+      <p className="text-xs leading-relaxed text-[#52514E]">在模拟退化基准上，CI-AKF 将定参 R=100 的高速段 RMSE 从 {number(fixed.fast_rmse_px)} px 降至 {number(full.fast_rmse_px)} px，相位滞后由 {number(fixed.lag_frames)} 帧降至 {number(full.lag_frames)} 帧。另以两段真实视频复验，分别报告抖动、高速段误差和滞后。</p>
       <AnalysisNote>
         <li>只调 R 最平滑，高速段误差仍为 {number(results.confidence_r.fast_rmse_px)} px。只调 Q 缩短滞后，二阶抖动仍有 {number(results.innovation_q.jitter_px_frame2)} px/帧²。</li>
         <li>真实舞蹈视频的二阶抖动较原始观测{decrease(dance.ci_akf.jitter_px_frame2, dance.raw.jitter_px_frame2)}，定参 R=100 更平滑。图中肩角参考峰在第 {peak.frame} 帧，定参结果在第 {peak.fixed_100.frame} 帧，CI-AKF 在第 {peak.ci_akf.frame} 帧。</li>
@@ -275,9 +276,9 @@ const modelColors = ['#1D4ED8', '#059669', '#7340A9']
 function CocoKeypoints({ data }: { data: NonNullable<ActionMetrics['coco_keypoints']> }) {
   const { models } = data
   const [small, medium, large] = models
-  return <BlueprintCard figNo="UPG. 8-C" title="COCO val2017 人体关键点评测">
+  return <BlueprintCard figNo="改进 8.4" title="COCO val2017 人体关键点评测">
     <div className="space-y-4">
-      <p className="text-xs leading-relaxed text-[#52514E]">{data.dataset} 共 {data.images.toLocaleString()} 张含人体关键点标注的验证图。OKS 按人体尺度和各关键点的定位误差衡量预测质量。</p>
+      <p className="text-xs leading-relaxed text-[#52514E]">同帧回放和耗时对比展示多人覆盖与推理效率。本节在 {data.dataset} 的 {data.images.toLocaleString()} 张含人体关键点标注的验证图上补充精度评测。关键点相似度（OKS）根据人体尺度和各关键点的定位误差衡量预测质量。</p>
       <div className="grid gap-3 sm:grid-cols-3">
         {models.map((model, index) => <div key={model.model} className="space-y-2 border border-[#161615]/30 bg-white p-3"
           style={{ borderTop: `3px solid ${modelColors[index % modelColors.length]}` }}>
@@ -295,13 +296,13 @@ function CocoKeypoints({ data }: { data: NonNullable<ActionMetrics['coco_keypoin
         <ColumnChart label={`${data.device} 推理帧率`} scale={Math.max(...models.map(model => model.fps), 1)}
           bars={models.map((model, index) => ({ label: model.model, value: model.fps, text: `${model.fps.toFixed(1)} FPS`, color: modelColors[index % modelColors.length] }))} />
       </div>
-      <DataTable label="COCO Keypoints 模型对比" columns={['模型', ...COCO_AP.map(([, label]) => label), 'AR', '参数量', 'p50', `${data.device} FPS`]}
+      <DataTable label="COCO 人体关键点模型对比" columns={['模型', ...COCO_AP.map(([, label]) => label), 'AR', '参数量', '中位耗时（p50）', `${data.device} FPS`]}
         rows={models.map(model => [model.model, ...COCO_AP.map(([key]) => pct(model[key])),
           pct(model.ar), `${model.params_m} M`, latencyLabel(model.p50_ms), model.fps.toFixed(1)])} />
       <AnalysisNote>
-        {small && medium && <li>从 n 升到 m，AP50:95 从 {pct(small.ap)} 提高到 {pct(medium.ap)}，中等尺度人体的 AP 从 {pct(small.ap_m)} 提高到 {pct(medium.ap_m)}。</li>}
-        {medium && large && <li>l 的 AP50:95 比 m 高 {((large.ap - medium.ap) * 100).toFixed(2)} 个百分点，参数量为 {large.params_m} M，帧率为 {large.fps.toFixed(1)} FPS。</li>}
-        {small && large && <li>n 的速度最快。l 在更严格的 AP75 下达到 {pct(large.ap75)}，n 为 {pct(small.ap75)}。高精度定位的差距比 AP50 更明显。</li>}
+        {small && medium && <li>从 YOLOv8n-Pose 换用 YOLOv8m-Pose 后，AP50:95 从 {pct(small.ap)} 提高到 {pct(medium.ap)}，中等尺度人体的 AP 从 {pct(small.ap_m)} 提高到 {pct(medium.ap_m)}。</li>}
+        {medium && large && <li>YOLOv8l-Pose 的 AP50:95 比 YOLOv8m-Pose 高 {((large.ap - medium.ap) * 100).toFixed(2)} 个百分点，参数量为 {large.params_m} M，帧率为 {large.fps.toFixed(1)} FPS。</li>}
+        {small && large && <li>YOLOv8n-Pose 的推理速度最快。在更严格的 AP75 指标下，YOLOv8l-Pose 达到 {pct(large.ap75)}，YOLOv8n-Pose 为 {pct(small.ap75)}。高精度定位的差距比 AP50 更明显。</li>}
       </AnalysisNote>
     </div>
   </BlueprintCard>
